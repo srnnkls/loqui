@@ -11,4 +11,5 @@ collapse = false
 take = [
   { "hk.pkl" = ".loqui/hk/elisp.pkl" },
   { "strict.el" = ".loqui/elisp/strict.el" },
+  { "mise.toml" = ".config/mise/conf.d/loqui-elisp.toml" },
 ]

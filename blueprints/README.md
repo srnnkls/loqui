@@ -56,7 +56,7 @@ The gate defines one step set and runs it in three places:
 
 `mise install` runs `hk install --mise`, which wires git to hk in a fresh clone; on a machine with `hk install --global --mise` it leaves the global hooks in charge. Git 2.54 or newer is required for config-based hooks.
 
-A project's CI workflow installs what mise does not (Emacs and eask, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
+A project's CI workflow installs what mise does not (Emacs, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
 
 ## Ownership
 
