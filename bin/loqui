@@ -39,7 +39,7 @@ LAYERS = (*LANGUAGES, "rust-release")
 LOQUI_TARGET = "loqui"
 SOURCE_PREFIX = "loqui-"
 GIT = shutil.which("git") or "git"
-HK_CONFIG = "package://github.com/jdx/hk/releases/download/v2.13.0/hk@2.13.0#/Config.pkl"
+HK_CONFIG = "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
 
 
 class InitError(Exception):

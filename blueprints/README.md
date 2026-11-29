@@ -44,6 +44,20 @@ After that, the project runs:
 | `mise run loqui:verify` | `phora sync --frozen --force`, then `git diff --exit-code`; fails on drifted managed files |
 | `mise run loqui:update` | `mise run --no-cache loqui update`, then the full gate |
 
+## Hooks and CI
+
+The gate defines one step set and runs it in three places:
+
+| Where | Runs |
+|---|---|
+| `pre-commit` | the fast steps on staged files, fixing what they can |
+| `pre-push` | every gate step, tests included, for the files the pushed commits touch |
+| CI | `mise run loqui:check`: every gate step on every file |
+
+`mise install` runs `hk install --mise`, which wires git to hk in a fresh clone; on a machine with `hk install --global --mise` it leaves the global hooks in charge. Git 2.54 or newer is required for config-based hooks.
+
+A project's CI workflow installs what mise does not (Emacs and eask, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
+
 ## Ownership
 
 Each layer, `<layer>/`, holds its blueprint files under plain names; the `take` table in `<layer>/phora.toml` maps each one to its path in the project. Files under `<layer>/scaffold/` are copied once, when the project lacks them, and then belong to the project.
