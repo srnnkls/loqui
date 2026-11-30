@@ -19,7 +19,10 @@ mise loads `git::` file tasks only with `experimental` on, and the script runs u
 mise run loqui init rust python          # bind the blueprints at the runner's commit
 mise run loqui init go --var go_module=example.com/demo
 mise run loqui init rust-release         # add a layer to a bound project
+mise run loqui init                      # the gate alone: hooks, CI task, tool pins
 ```
+
+A language layer brings that language's strict lint configuration. A project that does not meet it yet binds the gate alone, lists its existing checks as steps in `hk.pkl`, and adds the language layer once those lints pass.
 
 `loqui init` writes each layer's `phora.toml` into the project's and pins every `loqui-*` source to the commit the runner was fetched at, copies scaffold files the project lacks, writes `hk.pkl`, then runs `phora sync`, `mise trust`, and `mise install`.
 

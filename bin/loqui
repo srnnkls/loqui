@@ -5,8 +5,9 @@
 # ///
 """Loqui project tooling.
 
-`loqui init LAYER...` binds the current project to loqui blueprints: it writes
-each layer's `blueprints/<layer>/phora.toml` into the project's `phora.toml`,
+`loqui init [LAYER...]` binds the current project to loqui blueprints: it writes
+the common layer's and each named layer's `blueprints/<layer>/phora.toml` into
+the project's `phora.toml`,
 pins every loqui source to the commit this script runs from, copies scaffold
 files the project lacks, writes `hk.pkl` when absent, and runs `phora sync`.
 
@@ -81,7 +82,7 @@ class NotBoundError(InitError):
 
     def __init__(self) -> None:
         """Name the command that binds a project."""
-        super().__init__("the project binds no loqui layer; run `loqui init LAYER...` first")
+        super().__init__("the project binds no loqui blueprints; run `loqui init [LAYER...]` first")
 
 
 class CommandError(InitError):
@@ -97,6 +98,7 @@ class Request:
     """The layers, vars, and source mode one invocation asks for."""
 
     layers: tuple[str, ...]
+    binds: bool
     variables: dict[str, str]
     local: bool
 
@@ -118,7 +120,7 @@ def parse_request(argv: list[str]) -> Request | MergeLintsRequest | CheckPinsReq
     parser = argparse.ArgumentParser(prog="loqui", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="bind the current project to loqui blueprints")
-    init.add_argument("layers", nargs="+", choices=LAYERS)
+    init.add_argument("layers", nargs="*", choices=LAYERS)
     update = commands.add_parser(
         "update", help="move the project's blueprints to this runner's commit"
     )
@@ -157,6 +159,7 @@ def parse_request(argv: list[str]) -> Request | MergeLintsRequest | CheckPinsReq
         variables[name] = value
     return Request(
         layers=tuple(dict.fromkeys(getattr(args, "layers", ()))),
+        binds=args.command == "init",
         variables=variables,
         local=args.local,
     )
@@ -397,9 +400,10 @@ def reconcile(project: Path, request: Request) -> list[str]:
     config_path = project / "phora.toml"
     config = read_document(config_path)
 
+    bound = f"{SOURCE_PREFIX}common" in config.get("sources", {})
     before = bound_layers(config)
     layers = tuple(dict.fromkeys((*before, *request.layers)))
-    if not layers:
+    if not (bound or request.binds):
         raise NotBoundError
     source_names = [f"{SOURCE_PREFIX}{layer}" for layer in ("common", *layers)]
     clear_loqui(config)
