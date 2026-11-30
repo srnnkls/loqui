@@ -16,6 +16,7 @@ async def fetch_user_data(user_id: str) -> UserData:
     async with httpx.AsyncClient() as client:
         return await client.get(f"/users/{user_id}")
 
+
 # ✘ WRONG: Blocking I/O
 async def bad():
     return requests.get(url)  # Blocks event loop!
@@ -56,6 +57,7 @@ async def bad():
     open("file").read()  # FORBIDDEN
     time.sleep(1)  # FORBIDDEN
 
+
 # ✓ Use async alternatives
 async def good():
     async with httpx.AsyncClient() as client:
@@ -75,6 +77,7 @@ async def handle_request(request: Request) -> Response:
     await save_result(result)  # Async I/O
     return Response(data=result)
 
+
 def process_data(data: UserData) -> ProcessedData:
     """Sync - no I/O."""
     return ProcessedData(...)
@@ -93,6 +96,7 @@ def read_logs(path: Path) -> Iterator[LogEntry]:
         for line in f:
             if entry := parse_log_line(line):
                 yield entry
+
 
 # ✓ List for small, reusable data
 def get_active_users(users: list[User]) -> list[User]:
@@ -117,6 +121,7 @@ async def database_transaction(pool: Pool) -> AsyncIterator[Connection]:
         raise
     finally:
         await pool.release(conn)
+
 
 # ✓ Async generator for streaming
 async def stream_logs(source: str) -> AsyncIterator[LogEntry]:

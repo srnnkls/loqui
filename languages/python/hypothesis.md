@@ -17,6 +17,7 @@ Example-based tests check `f(specific_input) == expected_output`. Property-based
 def test_sort_example():
     assert sorted([3, 1, 2]) == [1, 2, 3]
 
+
 # Property-based: tests the INVARIANT across many cases
 @given(st.lists(st.integers()))
 def test_sort_is_idempotent(xs: list[int]):
@@ -36,9 +37,11 @@ Hypothesis generates ~100 random inputs per test, shrinks failures to minimal re
 ```python
 from hypothesis import given, strategies as st
 
+
 @given(st.integers(), st.integers())
 def test_addition_is_commutative(a: int, b: int):
     assert a + b == b + a
+
 
 @given(st.text(min_size=1))
 def test_string_reversal_is_involutory(s: str):
@@ -52,8 +55,9 @@ def test_string_reversal_is_involutory(s: str):
 ```python
 from hypothesis import given, example, strategies as st
 
+
 @given(st.text())
-@example("")           # Always test empty string
+@example("")  # Always test empty string
 @example("a" * 10000)  # Always test large input
 def test_string_processing(s: str):
     result = process(s)
@@ -105,11 +109,13 @@ st.integers(min_value=0).map(lambda x: x * 2)  # Even numbers
 from hypothesis import strategies as st
 from hypothesis.strategies import composite, DrawFn
 
+
 @composite
 def sorted_pair(draw: DrawFn) -> tuple[int, int]:
     a = draw(st.integers())
     b = draw(st.integers(min_value=a))
     return (a, b)
+
 
 @given(sorted_pair())
 def test_pair_is_sorted(pair: tuple[int, int]):
@@ -128,6 +134,7 @@ def valid_user(draw: DrawFn) -> User:
         name=draw(st.text(min_size=1, max_size=100)),
         created_at=draw(st.datetimes()),
     )
+
 
 @composite
 def user_with_orders(draw: DrawFn) -> tuple[User, list[Order]]:
@@ -172,9 +179,9 @@ Now tests can use `st.from_type()` directly:
 def test_user_serialization_roundtrip(user: User):
     assert User.from_json(user.to_json()) == user
 
+
 @given(st.lists(st.from_type(User)))
-def test_bulk_operations(users: list[User]):
-    ...
+def test_bulk_operations(users: list[User]): ...
 ```
 
 Hypothesis also infers strategies for `@dataclass` and `attrs` classes automatically when all fields have registered or inferrable types:
@@ -184,6 +191,7 @@ Hypothesis also infers strategies for `@dataclass` and `attrs` classes automatic
 class Point:
     x: int
     y: int
+
 
 @given(st.from_type(Point))
 def test_point_distance_from_origin(p: Point):
@@ -203,6 +211,7 @@ def test_point_distance_from_origin(p: Point):
 def repository() -> UserRepository:
     return InMemoryUserRepository()
 
+
 @given(st.emails())
 def test_user_registration(repository: UserRepository, email: str):
     user = repository.create(email=email)
@@ -219,6 +228,7 @@ Prefer one of:
 def test_user_persistence(fake_repository: FakeUserRepository, user: User):
     fake_repository.save(user)
     assert fake_repository.get(user.id) == user
+
 
 # ✓ OK: Design for idempotency with unique IDs
 @given(st.uuids(), st.emails())
@@ -248,11 +258,12 @@ def test_request_handling(method: str, body: str):
 ```python
 from hypothesis import settings, Phase, Verbosity
 
+
 # Per-test settings
 @settings(max_examples=500, deadline=None)
 @given(st.binary())
-def test_extensive_binary_handling(data: bytes):
-    ...
+def test_extensive_binary_handling(data: bytes): ...
+
 
 # Profile in conftest.py
 settings.register_profile("ci", max_examples=1000)
@@ -284,6 +295,7 @@ Add `.hypothesis/` to `.gitignore` — the cache is machine-specific but valuabl
 ```python
 from hypothesis.stateful import RuleBasedStateMachine, rule, invariant
 
+
 class ShoppingCartMachine(RuleBasedStateMachine):
     def __init__(self):
         super().__init__()
@@ -304,6 +316,7 @@ class ShoppingCartMachine(RuleBasedStateMachine):
     @invariant()
     def items_match(self):
         assert dict(self.cart.items()) == self.expected_items
+
 
 TestShoppingCart = ShoppingCartMachine.TestCase
 ```
@@ -355,6 +368,7 @@ def test_division(a: int, b: int):
     assume(b != 0)  # Most examples pass, but this is wasteful
     assert a / b * b == pytest.approx(a)
 
+
 # ✓ CORRECT: Generate valid data directly with union
 @given(st.integers(), st.integers(min_value=1) | st.integers(max_value=-1))
 def test_division(a: int, b: int):
@@ -372,9 +386,11 @@ The `|` operator creates a union strategy — more efficient than `.filter()` fo
 ```python
 from hypothesis.extra.numpy import arrays, array_shapes
 
+
 @given(arrays(dtype=np.float64, shape=(3, 3)))
 def test_matrix_transpose_involution(arr: np.ndarray):
     assert np.array_equal(arr.T.T, arr)
+
 
 @given(arrays(dtype=np.int32, shape=array_shapes(min_dims=1, max_dims=3)))
 def test_flatten_preserves_elements(arr: np.ndarray):
@@ -386,16 +402,21 @@ def test_flatten_preserves_elements(arr: np.ndarray):
 ```python
 from hypothesis.extra.pandas import column, data_frames, series
 
+
 @given(series(dtype=int))
 def test_series_operations(s: pd.Series):
     assert len(s.dropna()) <= len(s)
 
-@given(data_frames([
-    column("id", dtype=int, unique=True),
-    column("value", dtype=float),
-]))
-def test_dataframe_groupby(df: pd.DataFrame):
-    ...
+
+@given(
+    data_frames(
+        [
+            column("id", dtype=int, unique=True),
+            column("value", dtype=float),
+        ]
+    )
+)
+def test_dataframe_groupby(df: pd.DataFrame): ...
 ```
 
 ### JSON Schema (hypothesis-jsonschema)
@@ -415,6 +436,7 @@ user_schema = {
     },
     "required": ["name", "age"],
 }
+
 
 @given(from_schema(user_schema))
 def test_user_validation(data: dict):
@@ -468,6 +490,7 @@ def test_with_random(x: int):
     y = random.randint(0, 100)  # NEVER do this
     assert process(x, y) >= 0
 
+
 # ✓ CORRECT: Let Hypothesis generate all randomness
 @given(st.integers(), st.integers(min_value=0, max_value=100))
 def test_without_random(x: int, y: int):
@@ -483,10 +506,10 @@ def test_parse_email(s: str):
     assume("@" in s and "." in s)  # Most strings fail this
     ...
 
+
 # ✓ CORRECT: Use appropriate strategy
 @given(st.emails())
-def test_parse_email(email: str):
-    ...
+def test_parse_email(email: str): ...
 ```
 
 ### Testing Implementation Instead of Properties

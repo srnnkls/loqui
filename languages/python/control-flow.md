@@ -37,11 +37,13 @@ match result:
 ```python
 # ✓ CORRECT: Keyword patterns (robust to field additions)
 match msg:
-    case AssistantMessage(content=None, function_call=None): ...
+    case AssistantMessage(content=None, function_call=None):
+        ...
 
 # ✘ WRONG: Positional patterns (breaks if field order changes)
 match msg:
-    case AssistantMessage(None, None): ...
+    case AssistantMessage(None, None):
+        ...
 ```
 
 ### When to Use Pattern Matching vs Simple If
@@ -88,6 +90,7 @@ def find_nodes(root: Node, predicate: Callable[[Node], bool]) -> list[Node]:
         stack.extend(node.children)
 
     return results
+
 
 # ✘ WRONG: Recursive traversal (stack overflow risk)
 def find_nodes(root: Node, predicate: Callable[[Node], bool]) -> list[Node]:

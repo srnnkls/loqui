@@ -14,13 +14,12 @@ See [composition.md#only-create-classes-for-mutable-and-encapsulated-state](comp
 
 ```python
 # ✓ CORRECT: Module functions
-def test_user_create(client: TestClient):
-    ...
+def test_user_create(client: TestClient): ...
+
 
 # ✘ WRONG: Test class
 class TestUser:
-    def test_create(self, client):
-        ...
+    def test_create(self, client): ...
 ```
 
 Group tests by **file name** (`test_user.py`), not by class.
@@ -81,6 +80,7 @@ def test_parse_tag(parser: TagParser):
 def test_expired_token_raises_authentication_error(): ...
 def test_duplicate_email_rejected_on_registration(): ...
 def test_empty_cart_returns_zero_total(): ...
+
 
 # ✘ WRONG: Describes implementation
 def test_validate_token(): ...
@@ -146,14 +146,17 @@ def test_parse_handles_malformed_input():
 def storage_backend() -> StorageBackend:
     return InMemoryStorage()
 
+
 @pytest.fixture
 def llm() -> LLM:
     return MockLLM(responses=["test response"])
+
 
 @pytest.fixture
 def session(llm: LLM, storage_backend: StorageBackend) -> Session:
     """Dependencies explicit and injected via pytest."""
     return Session(llm=llm, storage_backend=storage_backend)
+
 
 # ✘ WRONG: Hidden dependency creation
 @pytest.fixture
@@ -176,6 +179,7 @@ class ParseTestCase:
     expected: Tag
     description: str
 
+
 PARSE_CASES = [
     ParseTestCase(
         input='{"key": "env", "value": "prod"}',
@@ -184,14 +188,19 @@ PARSE_CASES = [
     ),
 ]
 
+
 @pytest.mark.parametrize("case", PARSE_CASES, ids=lambda c: c.description)
 def test_parse_tag(case: ParseTestCase):
     assert parse_tag(case.input) == case.expected
 
+
 # ✘ WRONG: Untyped tuples
-@pytest.mark.parametrize("input,expected", [
-    ('{"key": "env"}', Tag("env", "prod")),
-])
+@pytest.mark.parametrize(
+    "input,expected",
+    [
+        ('{"key": "env"}', Tag("env", "prod")),
+    ],
+)
 def test_parse_tag(input, expected):
     assert parse_tag(input) == expected
 ```
@@ -218,6 +227,7 @@ def test_parse_tag(input, expected):
 # ✓ CORRECT: Fake implements protocol
 class FakeStorage:
     """Implements StorageBackend protocol structurally."""
+
     def __init__(self):
         self.data: dict[str, bytes] = {}
         self.save_calls: list[tuple[str, bytes]] = []
@@ -229,6 +239,7 @@ class FakeStorage:
     def load(self, key: str) -> bytes | None:
         return self.data.get(key)
 
+
 # ✘ WRONG: Using unittest.mock
 storage = Mock(spec=StorageBackend)  # Untyped, error-prone
 ```
@@ -238,13 +249,16 @@ storage = Mock(spec=StorageBackend)  # Untyped, error-prone
 ```python
 from unittest.mock import create_autospec
 
+
 @pytest.fixture
 def notification_service() -> Mock:
     return create_autospec(NotificationService, instance=True)
 
+
 @pytest.fixture
 def handler(notification_service: Mock) -> EventHandler:
     return EventHandler(notification_service=notification_service)
+
 
 def test_sends_notification(handler: EventHandler, notification_service: Mock):
     handler.process(Event(type="completed"))
@@ -271,11 +285,13 @@ def temp_config_file(tmp_path: Path) -> Iterator[Path]:
     config_path.write_text('{"key": "value"}')
     yield config_path
 
+
 @pytest.fixture(scope="session")
 def database_connection() -> Iterator[Connection]:
     conn = create_test_database()
     yield conn
     conn.close()
+
 
 # ✘ WRONG: Cleanup in test
 def test_usage(container):
@@ -305,12 +321,14 @@ def docker_postgres() -> Iterator[str]:
     yield container.connection_string
     container.stop()
 
+
 # ✓ CORRECT: Module scope with per-test reset
 @pytest.fixture(scope="module")
 def database(docker_postgres: str) -> Iterator[Database]:
     db = Database(docker_postgres)
     yield db
     db.close()
+
 
 @pytest.fixture
 def clean_database(database: Database) -> Iterator[Database]:
@@ -329,6 +347,7 @@ async def async_client() -> AsyncIterator[AsyncClient]:
     yield client
     await client.close()
 
+
 @pytest.mark.asyncio
 async def test_fetch_concurrent():
     results = await fetch_all(["url1", "url2"])
@@ -346,9 +365,11 @@ See [hypothesis.md](hypothesis.md) for comprehensive patterns.
 ```python
 from hypothesis import given, strategies as st
 
+
 @given(st.lists(st.integers()))
 def test_sort_preserves_length(xs: list[int]):
     assert len(sorted(xs)) == len(xs)
+
 
 @given(st.lists(st.integers(), min_size=1))
 def test_sort_first_is_minimum(xs: list[int]):
@@ -375,6 +396,7 @@ def test_report_generation(snapshot):
     report = generate_quarterly_report(Q3_2024_DATA)
     assert report == snapshot
 
+
 def test_api_response_format(snapshot):
     response = client.get("/users/1")
     assert response.json() == snapshot
@@ -396,6 +418,7 @@ def test_api_response_format(snapshot):
 def test_user_response(snapshot):
     response = client.get("/users/1")
     assert response.json() == snapshot  # Fails when created_at changes
+
 
 # ✓ CORRECT: Exclude volatile fields
 def test_user_response(snapshot):
@@ -463,18 +486,18 @@ tests/
 ```python
 # tests/conftest.py — shared utilities only
 @pytest.fixture(scope="session")
-def docker_services():
-    ...
+def docker_services(): ...
+
 
 # tests/unit/conftest.py — fakes for isolation
 @pytest.fixture
 def fake_storage() -> FakeStorage:
     return FakeStorage()
 
+
 # tests/integration/conftest.py — real implementations
 @pytest.fixture
-def database(docker_services) -> Iterator[Database]:
-    ...
+def database(docker_services) -> Iterator[Database]: ...
 ```
 
 ---
@@ -490,6 +513,7 @@ def test_frozen_dataclass_is_immutable():
     with pytest.raises(FrozenInstanceError):
         obj.value = 100  # Tests Python, not your code
 
+
 # ✓ CORRECT: Testing YOUR validation
 def test_validation_rejects_negative():
     with pytest.raises(ValueError, match="must be positive"):
@@ -502,6 +526,7 @@ def test_validation_rejects_negative():
 # ✘ WRONG: Testing internal structure
 def test_ir_creates_join_node():
     assert isinstance(view.root, Join)  # Implementation detail
+
 
 # ✓ CORRECT: Testing observable behavior
 def test_join_produces_correct_result():
@@ -516,6 +541,7 @@ def test_join_produces_correct_result():
 def test_compile_returns_executable():
     exe = compile(view)
     assert isinstance(exe, Executable)  # Type checker does this
+
 
 # ✓ CORRECT: Testing edge cases
 def test_join_with_empty_table():

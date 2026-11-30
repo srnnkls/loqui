@@ -83,10 +83,13 @@ src/myproject/
 @dataclass(frozen=True, kw_only=True)
 class UserMessage: ...
 
+
 @dataclass(frozen=True, kw_only=True)
 class AssistantMessage: ...
 
+
 Message = UserMessage | AssistantMessage | SystemMessage
+
 
 def format_message(message: Message) -> str: ...
 def validate_message(message: Message) -> None: ...
@@ -137,16 +140,21 @@ from myproject.chat.messages import *  # What did I just import?
 @dataclass(frozen=True, kw_only=True)
 class Message: ...  # No external dependencies
 
+
 # src/myproject/services/chat.py
 from myproject.domain.messages import Message
+
 
 class ChatService:
     def send(self, message: Message): ...  # Depends on domain
 
+
 # src/myproject/api/endpoints.py
 from myproject.services.chat import ChatService
 
+
 def chat_endpoint(service: ChatService): ...  # Depends on service
+
 
 # ✘ WRONG: Circular dependencies
 # domain/messages.py imports from services/chat.py
@@ -164,6 +172,7 @@ DEFAULT_MODEL = "gpt-4"
 DEFAULT_TEMPERATURE = 0.0
 MAX_RETRIES = 3
 TIMEOUT_SECONDS = 30
+
 
 # ✘ WRONG: Constants in unnecessary class
 class LLMConfig:  # Unnecessary wrapper

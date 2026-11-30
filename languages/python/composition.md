@@ -16,10 +16,14 @@ Structuring behavior, classes vs functions vs modules, and composition patterns.
 # ✓ Exception hierarchy OK
 class APIError(Exception): ...
 
+
 # ✘ WRONG: Behavioral inheritance
 class BaseRequest:
     def validate(self): ...
+
+
 class FeatureRequest(BaseRequest): ...  # FORBIDDEN
+
 
 # ✓ CORRECT: Composition
 @dataclass
@@ -36,6 +40,7 @@ class FeatureRequest:
 
 ```python
 from typing import Protocol
+
 
 @runtime_checkable
 class Storage(Protocol):
@@ -59,10 +64,12 @@ class MessageBuffer:
     def add(self, message: Message):
         self.messages.append(message)
 
+
 # ✘ WRONG: Class as namespace
 class MessageUtils:
     @staticmethod
     def parse_tags(tags): ...
+
 
 # ✓ CORRECT: Module functions
 def parse_tags(tags): ...
@@ -77,6 +84,7 @@ def parse_tags(tags): ...
 class Session:
     @staticmethod
     def validate_message(msg): ...
+
 
 # ✓ CORRECT: Module-level function
 def validate_message(msg): ...
@@ -115,6 +123,7 @@ class User:
 class FeatureDescription:
     name: str
 
+
 # ✓ Encapsulated mutable state
 @dataclass
 class MessageBuffer:
@@ -136,6 +145,7 @@ class Message:
     content: str
     role: Role
 
+
 # ✓ Separate renderer
 class MessageRenderer(JupyterMixin):
     def __init__(self, message: Message):
@@ -154,6 +164,7 @@ class MessageRenderer(JupyterMixin):
 class Message:
     def __str__(self) -> str:
         return f"{self.role}: {self.content}"
+
 
 # ✓ Extract complex logic
 def format_message_detailed(message: Message) -> str:
