@@ -76,12 +76,12 @@ branch = "main"
 [sources.loqui-common]
 repo = "srnnkls/loqui"
 root = "blueprints/common"
-rev = "969ab23f0e963082eee282b0b5c9faed465351c6"
+rev = "af5a59d5c054fc087aa81f34151aff415438fb3a"
 
 [sources.loqui-python]
 repo = "srnnkls/loqui"
 root = "blueprints/python"
-rev = "969ab23f0e963082eee282b0b5c9faed465351c6"
+rev = "af5a59d5c054fc087aa81f34151aff415438fb3a"
 
 [targets.python-resources]
 path = "skills/loqui/resources/languages/python"
