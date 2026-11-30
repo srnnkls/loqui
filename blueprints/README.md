@@ -11,7 +11,7 @@ A project pins the runner, `bin/loqui`, as a mise file task in its own `mise.tom
 file = "git::https://github.com/srnnkls/loqui.git//bin/loqui?ref=main"
 ```
 
-mise fetches the repository at `ref` into its cache and runs the script from there, so the blueprints it reads come from the same commit. `ref` takes a branch, tag, or commit; a tag or commit pins loqui for the project.
+mise fetches the repository at `ref` into its cache and runs the script from there, so the blueprints it reads come from the same commit. `ref` takes a branch, tag, or commit. `loqui init` and `loqui update` rewrite it to the full commit they bind, like an exact tool pin: mise keeps a fetched branch in its cache and never refreshes it, so a branch `ref` would keep running whichever commit it first fetched.
 
 mise loads `git::` file tasks only with `experimental` on, and the script runs under `uv`. The first `loqui init` needs both from the machine; afterwards the managed `.config/mise/conf.d/loqui.toml` sets `experimental` and pins `uv` for every checkout, CI included.
 
@@ -28,13 +28,14 @@ A language layer brings that language's strict lint configuration. A project tha
 
 ## Update a project
 
-`mise run loqui:update` refetches the runner at `ref`, runs `loqui update`, then the full gate. `loqui update` does what `init` does for the layers the project already binds:
+`mise run loqui:update` fetches the runner at the tip of loqui's `main`, runs `loqui update`, then the full gate. `loqui update` does what `init` does for the layers the project already binds:
 
+- `ref` in `[tasks.loqui]` is pinned to the runner's commit, so later `mise run loqui …` calls, including the gate's, run that runner;
 - the `loqui-*` sources and the `loqui` target in `phora.toml` are rewritten from the runner's blueprints and pinned to its commit, so new, renamed, and dropped managed files arrive with the next sync;
 - scaffold files a newer blueprint added are copied when the project lacks them;
 - `hk.pkl` is regenerated while it is still the one loqui wrote; an edited `hk.pkl` is kept, with a note.
 
-A branch `ref` such as `main` moves the project to that branch's tip on every update; a tag or commit `ref` holds it until the project changes `ref`. Project sources and targets in `phora.toml` are never touched; bind them in a target other than `loqui`.
+A project holds its loqui commit until it runs `loqui:update`. To bind another commit, for example a branch under review, set `ref` to it and run `mise run --no-cache loqui update`. Project sources and targets in `phora.toml` are never touched; bind them in a target other than `loqui`.
 
 To develop loqui itself, point `file` at a checkout's `bin/loqui` and run `mise run loqui init --local rust`; the sources then bind the committed HEAD of that checkout through `phora.local.toml`.
 
@@ -45,7 +46,7 @@ After that, the project runs:
 | `mise run loqui:check` | every hk gate step, including tests |
 | `mise run loqui:fix` | formatters and fixers |
 | `mise run loqui:verify` | `phora sync --frozen --force`, then `git diff --exit-code`; fails on drifted managed files |
-| `mise run loqui:update` | `mise run --no-cache loqui update`, then the full gate |
+| `mise run loqui:update` | `loqui update` from the tip of loqui's `main`, then the full gate |
 
 ## Hooks and CI
 
@@ -80,7 +81,7 @@ Deployed blueprint files are phora artifacts: verbatim, hash-verified, overwritt
 | Emacs Lisp | `.loqui/elisp/strict.el` | `Eask` loads it |
 | Zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | Bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
-| Rust release | `.github/workflows/release-plz.yml`, `.loqui/rust-release/cliff.toml`; `[dist] cargo-dist-version` in `dist-workspace.toml` | `release-plz.toml`, the rest of `dist-workspace.toml` |
+| Rust release | `.github/workflows/release-plz.yml`, `.github/workflows/release.yml` (a copy of `.loqui/rust-release/release.yml`), `.loqui/rust-release/cliff.toml`; `[dist] cargo-dist-version` and `allow-dirty` in `dist-workspace.toml` | `release-plz.toml`, the rest of `dist-workspace.toml` |
 
 Cargo has no way to extend a lint table from another file, so `loqui merge-lints` writes `.loqui/rust/lints.toml` into `[workspace.lints]` (or `[lints]` for a single package) on every sync, and the `rust-lints` gate step fails when the table or a member's `lints.workspace = true` drifts.
 
@@ -92,9 +93,11 @@ The `rust-release` layer releases a Cargo workspace with [release-plz](https://r
 
 1. Every push to `main` runs `release-pr`, which opens or updates a release PR with the version bumps and changelogs (git-cliff, `.loqui/rust-release/cliff.toml`).
 2. Merging it runs `release`; with `release_always = false` nothing releases before a release PR merges. release-plz publishes the unpublished crates to crates.io through trusted publishing and pushes the `v<version>` tag.
-3. When the workspace ships a binary, the `release` job dispatches cargo-dist's `release.yml` for that tag, which builds the binaries, attests them, and creates the GitHub Release.
+3. When the workspace ships a binary, the `release` job dispatches `release.yml` for that tag, which builds the binaries with cargo-dist, attests them, and creates the GitHub Release.
 
-`loqui init rust-release` copies `release-plz.toml`. When a package of the workspace builds a binary, it also copies `dist-workspace.toml`, adds `[profile.dist]` to `Cargo.toml`, and runs `dist generate`; the `rust-release-dist` gate step then fails when `release.yml` drifts from `dist-workspace.toml`. A library-only workspace gets no `dist-workspace.toml` and stops at step 2; a later `loqui update` adds cargo-dist once a binary appears. `loqui update` keeps `[dist] cargo-dist-version` on the pinned cargo-dist.
+`release.yml` is cargo-dist's release workflow, hardened and owned by loqui: it installs cargo-dist and Rust with `jdx/mise-action` from the project's mise config, grants each job only the permissions it uses, and passes the tag to its scripts through the environment. `allow-dirty = ["ci"]` in `dist-workspace.toml` keeps cargo-dist from regenerating it, so `dist-workspace.toml` settings that change cargo-dist's generated workflow, such as `publish-jobs` or `github-build-setup`, take no effect.
+
+`loqui init rust-release` copies `release-plz.toml`. When a package of the workspace builds a binary, it also copies `dist-workspace.toml`, adds `[profile.dist]` to `Cargo.toml`, and copies `.loqui/rust-release/release.yml` to `.github/workflows/release.yml`; the `rust-release-dist` gate step then fails when the two differ, and `mise run loqui:fix` copies it again. A library-only workspace gets no `dist-workspace.toml` and no `release.yml`, and stops at step 2; a later `loqui update` adds cargo-dist once a binary appears. `loqui update` keeps `[dist] cargo-dist-version` on the pinned cargo-dist.
 
 The repository needs, once:
 

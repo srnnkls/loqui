@@ -12,7 +12,8 @@ pins every loqui source to the commit this script runs from, copies scaffold
 files the project lacks, writes `hk.pkl` when absent, and runs `phora sync`.
 
 `loqui update` does the same for the layers the project already binds, so a
-project picks up the blueprints of the commit this script runs from.
+project picks up the blueprints of the commit this script runs from. Both pin the
+project's `git::` runner task, `[tasks.loqui]` in `mise.toml`, to that commit.
 
 `loqui merge-lints [--check]` reconciles a Cargo manifest's lint table with the
 deployed `.loqui/rust/lints.toml`.
@@ -41,6 +42,8 @@ REF_KEYS = ("branch", "tag", "rev")
 LANGUAGES = ("rust", "python", "go", "elisp", "zig", "bash")
 LAYERS = (*LANGUAGES, "rust-release")
 LOQUI_TARGET = "loqui"
+RUNNER_TASK = "loqui"
+RELEASE_WORKFLOW = Path(".loqui", "rust-release", "release.yml")
 SOURCE_PREFIX = "loqui-"
 GIT = shutil.which("git") or "git"
 MISE = shutil.which("mise") or "mise"
@@ -266,6 +269,19 @@ def pin_sources(config: TOMLDocument, source_names: list[str]) -> None:
         source["rev"] = commit
 
 
+def pin_runner(project: Path) -> None:
+    """Point the `git::` file of PROJECT's runner task at the commit this script runs from."""
+    path = project / "mise.toml"
+    config = read_document(path)
+    task = config.get("tasks", {}).get(RUNNER_TASK, {})
+    file = str(task.get("file", ""))
+    if not file.startswith("git::"):
+        return
+    url, _, _ = file.partition("?")
+    task["file"] = f"{url}?ref={checkout_commit()}"
+    path.write_text(tomlkit.dumps(config), encoding="utf-8")
+
+
 def local_overlay(project: Path, source_names: list[str]) -> None:
     """Point SOURCE_NAMES at the HEAD of the local loqui checkout through `phora.local.toml`."""
     if not is_checkout():
@@ -366,7 +382,7 @@ def ships_binary(project: Path) -> bool:
 
 
 def prepare_release(project: Path) -> None:
-    """Pin PROJECT's cargo-dist, add Cargo's `dist` profile, and generate the workflow.
+    """Pin PROJECT's cargo-dist, add Cargo's `dist` profile, and install loqui's release workflow.
 
     A workspace without a binary releases through release-plz alone and gets no cargo-dist.
     """
@@ -376,9 +392,12 @@ def prepare_release(project: Path) -> None:
             return
         shutil.copy2(BLUEPRINTS / "rust-release" / "dist" / dist_path.name, dist_path)
     dist = read_document(dist_path)
-    dist.setdefault("dist", tomlkit.table())["cargo-dist-version"] = tool_version(
-        "rust-release", "cargo-dist"
-    )
+    settings = dist.setdefault("dist", tomlkit.table())
+    settings["cargo-dist-version"] = tool_version("rust-release", "cargo-dist")
+    # cargo-dist would otherwise regenerate release.yml and reject loqui's.
+    allow_dirty = settings.setdefault("allow-dirty", tomlkit.array())
+    if "ci" not in allow_dirty:
+        allow_dirty.append("ci")
     dist_path.write_text(tomlkit.dumps(dist), encoding="utf-8")
 
     manifest_path = project / "Cargo.toml"
@@ -390,7 +409,22 @@ def prepare_release(project: Path) -> None:
         profiles["dist"] = profile
         manifest_path.write_text(tomlkit.dumps(manifest), encoding="utf-8")
 
-    run(["mise", "exec", "--", "dist", "generate"], project)
+    workflow = project / ".github" / "workflows" / RELEASE_WORKFLOW.name
+    workflow.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(project / RELEASE_WORKFLOW, workflow)
+
+
+def wiring_notes(added: set[str]) -> list[str]:
+    """Return the project edits that wire the ADDED layers in by hand."""
+    notes = []
+    if "elisp" in added:
+        notes.append(
+            'add to Eask: (load (expand-file-name ".loqui/elisp/strict.el" '
+            "(file-name-directory load-file-name)) nil t)"
+        )
+    if "zig" in added:
+        notes.append('add to build.zig: @import(".loqui/zig/check.zig").addChecks(b, root_module);')
+    return notes
 
 
 def reconcile(project: Path, request: Request) -> list[str]:
@@ -412,6 +446,8 @@ def reconcile(project: Path, request: Request) -> list[str]:
         merge_fragment(config, fragment, variables)
     if is_checkout():
         pin_sources(config, source_names)
+        if not request.local:
+            pin_runner(project)
     config_path.write_text(dump_tidy(config), encoding="utf-8")
 
     if request.local:
@@ -428,15 +464,7 @@ def reconcile(project: Path, request: Request) -> list[str]:
     if "rust-release" in layers:
         prepare_release(project)
 
-    added = set(layers) - set(before)
-    if "elisp" in added:
-        notes.append(
-            'add to Eask: (load (expand-file-name ".loqui/elisp/strict.el" '
-            "(file-name-directory load-file-name)) nil t)"
-        )
-    if "zig" in added:
-        notes.append('add to build.zig: @import(".loqui/zig/check.zig").addChecks(b, root_module);')
-    return notes
+    return notes + wiring_notes(set(layers) - set(before))
 
 
 def merge_lints(request: MergeLintsRequest) -> int:
