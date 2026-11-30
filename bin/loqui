@@ -5,8 +5,9 @@
 # ///
 """Loqui project tooling.
 
-`loqui init LAYER...` binds the current project to loqui blueprints: it writes
-each layer's `blueprints/<layer>/phora.toml` into the project's `phora.toml`,
+`loqui init [LAYER...]` binds the current project to loqui blueprints: it writes
+the common layer's and each named layer's `blueprints/<layer>/phora.toml` into
+the project's `phora.toml`,
 pins every loqui source to the commit this script runs from, copies scaffold
 files the project lacks, writes `hk.pkl` when absent, and runs `phora sync`.
 
@@ -15,6 +16,9 @@ project picks up the blueprints of the commit this script runs from.
 
 `loqui merge-lints [--check]` reconciles a Cargo manifest's lint table with the
 deployed `.loqui/rust/lints.toml`.
+
+`loqui check-pins` fails when a tool the project's mise config requests is not
+pinned to an exact version, so local runs and CI resolve the same toolchain.
 """
 
 import argparse
@@ -39,7 +43,10 @@ LAYERS = (*LANGUAGES, "rust-release")
 LOQUI_TARGET = "loqui"
 SOURCE_PREFIX = "loqui-"
 GIT = shutil.which("git") or "git"
-HK_CONFIG = "package://github.com/jdx/hk/releases/download/v2.13.0/hk@2.13.0#/Config.pkl"
+MISE = shutil.which("mise") or "mise"
+TEMPLATE_SUFFIX = ".template"
+EXACT_VERSION = re.compile(r"\d+\.\d+\.\d+(?:[-+.][0-9A-Za-z.]+)?|rev:[0-9a-f]{7,40}")
+HK_CONFIG = "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
 
 
 class InitError(Exception):
@@ -75,7 +82,7 @@ class NotBoundError(InitError):
 
     def __init__(self) -> None:
         """Name the command that binds a project."""
-        super().__init__("the project binds no loqui layer; run `loqui init LAYER...` first")
+        super().__init__("the project binds no loqui blueprints; run `loqui init [LAYER...]` first")
 
 
 class CommandError(InitError):
@@ -91,6 +98,7 @@ class Request:
     """The layers, vars, and source mode one invocation asks for."""
 
     layers: tuple[str, ...]
+    binds: bool
     variables: dict[str, str]
     local: bool
 
@@ -102,12 +110,17 @@ class MergeLintsRequest:
     check: bool
 
 
-def parse_request(argv: list[str]) -> Request | MergeLintsRequest:
+@dataclass(frozen=True, kw_only=True)
+class CheckPinsRequest:
+    """A check that the project pins every tool it requests."""
+
+
+def parse_request(argv: list[str]) -> Request | MergeLintsRequest | CheckPinsRequest:
     """Parse ARGV into a request."""
     parser = argparse.ArgumentParser(prog="loqui", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="bind the current project to loqui blueprints")
-    init.add_argument("layers", nargs="+", choices=LAYERS)
+    init.add_argument("layers", nargs="*", choices=LAYERS)
     update = commands.add_parser(
         "update", help="move the project's blueprints to this runner's commit"
     )
@@ -130,9 +143,14 @@ def parse_request(argv: list[str]) -> Request | MergeLintsRequest:
         help="write .loqui/rust/lints.toml into the Cargo manifest's lint table",
     )
     merge_lints.add_argument("--check", action="store_true", help="report drift without writing")
+    commands.add_parser(
+        "check-pins", help="fail when a tool the project requests has no exact version"
+    )
     args = parser.parse_args(argv)
     if args.command == "merge-lints":
         return MergeLintsRequest(check=args.check)
+    if args.command == "check-pins":
+        return CheckPinsRequest()
     variables: dict[str, str] = {}
     for assignment in args.var:
         name, separator, value = assignment.partition("=")
@@ -141,6 +159,7 @@ def parse_request(argv: list[str]) -> Request | MergeLintsRequest:
         variables[name] = value
     return Request(
         layers=tuple(dict.fromkeys(getattr(args, "layers", ()))),
+        binds=args.command == "init",
         variables=variables,
         local=args.local,
     )
@@ -173,7 +192,7 @@ def merge_hooks(hooks: Table, fragment_hooks: Table) -> None:
 
 def bound_layers(config: TOMLDocument) -> tuple[str, ...]:
     """Return the loqui layers CONFIG binds, without `common`."""
-    names = config.get("sources", {}).keys()
+    names = [str(name) for name in config.get("sources", {})]
     layers = (name.removeprefix(SOURCE_PREFIX) for name in names if name.startswith(SOURCE_PREFIX))
     return tuple(layer for layer in layers if layer in LAYERS)
 
@@ -268,8 +287,9 @@ def copy_scaffold(project: Path, layer: str) -> None:
     scaffold = BLUEPRINTS / layer / "scaffold"
     if not scaffold.is_dir():
         return
-    for template in sorted(p for p in scaffold.rglob("*") if p.is_file()):
-        destination = project / template.relative_to(scaffold)
+    for template in sorted(scaffold.rglob(f"*{TEMPLATE_SUFFIX}")):
+        relative = template.relative_to(scaffold)
+        destination = project / relative.with_name(relative.name.removesuffix(TEMPLATE_SUFFIX))
         if destination.exists():
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -380,9 +400,10 @@ def reconcile(project: Path, request: Request) -> list[str]:
     config_path = project / "phora.toml"
     config = read_document(config_path)
 
+    bound = f"{SOURCE_PREFIX}common" in config.get("sources", {})
     before = bound_layers(config)
     layers = tuple(dict.fromkeys((*before, *request.layers)))
-    if not layers:
+    if not (bound or request.binds):
         raise NotBoundError
     source_names = [f"{SOURCE_PREFIX}{layer}" for layer in ("common", *layers)]
     clear_loqui(config)
@@ -398,7 +419,7 @@ def reconcile(project: Path, request: Request) -> list[str]:
 
     for layer in layers:
         copy_scaffold(project, layer)
-    if note := write_hk_config(project, before, layers):
+    if (note := write_hk_config(project, before, layers)) is not None:
         notes.append(note)
 
     run(["phora", "sync"], project)
@@ -424,12 +445,43 @@ def merge_lints(request: MergeLintsRequest) -> int:
     return subprocess.run(command, check=False).returncode
 
 
+def loose_pins(root: Path) -> list[str]:
+    """Return the tool requests in ROOT's own mise config that name no exact version."""
+    listing = json.loads(
+        subprocess.run(
+            [MISE, "ls", "--current", "--json"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    loose = []
+    for tool, installs in listing.items():
+        for install in installs:
+            source = Path(install.get("source", {}).get("path", "")).resolve()
+            requested = str(install.get("requested_version", ""))
+            if source.is_relative_to(root) and not EXACT_VERSION.fullmatch(requested):
+                loose.append(f"{tool} = {requested!r} in {source.relative_to(root)}")
+    return loose
+
+
+def check_pins(root: Path) -> int:
+    """Report the loose tool requests under ROOT; return the check's exit status."""
+    loose = loose_pins(root)
+    for request in loose:
+        sys.stderr.write(f"loqui: pin an exact version: {request}\n")
+    return 1 if loose else 0
+
+
 def main() -> int:
     """Run the requested loqui command on the current directory."""
     try:
         request = parse_request(sys.argv[1:])
         if isinstance(request, MergeLintsRequest):
             return merge_lints(request)
+        if isinstance(request, CheckPinsRequest):
+            return check_pins(Path.cwd().resolve())
         notes = reconcile(Path.cwd(), request)
     except InitError as error:
         sys.stderr.write(f"loqui: {error}\n")

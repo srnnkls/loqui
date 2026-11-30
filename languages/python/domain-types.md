@@ -22,6 +22,7 @@ Domain models, data structures, API contracts, and type definitions.
 from pydantic import Field
 from pydantic.dataclasses import dataclass
 
+
 @dataclass(frozen=True, kw_only=True)
 class Measurement:
     value: float = Field(ge=0, description="Non-negative measurement")
@@ -51,10 +52,11 @@ def _parse_tag(tag: dict[str, str] | tuple[str, str, str] | Tag) -> Tag:
         case Tag() as tag:
             return tag
 
+
 Tags = Annotated[
     set[Tag],
     BeforeValidator(_parse_tags),  # Accept list, set, dict, tuple
-    PlainSerializer(_serialize_tags)  # Always output canonical form
+    PlainSerializer(_serialize_tags),  # Always output canonical form
 ]
 ```
 
@@ -70,16 +72,17 @@ class UserMessage:
     content: str
     role: Literal[Role.USER] = Role.USER
 
+
 @dataclass(frozen=True, kw_only=True)
 class AssistantMessage:
     content: str | None = None
     function_call: FunctionCall | None = None
     role: Literal[Role.ASSISTANT] = Role.ASSISTANT
 
+
 # Discriminated union - type-safe, exhaustive
 Message = Annotated[
-    UserMessage | AssistantMessage | SystemMessage | FunctionMessage,
-    Field(discriminator="role")
+    UserMessage | AssistantMessage | SystemMessage | FunctionMessage, Field(discriminator="role")
 ]
 ```
 
@@ -119,11 +122,13 @@ class ClickStep:
     action: Literal["click"] = "click"
     selector: str
 
+
 @dataclass(frozen=True, kw_only=True)
 class FillStep:
     action: Literal["fill"] = "fill"
     selector: str
     value: str
+
 
 Step = Annotated[ClickStep | FillStep, Field(discriminator="action")]
 
@@ -139,7 +144,7 @@ Wire format uses strings, model uses `Literal`, Pydantic enforces allowed values
 ```python
 @dataclass(frozen=True, kw_only=True)
 class User:
-    email: str = Field(pattern=r'^[^@]+@[^@]+\.[^@]+$')
+    email: str = Field(pattern=r"^[^@]+@[^@]+\.[^@]+$")
     age: int = Field(ge=0, le=150)
 ```
 
@@ -163,6 +168,7 @@ FeatureDescriptions = dict[str, FeatureDescription]
 
 # DON'T: Unnecessary TypeAlias import
 from typing import TypeAlias
+
 FeatureDescriptions: TypeAlias = dict[str, FeatureDescription]
 ```
 
@@ -172,6 +178,7 @@ FeatureDescriptions: TypeAlias = dict[str, FeatureDescription]
 
 ```python
 type Result[T, E] = Success[T] | Failure[E]
+
 
 def parse[T](data: str, parser: Callable[[str], T]) -> Result[T, ValueError]:
     try:

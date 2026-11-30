@@ -180,6 +180,23 @@ Never use a developer's real configuration, cache, package directory, or home fi
 
 Test filenames with spaces, non-ASCII text, missing parents, and permission failures where those are part of the contract.
 
+### Run external tools apart from the caller
+
+A test that runs git builds its own environment, per [hermetic tests](../../skills/loqui/SKILL.md#hermetic-tests). A `process-environment` entry without `=` unsets that variable for the subprocess:
+
+```elisp
+(defun invoice-test--git (directory &rest args)
+  "Run git with ARGS in DIRECTORY, apart from any repository around the suite."
+  (let ((default-directory directory)
+        (process-environment
+         (append (process-lines "git" "rev-parse" "--local-env-vars")
+                 '("GIT_CONFIG_GLOBAL=/dev/null" "GIT_CONFIG_NOSYSTEM=1"
+                   "GIT_AUTHOR_NAME=Test" "GIT_AUTHOR_EMAIL=test@example.invalid"
+                   "GIT_COMMITTER_NAME=Test" "GIT_COMMITTER_EMAIL=test@example.invalid")
+                 process-environment)))
+    (apply #'process-lines "git" args)))
+```
+
 ---
 
 ## Replace Dependencies at Narrow Seams

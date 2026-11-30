@@ -16,16 +16,20 @@ Error handling, exception hierarchies, and error propagation patterns.
 # ✓ CORRECT: Exception hierarchy for domain errors
 class ConfigError(Exception):
     """Base for configuration errors."""
+
     def __init__(self, message: str, *, path: Path | None = None):
         super().__init__(message)
         self.message = message
         self.path = path
 
+
 class MissingFieldError(ConfigError):
     """Raised when required fields are missing."""
+
     def __init__(self, fields: list[str], *, path: Path | None = None):
         super().__init__(f"Missing required fields: {fields}", path=path)
         self.fields = fields
+
 
 def parse_config(path: Path) -> Config:
     """Parse configuration file. Raises ConfigError on invalid input."""
@@ -58,6 +62,7 @@ def api_handler(request: Request) -> Response:
         logger.exception("Unexpected error")
         return Response(error="Internal error", status=500)
 
+
 # ✓ CORRECT: Propagate in core logic
 def process_request(request: Request) -> ProcessedData:
     # Let exceptions bubble up to boundary
@@ -89,11 +94,14 @@ def process_request(request: Request) -> ProcessedData:
 class Success[T]:
     value: T
 
+
 @dataclass(frozen=True, kw_only=True)
 class Failure[E]:
     error: E
 
+
 type Result[T, E] = Success[T] | Failure[E]
+
 
 # ✓ Scenario 1: Async task coordination
 async def fetch_with_result(url: str) -> Result[Response, Exception]:
@@ -103,11 +111,13 @@ async def fetch_with_result(url: str) -> Result[Response, Exception]:
     except Exception as e:
         return Failure(error=e)
 
+
 async def fetch_all(urls: list[str]) -> list[Result[Response, Exception]]:
     """Fetch all URLs, collecting both successes and failures."""
     async with asyncio.TaskGroup() as group:
         tasks = [group.create_task(fetch_with_result(url)) for url in urls]
     return [task.result() for task in tasks]
+
 
 # ✓ Scenario 2: Batching validation errors
 def validate_user_form(data: dict[str, Any]) -> Result[User, list[str]]:
@@ -139,10 +149,8 @@ def validate_user_form(data: dict[str, Any]) -> Result[User, list[str]]:
 # ✓ CORRECT: Trust the dependency's API
 def serialize_features(features):
     # getml_io.serialize_features handles path validation and creation
-    return getml_io.serialize_features(
-        features,
-        path=get_target_storage_directory()
-    )
+    return getml_io.serialize_features(features, path=get_target_storage_directory())
+
 
 # ✘ WRONG: Duplicating validation that getml_io already does
 def serialize_features(features):

@@ -32,9 +32,11 @@ def get_user_by_id(user_id: int) -> User | None:
     """Get user by ID."""
     return db.query(User).filter(User.id == user_id).first()
 
+
 # ✓ Self-documenting
 def get_user_by_id(user_id: int) -> User | None:
     return db.query(User).filter(User.id == user_id).first()
+
 
 # ✓ Explains WHY
 def validate_age(age: int) -> None:
@@ -51,12 +53,17 @@ def validate_age(age: int) -> None:
 # ✘ WRONG: Section dividers
 # ======== Data Models ========
 class User: ...
+
+
 # ======== Validation ========
 def validate_user(user): ...
+
 
 # ✓ Split into modules
 # myapp/models.py
 class User: ...
+
+
 # myapp/validation.py
 def validate_user(user): ...
 ```
@@ -74,9 +81,11 @@ def create_user(email: str, age: int) -> User:
     """Create a user with email and age."""
     return User(email=email, age=age)
 
+
 # ✓ Self-explanatory
 def create_user(email: str, age: int) -> User:
     return User(email=email, age=age)
+
 
 # ✓ Adds context
 def retry_with_backoff(fn: Callable[[], T], backoff_base: float = 2.0) -> T:
@@ -94,11 +103,14 @@ def retry_with_backoff(fn: Callable[[], T], backoff_base: float = 2.0) -> T:
 ```python
 # ✓ Module-level logger
 import logging
+
 logger = logging.getLogger(__name__)
+
 
 def process_data(data: Data) -> Result:
     logger.debug("Processing: %s", data.id)
     ...
+
 
 # ✘ WRONG: Configuring root logger
 logging.basicConfig(level=logging.INFO)  # FORBIDDEN in libraries
@@ -109,6 +121,7 @@ logging.basicConfig(level=logging.INFO)  # FORBIDDEN in libraries
 ```python
 # ALWAYS enable future annotations
 from __future__ import annotations
+
 
 def process(self, data: Data) -> Result:  # Forward references work
     ...

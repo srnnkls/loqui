@@ -19,7 +19,10 @@ mise loads `git::` file tasks only with `experimental` on, and the script runs u
 mise run loqui init rust python          # bind the blueprints at the runner's commit
 mise run loqui init go --var go_module=example.com/demo
 mise run loqui init rust-release         # add a layer to a bound project
+mise run loqui init                      # the gate alone: hooks, CI task, tool pins
 ```
+
+A language layer brings that language's strict lint configuration. A project that does not meet it yet binds the gate alone, lists its existing checks as steps in `hk.pkl`, and adds the language layer once those lints pass.
 
 `loqui init` writes each layer's `phora.toml` into the project's and pins every `loqui-*` source to the commit the runner was fetched at, copies scaffold files the project lacks, writes `hk.pkl`, then runs `phora sync`, `mise trust`, and `mise install`.
 
@@ -44,9 +47,27 @@ After that, the project runs:
 | `mise run loqui:verify` | `phora sync --frozen --force`, then `git diff --exit-code`; fails on drifted managed files |
 | `mise run loqui:update` | `mise run --no-cache loqui update`, then the full gate |
 
+## Hooks and CI
+
+The gate defines one step set and runs it in three places:
+
+| Where | Runs |
+|---|---|
+| `pre-commit` | the fast steps on staged files, fixing what they can |
+| `pre-push` | every gate step, tests included, for the files the pushed commits touch |
+| CI | `mise run loqui:check`: every gate step on every file |
+
+`mise install` runs `hk install --mise`, which wires git to hk in a fresh clone; on a machine with `hk install --global --mise` it leaves the global hooks in charge. Git 2.54 or newer is required for config-based hooks.
+
+The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `mise run loqui:fix` applies its safe fixes; `jactionlint update --pin-only --freeze --apply` pins each action to the commit of the release it names.
+
+Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui check-pins`, fails on `latest`, `stable` or a bare major. Compilers and runtimes, such as `rust`, `go`, `zig` or `node`, belong in the project's `mise.toml`.
+
+A project's CI workflow installs what mise does not (Emacs, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
+
 ## Ownership
 
-Each layer, `<layer>/`, holds its blueprint files under plain names; the `take` table in `<layer>/phora.toml` maps each one to its path in the project. Files under `<layer>/scaffold/` are copied once, when the project lacks them, and then belong to the project.
+Each layer, `<layer>/`, holds its blueprint files under plain names; the `take` table in `<layer>/phora.toml` maps each one to its path in the project. Files under `<layer>/scaffold/` end in `.template`, so tools never read them as live configuration; they are copied once without that suffix, when the project lacks them, and then belong to the project.
 
 Deployed blueprint files are phora artifacts: verbatim, hash-verified, overwritten on sync. A project never edits them; it adds exceptions on top, one rule at a time with a reason, per [Fix lint causes](../skills/loqui/SKILL.md#fix-lint-causes):
 
@@ -81,6 +102,6 @@ The repository needs, once:
 |---|---|
 | Settings → Actions → "Allow GitHub Actions to create and approve pull requests" | `release-pr` opens the release PR |
 | a crates.io trusted publisher per crate: this repository, workflow `release-plz.yml` | `release` publishes without a stored token; crates.io accepts trusted publishing only after the first `cargo publish` from a maintainer's machine |
-| optional: variable `RELEASE_APP_ID` and secret `RELEASE_APP_PRIVATE_KEY` of a GitHub App with contents and pull-request write | the release PR then triggers CI, which a PR opened with `GITHUB_TOKEN` does not |
+| optional: variable `RELEASE_APP_CLIENT_ID` (the app's client ID) and secret `RELEASE_APP_PRIVATE_KEY` of a GitHub App with contents and pull-request write | the release PR then triggers CI, which a PR opened with `GITHUB_TOKEN` does not |
 
 A crate that cannot be published, for example because it depends on a git revision, sets `git_only = true` under its `[[package]]` (or `[workspace]`) in `release-plz.toml`: release-plz then versions it from its git tags and skips `cargo publish`, and cargo-dist still builds it. A workspace releasing several crates at one version keeps one tag by setting `git_tag_enable = false` on every package but the one whose binary ships.
