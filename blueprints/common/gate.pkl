@@ -22,8 +22,8 @@ local pins: Steps = new {
       "**/action.yml",
       "**/action.yaml"
     )
-    check = "jactionlint"
-    fix = "jactionlint --fix"
+    check = "jactionlint {{files}}"
+    fix = "jactionlint --fix {{files}}"
   }
 }
 
