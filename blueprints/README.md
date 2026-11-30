@@ -59,6 +59,8 @@ The gate defines one step set and runs it in three places:
 
 `mise install` runs `hk install --mise`, which wires git to hk in a fresh clone; on a machine with `hk install --global --mise` it leaves the global hooks in charge. Git 2.54 or newer is required for config-based hooks.
 
+The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `mise run loqui:fix` applies its safe fixes; `jactionlint update --pin-only --freeze --apply` pins each action to the commit of the release it names.
+
 Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui check-pins`, fails on `latest`, `stable` or a bare major. Compilers and runtimes, such as `rust`, `go`, `zig` or `node`, belong in the project's `mise.toml`.
 
 A project's CI workflow installs what mise does not (Emacs, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
@@ -100,6 +102,6 @@ The repository needs, once:
 |---|---|
 | Settings → Actions → "Allow GitHub Actions to create and approve pull requests" | `release-pr` opens the release PR |
 | a crates.io trusted publisher per crate: this repository, workflow `release-plz.yml` | `release` publishes without a stored token; crates.io accepts trusted publishing only after the first `cargo publish` from a maintainer's machine |
-| optional: variable `RELEASE_APP_ID` and secret `RELEASE_APP_PRIVATE_KEY` of a GitHub App with contents and pull-request write | the release PR then triggers CI, which a PR opened with `GITHUB_TOKEN` does not |
+| optional: variable `RELEASE_APP_CLIENT_ID` (the app's client ID) and secret `RELEASE_APP_PRIVATE_KEY` of a GitHub App with contents and pull-request write | the release PR then triggers CI, which a PR opened with `GITHUB_TOKEN` does not |
 
 A crate that cannot be published, for example because it depends on a git revision, sets `git_only = true` under its `[[package]]` (or `[workspace]`) in `release-plz.toml`: release-plz then versions it from its git tags and skips `cargo publish`, and cargo-dist still builds it. A workspace releasing several crates at one version keeps one tag by setting `git_tag_enable = false` on every package but the one whose binary ships.
