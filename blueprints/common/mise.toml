@@ -6,7 +6,7 @@ postinstall = "hk install --mise"
 
 [tools]
 hk = "2.14.0"
-"github:srnnkls/phora" = "0.5.0"
+"github:srnnkls/phora" = { version = "0.5.0", os = ["linux", "macos"] }
 uv = "0.13.9"
 
 [tasks."loqui:check"]
