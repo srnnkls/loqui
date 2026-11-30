@@ -76,6 +76,29 @@ Snapshot tests can make large structured outputs reviewable. Remove irrelevant t
 
 `rstest` can reduce repetitive parameter and fixture code; ordinary helper functions and table-driven loops are often sufficient. Prefer explicit data over a complex fixture lifecycle when the tests are small.
 
+## Run External Tools Apart from the Caller
+
+A test that runs git builds its own environment, per [hermetic tests](../../skills/loqui/SKILL.md#hermetic-tests). Route every git call in the suite through one helper:
+
+```rust
+fn git(dir: &Path) -> std::io::Result<Command> {
+    let names = Command::new("git").args(["rev-parse", "--local-env-vars"]).output()?;
+    let mut command = Command::new("git");
+    for name in String::from_utf8_lossy(&names.stdout).lines() {
+        command.env_remove(name);
+    }
+    command
+        .current_dir(dir)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_AUTHOR_NAME", "Test")
+        .env("GIT_AUTHOR_EMAIL", "test@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Test")
+        .env("GIT_COMMITTER_EMAIL", "test@example.invalid");
+    Ok(command)
+}
+```
+
 ## Assert the Contract
 
 Use `assert_eq!` for values with useful debug output and `assert_matches!` for variants and guards. The latter is stable since 1.96 and needs an explicit import:

@@ -143,6 +143,12 @@ Dependencies, conversions and contracts are named where they are used; nothing i
 
 Python [public APIs](languages/python/modules.md#explicit-public-apis) · Rust [ownership contract](languages/rust/README.md#express-the-ownership-contract) · Go [main defaults](languages/go/README.md) · Zig [core rules](languages/zig/README.md#core-rules) · Emacs Lisp [lexical binding](languages/elisp/modernization.md#lexical-binding-is-still-explicit)
 
+### Hermetic tests
+
+A test sees only what it sets up: its own temporary directories, clock and environment. A tool a test runs, such as git, runs in that environment too, apart from whatever invoked the suite: the variables a calling git exports (`git rev-parse --local-env-vars`) removed, user and system configuration off, a fixed identity. A run from a git hook, a rebase or another machine is then the same run.
+
+Rust [fixtures](languages/rust/test.md#run-external-tools-apart-from-the-caller) · Python [subprocesses](languages/python/test.md#run-external-tools-apart-from-the-caller) · Go [subprocesses](languages/go/test.md#run-external-tools-apart-from-the-caller) · Zig [child processes](languages/zig/test.md#run-external-tools-apart-from-the-caller) · Emacs Lisp [processes](languages/elisp/test.md#run-external-tools-apart-from-the-caller)
+
 ### Fix lint causes
 
 A finding is fixed at its cause. An exception is the last resort: it names one rule at the smallest scope, states why the code is right as written, and reports itself once stale. An exception for a tool's own defect names the tool, the rule and the upstream issue. A rule wrong for the whole project is turned off once in the project's lint configuration, with its reason; blanket and file-wide suppressions are never used.

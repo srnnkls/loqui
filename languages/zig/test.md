@@ -60,6 +60,10 @@ Inject I/O failures, short reads/writes, cancellation, and shutdown where suppor
 files, worker tasks, and handles must be cleaned up by the test that creates them. Do not rely on
 process exit to hide lifecycle defects.
 
+## Run External Tools Apart from the Caller
+
+A test that runs git builds its own environment, per [hermetic tests](../../skills/loqui/SKILL.md#hermetic-tests): start from `std.process.getEnvMap`, remove each name `git rev-parse --local-env-vars` prints, set `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1` and a fixed author and committer, and pass the map as the child's `env_map`.
+
 ## Test State Machines Independently
 
 For nontrivial transitions, compare the implementation with a small reference model. Generate

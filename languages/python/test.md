@@ -136,6 +136,27 @@ def test_parse_handles_malformed_input():
 
 ---
 
+## Run External Tools Apart from the Caller
+
+A test that runs git builds its own environment, per [hermetic tests](../../skills/loqui/SKILL.md#hermetic-tests):
+
+```python
+def git_environment() -> dict[str, str]:
+    local = subprocess.run(
+        ["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=True
+    ).stdout.split()
+    return {name: value for name, value in os.environ.items() if name not in local} | {
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "Test",
+        "GIT_AUTHOR_EMAIL": "test@example.invalid",
+        "GIT_COMMITTER_NAME": "Test",
+        "GIT_COMMITTER_EMAIL": "test@example.invalid",
+    }
+```
+
+Pass it as `env=` to every `subprocess.run` that starts git in a test.
+
 ## Fixture Composition with DI
 
 **Fixtures compose dependencies exactly like production code.**

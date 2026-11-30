@@ -199,3 +199,40 @@ func checkGolden(t *testing.T, path, got string, update bool) {
 Large-output comparisons may benefit from a focused diff instead of printing every byte. Do not regenerate expected output merely to silence a failure; verify that the contract changed intentionally.
 
 Related guidance: [concurrency](concurrency.md), [errors](errors.md), [quality](quality.md), and [resources](resources.md). The [`testing` package](https://pkg.go.dev/testing@go1.27.1) defines cleanup, parallelism, and test-goroutine requirements.
+
+## Run external tools apart from the caller
+
+A test that runs git builds its own environment, per [hermetic tests](../../skills/loqui/SKILL.md#hermetic-tests):
+
+```go
+package example
+
+import (
+	"os"
+	"os/exec"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func git(t *testing.T, dir string, args ...string) *exec.Cmd {
+	t.Helper()
+	out, err := exec.Command("git", "rev-parse", "--local-env-vars").Output()
+	if err != nil {
+		t.Fatalf("list git's local variables: %v", err)
+	}
+	local := strings.Fields(string(out))
+	env := slices.DeleteFunc(os.Environ(), func(entry string) bool {
+		name, _, _ := strings.Cut(entry, "=")
+		return slices.Contains(local, name)
+	})
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	cmd.Env = append(env,
+		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
+		"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.invalid",
+		"GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.invalid",
+	)
+	return cmd
+}
+```
