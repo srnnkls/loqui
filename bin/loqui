@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["tomlkit>=0.13"]
+# dependencies = ["ruamel.yaml>=0.18", "tomlkit>=0.13"]
 # ///
 """Loqui project tooling.
 
@@ -20,6 +20,10 @@ deployed `.loqui/rust/lints.toml`.
 
 `loqui check-pins` fails when a tool the project's mise config requests is not
 pinned to an exact version, so local runs and CI resolve the same toolchain.
+
+`loqui protect [--dry-run]` requires the check runs of the project's gate jobs,
+the workflow jobs that run `mise run loqui:check`, on the default branch through
+the repository ruleset `loqui gate`.
 """
 
 import argparse
@@ -28,10 +32,12 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import tomlkit
+from ruamel.yaml import YAML
 from tomlkit.items import Table
 from tomlkit.toml_document import TOMLDocument
 
@@ -50,6 +56,15 @@ MISE = shutil.which("mise") or "mise"
 TEMPLATE_SUFFIX = ".template"
 EXACT_VERSION = re.compile(r"\d+\.\d+\.\d+(?:[-+.][0-9A-Za-z.]+)?|rev:[0-9a-f]{7,40}")
 HK_CONFIG = "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+GH = shutil.which("gh") or "gh"
+WORKFLOWS = Path(".github", "workflows")
+GATE_COMMAND = re.compile(r"\bmise run loqui:check\b")
+MATRIX_REFERENCE = re.compile(r"\$\{\{\s*matrix\.([A-Za-z_][A-Za-z0-9_-]*)\s*\}\}")
+EXPRESSION = "${{"
+PULL_REQUEST_EVENTS = ("pull_request", "pull_request_target")
+RULESET_NAME = "loqui gate"
+# The GitHub Actions app; only its check runs satisfy a required check.
+ACTIONS_APP_ID = 15368
 
 
 class InitError(Exception):
@@ -88,6 +103,22 @@ class NotBoundError(InitError):
         super().__init__("the project binds no loqui blueprints; run `loqui init [LAYER...]` first")
 
 
+class NoGateJobsError(InitError):
+    """The project's workflows have no job that runs the gate."""
+
+    def __init__(self, workflows: Path) -> None:
+        """Name the WORKFLOWS directory searched."""
+        super().__init__(f"no job in {workflows} runs `mise run loqui:check`")
+
+
+class UnresolvableJobError(InitError):
+    """A gate job's check-run names cannot be derived from its workflow alone."""
+
+    def __init__(self, workflow: str, job: str, reason: str) -> None:
+        """Name the WORKFLOW, the JOB and the REASON."""
+        super().__init__(f"gate job {job!r} in {workflow}: {reason}")
+
+
 class CommandError(InitError):
     """A setup command exited non-zero."""
 
@@ -118,7 +149,16 @@ class CheckPinsRequest:
     """A check that the project pins every tool it requests."""
 
 
-def parse_request(argv: list[str]) -> Request | MergeLintsRequest | CheckPinsRequest:
+@dataclass(frozen=True, kw_only=True)
+class ProtectRequest:
+    """A request to require the gate's checks on the default branch, printing only when DRY_RUN."""
+
+    dry_run: bool
+
+
+def parse_request(
+    argv: list[str],
+) -> Request | MergeLintsRequest | CheckPinsRequest | ProtectRequest:
     """Parse ARGV into a request."""
     parser = argparse.ArgumentParser(prog="loqui", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -149,7 +189,15 @@ def parse_request(argv: list[str]) -> Request | MergeLintsRequest | CheckPinsReq
     commands.add_parser(
         "check-pins", help="fail when a tool the project requests has no exact version"
     )
+    protect = commands.add_parser(
+        "protect", help="require the gate jobs' checks on the default branch"
+    )
+    protect.add_argument(
+        "--dry-run", action="store_true", help="print the ruleset without writing it"
+    )
     args = parser.parse_args(argv)
+    if args.command == "protect":
+        return ProtectRequest(dry_run=args.dry_run)
     if args.command == "merge-lints":
         return MergeLintsRequest(check=args.check)
     if args.command == "check-pins":
@@ -502,6 +550,224 @@ def check_pins(root: Path) -> int:
     return 1 if loose else 0
 
 
+type Combination = dict[str, object]
+
+
+def matrix_parts(
+    matrix: object, fail: Callable[[str], Exception]
+) -> tuple[dict[str, list[object]], list[Combination], list[Combination]]:
+    """Split a job's MATRIX into its axes, include entries and exclude entries."""
+    if not isinstance(matrix, dict):
+        msg = "its matrix is an expression"
+        raise fail(msg)
+    axes: dict[str, list[object]] = {}
+    entries: dict[str, list[Combination]] = {"include": [], "exclude": []}
+    for key, values in matrix.items():
+        if not isinstance(values, list):
+            msg = f"matrix {key!r} is not a list"
+            raise fail(msg)
+        if key not in entries:
+            axes[str(key)] = list(values)
+            continue
+        if not all(isinstance(entry, dict) for entry in values):
+            msg = f"matrix {key!r} is not a list of mappings"
+            raise fail(msg)
+        entries[key] = [{str(axis): value for axis, value in entry.items()} for entry in values]
+    include, exclude = entries["include"], entries["exclude"]
+    return axes, include, exclude
+
+
+def matrix_combinations(matrix: object, fail: Callable[[str], Exception]) -> list[Combination]:
+    """Expand a job's MATRIX into its combinations the way GitHub Actions does.
+
+    Include entries extend every combination whose axis values they agree with,
+    overwriting only values earlier includes added; an entry that extends none
+    becomes a combination of its own.
+    """
+    axes, include, exclude = matrix_parts(matrix, fail)
+    combinations: list[Combination] = [{}] if axes else []
+    for key, values in axes.items():
+        combinations = [
+            {**combination, key: value} for combination in combinations for value in values
+        ]
+    combinations = [
+        combination
+        for combination in combinations
+        if not any(
+            all(combination.get(key) == value for key, value in excluded.items())
+            for excluded in exclude
+        )
+    ]
+    extra: list[Combination] = []
+    for entry in include:
+        extended = False
+        for combination in combinations:
+            if all(combination[key] == value for key, value in entry.items() if key in axes):
+                combination.update(entry)
+                extended = True
+        if not extended:
+            extra.append(dict(entry))
+    if not combinations + extra:
+        msg = "its matrix expands to no job, so its check never reports"
+        raise fail(msg)
+    return combinations + extra
+
+
+def matrix_text(value: object, fail: Callable[[str], Exception]) -> str:
+    """Return a matrix VALUE as GitHub writes it into a check-run name."""
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    if isinstance(value, str) and EXPRESSION in value:
+        msg = f"matrix value {value!r} is an expression"
+        raise fail(msg)
+    if isinstance(value, str | int | float):
+        return str(value)
+    msg = f"matrix value {value!r} is not a scalar"
+    raise fail(msg)
+
+
+def check_names(workflow: str, key: str, job: dict[str, object]) -> list[str]:
+    """Return the check-run names GitHub reports for JOB, keyed KEY in WORKFLOW.
+
+    A name without an expression, or the key, gets the combination's matrix
+    values appended in parentheses; a name with expressions gets only its
+    `matrix.*` references substituted.
+    """
+
+    def fail(reason: str) -> Exception:
+        return UnresolvableJobError(workflow, key, reason)
+
+    name = str(job.get("name", key))
+    strategy = job.get("strategy", {})
+    if not isinstance(strategy, dict):
+        msg = "its strategy is an expression"
+        raise fail(msg)
+    if "matrix" not in strategy:
+        if EXPRESSION in name:
+            msg = f"its name {name!r} has an expression"
+            raise fail(msg)
+        return [name]
+    names = []
+    for combination in matrix_combinations(strategy["matrix"], fail):
+        values = {axis: matrix_text(value, fail) for axis, value in combination.items()}
+        if EXPRESSION not in name:
+            names.append(f"{name} ({', '.join(values.values())})" if values else name)
+            continue
+
+        def substitute(match: re.Match[str], values: dict[str, str] = values) -> str:
+            if match.group(1) not in values:
+                msg = f"its name references matrix.{match.group(1)}, which it lacks"
+                raise fail(msg)
+            return values[match.group(1)]
+
+        resolved = MATRIX_REFERENCE.sub(substitute, name)
+        if EXPRESSION in resolved:
+            msg = f"its name {name!r} has an expression other than matrix.*"
+            raise fail(msg)
+        names.append(resolved)
+    return names
+
+
+def runs_gate(job: object) -> bool:
+    """Tell whether JOB has a step that runs `mise run loqui:check`."""
+    steps = job.get("steps", []) if isinstance(job, dict) else []
+    return any(
+        isinstance(step, dict) and GATE_COMMAND.search(str(step.get("run", ""))) for step in steps
+    )
+
+
+def runs_on_pull_requests(workflow: dict[str, object]) -> bool:
+    """Tell whether WORKFLOW triggers on pull requests, so its checks can pass one."""
+    events = workflow.get("on")
+    if isinstance(events, str):
+        return events in PULL_REQUEST_EVENTS
+    return isinstance(events, list | dict) and any(event in events for event in PULL_REQUEST_EVENTS)
+
+
+def gate_checks(project: Path) -> list[str]:
+    """Return the check-run names of PROJECT's gate jobs across its workflows."""
+    workflows = project / WORKFLOWS
+    paths = sorted([*workflows.glob("*.yml"), *workflows.glob("*.yaml")])
+    names: dict[str, None] = {}
+    for path in paths:
+        workflow = YAML(typ="safe", pure=True).load(path.read_text(encoding="utf-8"))
+        if not isinstance(workflow, dict):
+            continue
+        jobs = workflow.get("jobs", {})
+        label = str(path.relative_to(project))
+        for key, job in jobs.items() if isinstance(jobs, dict) else ():
+            if not runs_gate(job):
+                continue
+            if not runs_on_pull_requests(workflow):
+                reason = "its workflow does not run on pull_request, so its check never reports"
+                raise UnresolvableJobError(label, str(key), reason)
+            names.update(dict.fromkeys(check_names(label, str(key), job)))
+    if not names:
+        raise NoGateJobsError(workflows)
+    return list(names)
+
+
+def gate_ruleset(checks: list[str]) -> dict[str, object]:
+    """Return the ruleset requiring CHECKS on the default branch."""
+    return {
+        "name": RULESET_NAME,
+        "target": "branch",
+        "enforcement": "active",
+        "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+        "rules": [
+            {
+                "type": "required_status_checks",
+                "parameters": {
+                    "strict_required_status_checks_policy": False,
+                    "required_status_checks": [
+                        {"context": check, "integration_id": ACTIONS_APP_ID} for check in checks
+                    ],
+                },
+            }
+        ],
+    }
+
+
+def gh_api(args: list[str], payload: dict[str, object] | None = None) -> str:
+    """Return the stripped stdout of `gh api ARGS`, sending PAYLOAD as the request body."""
+    command = [GH, "api", *args, *(["--input", "-"] if payload is not None else [])]
+    body = json.dumps(payload) if payload is not None else None
+    result = subprocess.run(command, input=body, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr)
+        raise CommandError(command, result.returncode)
+    return result.stdout.strip()
+
+
+def protect(project: Path, request: ProtectRequest) -> int:
+    """Require PROJECT's gate checks on its default branch; return the exit status.
+
+    The ruleset `loqui gate` is created or replaced whole; other rulesets, branch
+    protection and the ruleset's bypass list stay as they are.
+    """
+    checks = gate_checks(project)
+    payload = gate_ruleset(checks)
+    if request.dry_run:
+        sys.stdout.write(json.dumps(payload, indent=2) + "\n")
+        return 0
+    rulesets = "repos/{owner}/{repo}/rulesets"
+    existing = gh_api(
+        [
+            f"{rulesets}?includes_parents=false",
+            "--jq",
+            f'first(.[] | select(.name == "{RULESET_NAME}") | .id) // empty',
+        ]
+    )
+    if existing:
+        gh_api(["--method", "PUT", f"{rulesets}/{existing}"], payload)
+    else:
+        gh_api(["--method", "POST", rulesets], payload)
+    sys.stdout.write(f"loqui: the default branch requires {', '.join(checks)}\n")
+    return 0
+
+
 def main() -> int:
     """Run the requested loqui command on the current directory."""
     try:
@@ -510,6 +776,8 @@ def main() -> int:
             return merge_lints(request)
         if isinstance(request, CheckPinsRequest):
             return check_pins(Path.cwd().resolve())
+        if isinstance(request, ProtectRequest):
+            return protect(Path.cwd(), request)
         notes = reconcile(Path.cwd(), request)
     except InitError as error:
         sys.stderr.write(f"loqui: {error}\n")

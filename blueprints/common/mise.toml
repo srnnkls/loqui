@@ -23,6 +23,10 @@ run = "hk fix --all"
 description = "Fail when managed loqui files drifted from the pinned blueprints"
 run = ["phora sync --frozen --force", "git diff --exit-code"]
 
+[tasks."loqui:protect"]
+description = "Require the gate jobs' checks on the default branch through the ruleset `loqui gate`"
+run = "mise run loqui protect"
+
 # The runner at the tip of loqui's main; `loqui update` pins `[tasks.loqui]` to that commit.
 [tasks."loqui:tip"]
 hide = true
