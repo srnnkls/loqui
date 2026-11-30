@@ -1,0 +1,32 @@
+amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+import ".loqui/hk/gate.pkl"
+import ".loqui/hk/python.pkl"
+
+// loqui's programs are uv scripts without a .py suffix; the guides carry Python examples.
+local scripts = List("bin/loqui", "blueprints/rust/merge-lints")
+local guides = List("**/*.md")
+
+// Each script declares its dependencies inline, so ty checks it in the environment uv builds for it.
+local typeCheck = scripts
+  .map((script) -> "uv sync --quiet --script \(script) && ty check --error-on-warning --python \"$(uv python find --script \(script))\" \(script)")
+  .join(" && ")
+
+hooks = gate.standard(
+  new Mapping<String, Step> {
+    ...(python.fast) {
+      ["python-ruff"] { glob = super.glob + scripts + guides }
+      ["python-format"] { glob = super.glob + scripts + guides }
+      ["python-ty"] {
+        glob = super.glob + scripts
+        check = typeCheck
+      }
+    }
+  },
+  new Mapping<String, Step> {},
+  new Mapping<String, Step> {
+    ...(python.fixers) {
+      ["python-ruff"] { glob = super.glob + scripts + guides }
+      ["python-format"] { glob = super.glob + scripts + guides }
+    }
+  }
+)

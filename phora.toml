@@ -73,6 +73,16 @@ exclude = [
 git = "https://github.com/rust-lang/book.git"
 branch = "main"
 
+[sources.loqui-common]
+repo = "srnnkls/loqui"
+root = "blueprints/common"
+rev = "ca217e299c0920c57733f426f59d00912b1b0ff0"
+
+[sources.loqui-python]
+repo = "srnnkls/loqui"
+root = "blueprints/python"
+rev = "ca217e299c0920c57733f426f59d00912b1b0ff0"
+
 [targets.python-resources]
 path = "skills/loqui/resources/languages/python"
 layout = "by-source"
@@ -104,3 +114,22 @@ emacs-lisp-elements = { template = false, collapse = false }
 emacs-package-dev-handbook = { template = false, collapse = false }
 awesome-elisp = { template = false, collapse = false }
 emacs-lisp-manual-tips = {}
+
+[targets.loqui]
+path = "."
+
+[targets.loqui.sources.loqui-common]
+collapse = false
+take = [
+  { "gate.pkl" = ".loqui/hk/gate.pkl" },
+  { "mise.toml" = ".config/mise/conf.d/loqui.toml" },
+]
+
+[targets.loqui.sources.loqui-python]
+collapse = false
+take = [
+  { "hk.pkl" = ".loqui/hk/python.pkl" },
+  { "ruff.toml" = ".loqui/python/ruff.toml" },
+  { "ty.toml" = "ty.toml" },
+  { "mise.toml" = ".config/mise/conf.d/loqui-python.toml" },
+]

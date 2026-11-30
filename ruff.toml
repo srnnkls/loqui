@@ -1,0 +1,12 @@
+extend = ".loqui/python/ruff.toml"
+target-version = "py312"
+extend-include = ["bin/loqui", "blueprints/rust/merge-lints"]
+extend-exclude = ["**/scaffold/**", "research"]
+
+[lint]
+ignore = []
+
+[lint.extend-per-file-ignores]
+# uv runs these scripts: the shebang names uv, which then runs Python.
+"bin/loqui" = ["EXE003"]
+"blueprints/rust/merge-lints" = ["EXE003"]
