@@ -62,7 +62,7 @@ A project's CI workflow installs what mise does not (Emacs, a Rust cache), runs 
 
 ## Ownership
 
-Each layer, `<layer>/`, holds its blueprint files under plain names; the `take` table in `<layer>/phora.toml` maps each one to its path in the project. Files under `<layer>/scaffold/` are copied once, when the project lacks them, and then belong to the project.
+Each layer, `<layer>/`, holds its blueprint files under plain names; the `take` table in `<layer>/phora.toml` maps each one to its path in the project. Files under `<layer>/scaffold/` end in `.template`, so tools never read them as live configuration; they are copied once without that suffix, when the project lacks them, and then belong to the project.
 
 Deployed blueprint files are phora artifacts: verbatim, hash-verified, overwritten on sync. A project never edits them; it adds exceptions on top, one rule at a time with a reason, per [Fix lint causes](../skills/loqui/SKILL.md#fix-lint-causes):
 

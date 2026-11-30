@@ -42,6 +42,8 @@ LAYERS = (*LANGUAGES, "rust-release")
 LOQUI_TARGET = "loqui"
 SOURCE_PREFIX = "loqui-"
 GIT = shutil.which("git") or "git"
+MISE = shutil.which("mise") or "mise"
+TEMPLATE_SUFFIX = ".template"
 EXACT_VERSION = re.compile(r"\d+\.\d+\.\d+(?:[-+.][0-9A-Za-z.]+)?|rev:[0-9a-f]{7,40}")
 HK_CONFIG = "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
 
@@ -187,7 +189,7 @@ def merge_hooks(hooks: Table, fragment_hooks: Table) -> None:
 
 def bound_layers(config: TOMLDocument) -> tuple[str, ...]:
     """Return the loqui layers CONFIG binds, without `common`."""
-    names = config.get("sources", {}).keys()
+    names = [str(name) for name in config.get("sources", {})]
     layers = (name.removeprefix(SOURCE_PREFIX) for name in names if name.startswith(SOURCE_PREFIX))
     return tuple(layer for layer in layers if layer in LAYERS)
 
@@ -282,8 +284,9 @@ def copy_scaffold(project: Path, layer: str) -> None:
     scaffold = BLUEPRINTS / layer / "scaffold"
     if not scaffold.is_dir():
         return
-    for template in sorted(p for p in scaffold.rglob("*") if p.is_file()):
-        destination = project / template.relative_to(scaffold)
+    for template in sorted(scaffold.rglob(f"*{TEMPLATE_SUFFIX}")):
+        relative = template.relative_to(scaffold)
+        destination = project / relative.with_name(relative.name.removesuffix(TEMPLATE_SUFFIX))
         if destination.exists():
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -412,7 +415,7 @@ def reconcile(project: Path, request: Request) -> list[str]:
 
     for layer in layers:
         copy_scaffold(project, layer)
-    if note := write_hk_config(project, before, layers):
+    if (note := write_hk_config(project, before, layers)) is not None:
         notes.append(note)
 
     run(["phora", "sync"], project)
@@ -442,7 +445,7 @@ def loose_pins(root: Path) -> list[str]:
     """Return the tool requests in ROOT's own mise config that name no exact version."""
     listing = json.loads(
         subprocess.run(
-            ["mise", "ls", "--current", "--json"],
+            [MISE, "ls", "--current", "--json"],
             cwd=root,
             capture_output=True,
             text=True,
