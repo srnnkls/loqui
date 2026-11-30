@@ -11,6 +11,7 @@ collapse = false
 take = [
   { "hk.pkl" = ".loqui/hk/rust-release.pkl" },
   { "cliff.toml" = ".loqui/rust-release/cliff.toml" },
+  { "dist/release.yml" = ".loqui/rust-release/release.yml" },
   { "release-plz.yml" = ".github/workflows/release-plz.yml" },
   { "mise.toml" = ".config/mise/conf.d/loqui-rust-release.toml" },
 ]
