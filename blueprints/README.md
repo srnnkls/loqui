@@ -37,7 +37,7 @@ A language layer brings that language's strict lint configuration. A project tha
 
 A project holds its loqui commit until it runs `loqui:update`. To bind another commit, for example a branch under review, set `ref` to it and run `mise run --no-cache loqui update`. Project sources and targets in `phora.toml` are never touched; bind them in a target other than `loqui`.
 
-To develop loqui itself, point `file` at a checkout's `bin/loqui` and run `mise run loqui init --local rust`; the sources then bind the committed HEAD of that checkout through `phora.local.toml`.
+To develop loqui itself, point `file` at a checkout's `bin/loqui` and run `mise run loqui init --local rust`; the sources then bind the committed HEAD of that checkout through `phora.local.toml`. `phora.local.toml` and `phora.local.lock` belong to that machine: the project lists both in its `.gitignore`. Every other file loqui writes is tracked, so a loqui update shows each changed rule in its pull request.
 
 After that, the project runs:
 
