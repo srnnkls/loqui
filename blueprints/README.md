@@ -66,6 +66,18 @@ Every tool the project's own mise config requests carries an exact version (`1.1
 
 A project's CI workflow installs what mise does not (Emacs, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
 
+## Repository settings
+
+loqui applies no repository settings. Every bound repository on GitHub carries these, set by its owner:
+
+| Setting | Value |
+|---|---|
+| Ruleset | `loqui gate`, active, targeting `~DEFAULT_BRANCH` |
+| Rules | require a pull request before merging; require status checks to pass: the check run of every gate job, from GitHub Actions |
+| Bypass list | empty: nobody, administrators included, changes the default branch without a green gate |
+
+A gate job is a workflow job with a step running `mise run loqui:check`. Its check run carries the job's `name:` or key, followed by each matrix combination's values in parentheses (`gate (ubuntu-latest)`). The gate's workflow runs on `pull_request`, or its checks never report on one. A pull request that renames or removes a gate job updates the ruleset before it merges; otherwise it waits on a check that never reports. Rulesets on private repositories need GitHub Pro, Team or Enterprise.
+
 ## Ownership
 
 Each layer, `<layer>/`, holds its blueprint files under plain names; the `take` table in `<layer>/phora.toml` maps each one to its path in the project. Files under `<layer>/scaffold/` end in `.template`, so tools never read them as live configuration; they are copied once without that suffix, when the project lacks them, and then belong to the project.
