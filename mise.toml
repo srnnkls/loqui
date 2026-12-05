@@ -1,10 +1,40 @@
 [tools]
 "github:srnnkls/phora" = "0.5.0"
 "github:facebookincubator/scrut" = "0.4.3"
-
-[tasks.loqui]
-file = "bin/loqui"
+"cargo:https://github.com/srnnkls/gens" = "rev:009c7a0f10e3feb9071317b7b635fe5de8b940d9"
+hk = "2.14.0"
+jactionlint = "2.7.0"
+ruff = "0.17.6"
+shellcheck = "0.11.0"
+ty = "0.0.107"
+uv = "0.13.9"
 
 [tasks.test-scrut]
 description = "Run the scrut suites against the gens loqui pins, with its core from a gens checkout (GENS_SRC, ../gens by default)"
 run = "scrut test tests/scrut"
+
+[tasks."loqui:check"]
+description = "Run every loqui gate: format, lint, type check, tests"
+run = "hk check --all"
+
+[tasks."loqui:check-pins"]
+description = "Fail when a tool the project's mise config requests names no exact version"
+run = "uv run --quiet --script .loqui/check-pins.py"
+
+[tasks."loqui:fix"]
+description = "Apply loqui formatters and fixers"
+run = "hk fix --all"
+
+[tasks."loqui:update"]
+description = "Move the loqui packages to their latest commit, then gate"
+run = ["gens update .", "hk check --all"]
+
+[tasks."loqui:verify"]
+description = "Fail when managed loqui files drifted from the pinned packages"
+run = "gens sync --check ."
+
+[hooks]
+postinstall = "hk install --mise"
+
+[settings]
+experimental = true

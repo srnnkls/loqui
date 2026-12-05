@@ -13,7 +13,9 @@ let gens = import gens in
         ".loqui/python/ruff.toml" = python.ruff,
         "ty.toml" = python.ty,
         "ruff.toml" | gens.Seed = import "project-ruff.toml" as 'Text,
-        ".config/mise/conf.d/loqui-python.toml" = { tools = python.tools },
+        "mise.toml" = { tools = python.tools },
       },
     },
+
+  hk.layers.python | default = true,
 }

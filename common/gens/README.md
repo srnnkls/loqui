@@ -4,46 +4,52 @@ Strict lint, format, type-check, and hook configuration for projects that follow
 
 ## Start a project
 
-A project pins the runner, `bin/loqui`, as a mise file task in its own `mise.toml`:
-
-```toml
-[tasks.loqui]
-file = "git::https://github.com/srnnkls/loqui.git//bin/loqui?ref=main"
-```
-
-mise fetches the repository at `ref` into its cache and runs the script from there. `ref` takes a branch, tag, or commit.
-
-mise loads `git::` file tasks only with `experimental` on, and the script runs under `uv`; it runs the gens that `common` pins, through `mise exec`. Afterwards the managed `.config/mise/conf.d/loqui.toml` sets `experimental` and pins `uv` and `gens` for every checkout, CI included.
-
 ```bash
-mise run loqui init rust python          # merge common, rust and python into gens.ncl
-mise run loqui init python               # add a language to a bound project
-mise run loqui init                      # the gate alone: hooks, CI task, tool pins
+gens init . --git github:srnnkls/loqui --set license.id=MIT common rust python
+gens init . python                       # add a language to a bound project
+gens init . --git github:srnnkls/loqui --set license.id=MIT common   # the gate alone
 ```
 
-A language package brings that language's strict lint configuration. A project that does not meet it yet binds the gate alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
+`gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `loqui:*` tasks, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
 
-`loqui init` runs `gens init . --git github:srnnkls/loqui common <language>...`, which declares the registry in the project's `gens.ncl`, merges the packages, sets the [license](#license), and syncs; it then writes `hk.pkl` and runs `mise trust` and `mise install`. The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { go.module = "example.com/demo" }`.
+The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { go.module = "example.com/demo" }`. The elisp and zig packages each need one line in the project's build:
+
+| Package | Line |
+|---|---|
+| elisp | in `Eask`: `(load (expand-file-name ".loqui/elisp/strict.el" (file-name-directory load-file-name)) nil t)` |
+| zig | in `build.zig`: `@import(".loqui/zig/check.zig").addChecks(b, root_module);` |
+
+`hk.pkl` is seeded: it hands the gate the steps of every merged language through the managed `.loqui/hk/languages.pkl`, so a language added later joins the gate without touching it. A project adds its own steps by amending those maps:
+
+```pkl
+hooks = gate.standard(
+  (languages.fast) { ["docs"] { glob = List("docs/**"); check = "mdbook build" } },
+  languages.heavy,
+  languages.fixers
+)
+```
 
 ## License
 
-`common` also holds the `license` package, which every project merges. `gens.ncl` sets three values, with no defaults:
+`common` also holds the `license` package:
 
 ```nickel
 & { license = { id = 'MitOrApache2, holder = "Ada Vos", year = "2026" } }
 ```
 
-`id` is `'MIT`, `'Apache2` or `'MitOrApache2`; it picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts with `holder` and `year`, and the SPDX string manifests carry, as Cargo's `package.license`. `loqui init` sets the values the project's `gens.ncl` lacks: `--license`, else the license its Cargo manifest names; `--license-holder`, else `git config user.name`; `--license-year`, else this year.
+`id` is `'MIT`, `'Apache2` or `'MitOrApache2`, with no default; it picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts, and the SPDX string manifests carry, as Cargo's `package.license`. `gens init` fills `holder` from git's `user.name` and `year` from the current year, writing both into `gens.ncl`, unless `--set` passes them; a sync reads them from `gens.ncl` only.
 
 ## Update a project
 
-`mise run loqui:update` refetches the runner at `ref`, runs `loqui update`, then the full gate. `loqui update`:
+`mise run loqui:update` runs `gens update .`, which moves the loqui registry pin in `gens.lock` and syncs what changed, then the full gate.
 
-- moves the loqui registry pin in `gens.lock` with `gens update` and syncs what changed;
-- regenerates `hk.pkl` while it is still the one loqui wrote; an edited `hk.pkl` is kept, with a note;
-- moves a project still bound to loqui's retired phora blueprints to the gens packages: it drops the `loqui-*` sources and the `loqui` target from `phora.toml`, prunes what they deployed, and adopts their values in gens. phora keeps a deployed file the project edited, with a warning. phora tracks deployments per checkout path, so a fresh clone, copy or move of the project runs `phora rebuild-registry` before `loqui update`; otherwise the prune finds nothing of loqui's to remove.
+To develop loqui itself, declare a checkout as a `path` registry, `gens init . --path ../loqui …`, or stand it in for one run with `gens sync . --registry loqui=../loqui`.
 
-To develop loqui itself, point `file` at a checkout's `bin/loqui` and run `mise run loqui init --local rust`; `gens.ncl` then names the checkout as a `path` registry.
+A project still bound to loqui's retired phora blueprints moves once:
+
+1. Drop the `loqui-*` sources and the `loqui` target from `phora.toml`, and the `[tasks.loqui]` file task from `mise.toml`.
+2. `phora sync --prune` removes what they deployed; phora keeps a deployed file the project edited, with a warning. phora tracks deployments per checkout path, so a fresh clone, copy or move runs `phora rebuild-registry` first.
+3. `gens init . --git github:srnnkls/loqui --adopt --set license.id=… common <language>...` takes the values the blueprints wrote.
 
 After that, the project runs:
 
@@ -52,7 +58,8 @@ After that, the project runs:
 | `mise run loqui:check` | every hk gate step, including tests |
 | `mise run loqui:fix` | formatters and fixers |
 | `mise run loqui:verify` | `gens sync --check .`; fails on drifted managed files |
-| `mise run loqui:update` | `mise run --no-cache loqui update`, then the full gate |
+| `mise run loqui:update` | `gens update .`, then the full gate |
+| `mise run loqui:check-pins` | fails on a tool request without an exact version |
 
 ## Hooks and CI
 
@@ -70,7 +77,7 @@ The gate's `gens` step runs `gens sync --check .`, so a managed file that drifte
 
 The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `mise run loqui:fix` applies its safe fixes; `jactionlint update --pin-only --freeze --apply` pins each action to the commit of the release it names.
 
-Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui check-pins`, fails on `latest`, `stable` or a bare major. Compilers and runtimes, such as `rust`, `go`, `zig` or `node`, belong in the project's `mise.toml`.
+Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. Compilers and runtimes, such as `rust`, `go`, `zig` or `node`, belong in the project's `mise.toml`.
 
 A project's CI workflow installs what mise does not (Emacs, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
 
@@ -82,7 +89,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 
 | Package | Managed | Project-owned extension point |
 |---|---|---|
-| common | `.loqui/hk/gate.pkl`, `.config/mise/conf.d/loqui.toml`; `LICENSE` files seeded | `hk.pkl` imports the gate and adds its own steps |
+| common | `.loqui/hk/gate.pkl`, `.loqui/hk/languages.pkl`, `.loqui/check-pins.py`, its values in `mise.toml`; `hk.pkl` and `LICENSE` files seeded | `hk.pkl` amends the language steps |
 | rust | see [rust/gens](../../rust/gens/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, `.loqui/python/ruff.toml`; `ruff.toml` seeded | `ruff.toml` extends the base; `ignore` and `extend-per-file-ignores` only, never `select` |
 | go | `.golangci.yml` (rendered with `go.module`) | `//nolint:linter // reason` |
@@ -90,6 +97,6 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
 
-Toolchain pins for the lint tools live in the managed `.config/mise/conf.d/loqui*.toml`; compiler and runtime versions stay in the project's own `mise.toml`.
+The packages write the lint tools' pins into `mise.toml`'s `[tools]`; compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `common.mise.hooks.postinstall` in `gens.ncl`.
 
-`mise run test-scrut` runs the end-to-end suite in the repository's `tests/scrut` against gens built from `GENS_SRC`, a sibling checkout `../gens` by default.
+`mise run test-scrut` runs the end-to-end suite in the repository's `tests/scrut` against the pinned gens, with its core library from `GENS_SRC`, a sibling checkout `../gens` by default.

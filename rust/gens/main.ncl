@@ -1,4 +1,10 @@
 let gens = import gens in
+let seeded = fun record =>
+  record
+  |> std.record.to_array
+  |> std.array.fold_left (fun marked { field, value } => marked & { "%{field}" | gens.Seed = value }) {}
+in
+let dist_workspace = import "dist/dist-workspace.toml" in
 {
   rust =
     gens.defaults {
@@ -17,6 +23,14 @@ let gens = import gens in
     & {
       package.rust-version | gens.Seed | default = "1.100",
       package.license | default = license.spdx,
+      dist-workspace | default =
+        if gens.facts.cargo.binaries != [] then
+          {
+            workspace = seeded dist_workspace.workspace,
+            dist = seeded dist_workspace.dist & { cargo-dist-version = rust.tools.cargo-dist },
+          }
+        else
+          {},
 
       outputs = {
         "Cargo.toml" = {
@@ -29,13 +43,16 @@ let gens = import gens in
         "clippy.toml" = rust.clippy,
         "deny.toml" = rust.deny,
         "release-plz.toml" | gens.Seed = import "release-plz.toml",
-        ".config/mise/conf.d/loqui-rust.toml" = { tools = rust.tools },
+        "mise.toml" = { tools = rust.tools },
         ".loqui/hk/rust.pkl" = rust.hk,
         ".loqui/rust/cliff.toml" = rust.changelog,
         ".github/workflows/release-plz.yml" = rust.workflows.release,
         ".github/workflows/ci.yml" | gens.Seed = import "ci.yml" as 'Text,
+        "dist-workspace.toml" = rust.dist-workspace,
       },
     },
 
   license.spdx | String,
+
+  hk.layers.rust | default = true,
 }

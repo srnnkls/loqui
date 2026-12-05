@@ -10,7 +10,9 @@ let gens = import gens in
       outputs = {
         ".loqui/hk/bash.pkl" = bash.hk,
         ".shellcheckrc" = bash.shellcheck,
-        ".config/mise/conf.d/loqui-bash.toml" = { tools = bash.tools },
+        "mise.toml" = { tools = bash.tools },
       },
     },
+
+  hk.layers.bash | default = true,
 }

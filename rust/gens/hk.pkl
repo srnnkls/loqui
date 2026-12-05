@@ -14,7 +14,8 @@ fast: Mapping<String, Config.Step> = new {
   }
   // A workspace without a binary has no dist-workspace.toml and no cargo-dist.
   ["rust-dist"] {
-    glob = List("dist-workspace.toml", "**/Cargo.toml", ".github/workflows/release.yml")
+    glob = List("dist-workspace.toml", "**/Cargo.toml", ".github/workflows/release.yml", "mise.toml")
+    depends = "gens"
     check = "test ! -f dist-workspace.toml || dist generate --check"
     fix = "test ! -f dist-workspace.toml || dist generate"
   }

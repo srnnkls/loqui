@@ -10,20 +10,20 @@ ready
 
 ```scrut
 $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n' >every/gens.ncl && gens_sync every | outcomes
-   2 .config/mise/conf.d/loqui-bash.toml created
-   3 .config/mise/conf.d/loqui-elisp.toml created
-   3 .config/mise/conf.d/loqui-python.toml created
-   1 .config/mise/conf.d/loqui.toml created
+   1 .loqui/check-pins.py created
    1 .loqui/elisp/strict.el created
    1 .loqui/hk/bash.pkl created
    1 .loqui/hk/elisp.pkl created
    1 .loqui/hk/gate.pkl created
+   1 .loqui/hk/languages.pkl created
    1 .loqui/hk/python.pkl created
    1 .loqui/hk/zig.pkl created
    1 .loqui/python/ruff.toml created
    1 .loqui/zig/check.zig created
    1 .shellcheckrc created
    1 LICENSE created
+   1 hk.pkl created
+  24 mise.toml created
    1 ruff.toml created
    1 ty.toml created
 ```
@@ -31,8 +31,41 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
 Whole files hold the package's files as written.
 
 ```scrut
-$ cmp every/.loqui/hk/gate.pkl "$registry/common/gens/gate.pkl" && cmp every/.config/mise/conf.d/loqui.toml "$registry/common/gens/mise.toml" && cmp every/.loqui/python/ruff.toml "$registry/python/gens/ruff.toml" && cmp every/.shellcheckrc "$registry/bash/gens/shellcheckrc" && echo same
+$ cmp every/.loqui/hk/gate.pkl "$registry/common/gens/gate.pkl" && cmp every/.loqui/python/ruff.toml "$registry/python/gens/ruff.toml" && cmp every/.shellcheckrc "$registry/bash/gens/shellcheckrc" && echo same
 same
+```
+
+`.loqui/hk/languages.pkl` gathers the gate steps of every merged language; the seeded `hk.pkl`
+hands them to the gate.
+
+```scrut
+$ cat every/.loqui/hk/languages.pkl && cmp every/hk.pkl "$registry/common/gens/project-hk.pkl" && echo same
+import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+import "bash.pkl"
+import "elisp.pkl"
+import "python.pkl"
+import "zig.pkl"
+
+fast: Mapping<String, Config.Step> = new { ...bash.fast; ...elisp.fast; ...python.fast; ...zig.fast }
+heavy: Mapping<String, Config.Step> = new { ...bash.heavy; ...elisp.heavy; ...python.heavy; ...zig.heavy }
+fixers: Mapping<String, Config.Step> = new { ...bash.fixers; ...elisp.fixers; ...python.fixers; ...zig.fixers }
+same
+```
+
+A language merged later joins `languages.pkl`; the project's own steps in `hk.pkl` stay.
+
+```scrut
+$ mkdir -p gate && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && tail -n 3 gate/.loqui/hk/languages.pkl
+fast: Mapping<String, Config.Step> = new {  }
+heavy: Mapping<String, Config.Step> = new {  }
+fixers: Mapping<String, Config.Step> = new {  }
+```
+
+```scrut
+$ echo '// mine' >>gate/hk.pkl && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n' >gate/gens.ncl && gens_sync gate | grep hk && tail -n 1 gate/hk.pkl
+.loqui/hk/bash.pkl: created ← bash.hk @ loqui
+.loqui/hk/languages.pkl: replaced ← hk.outputs.".loqui/hk/languages.pkl" @ loqui
+// mine
 ```
 
 The project's `ruff.toml` is seeded: it extends the managed base and is the project's from then on.
@@ -46,9 +79,44 @@ clean
 A tool pin is a value the project overrides in `gens.ncl`.
 
 ```scrut
-$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n& { python.tools.ruff = "0.17.7" }\n' >every/gens.ncl && gens_sync every && grep '^ruff' every/.config/mise/conf.d/loqui-python.toml
-.config/mise/conf.d/loqui-python.toml#tools.ruff: replaced ← python.tools.ruff @ loqui, set in gens.ncl
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n& { python.tools.ruff = "0.17.7" }\n' >every/gens.ncl && gens_sync every && grep '^ruff' every/mise.toml
+mise.toml#tools.ruff: replaced ← python.tools.ruff @ loqui, set in gens.ncl
 ruff = "0.17.7"
+```
+
+## The project's mise.toml
+
+The packages write their pins, tasks and settings into the project's `mise.toml`, value by
+value; the project's own entries stay beside them.
+
+```scrut
+$ mkdir -p own && printf '[tools]\nrust = "1.98.1"\n\n[tasks.build]\nrun = "cargo build"\n' >own/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n%b' '' >own/gens.ncl && gens_sync own >/dev/null && grep -E '^(\[|rust|shfmt|run = "cargo)' own/mise.toml
+[tools]
+rust = "1.98.1"
+shfmt = "3.14.1"
+[tasks.build]
+run = "cargo build"
+[tasks."loqui:check"]
+[tasks."loqui:check-pins"]
+[tasks."loqui:fix"]
+[tasks."loqui:update"]
+[tasks."loqui:verify"]
+[hooks]
+[settings]
+```
+
+A `postinstall` hook of the project's own conflicts with the gate's, and `gens.ncl` resolves it.
+
+```scrut
+$ mkdir -p hooked && printf '[hooks]\npostinstall = "npm ci"\n' >hooked/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n%b' '' >hooked/gens.ncl && (set -o pipefail; gens_sync hooked | grep -v created)
+mise.toml#hooks.postinstall: conflict, set outside gens; --adopt takes it over ← common.mise.hooks.postinstall @ loqui
+[1]
+```
+
+```scrut
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n%b' '& { common.mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --adopt | grep postinstall && gens_sync hooked --check && echo clean
+mise.toml#hooks.postinstall: replaced ← common.mise.hooks.postinstall @ loqui, set in gens.ncl
+clean
 ```
 
 ## Go
@@ -64,8 +132,8 @@ A module set in `gens.ncl` overrides it, and stands in for a missing `go.mod`.
 
 ```scrut
 $ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n& { go.module = "example.com/demo" }\n' >gomod/gens.ncl && gens_sync gomod | grep golangci && grep -n 'example.com' gomod/.golangci.yml
-.config/mise/conf.d/loqui-go.toml#tools.golangci-lint: created ← go.tools.golangci-lint @ loqui
-.golangci.yml: created ← (import "golangci.yml" as 'Template) { module = go.module } @ loqui, set in gens.ncl
+.golangci.yml: created ← go.outputs.".golangci.yml" @ loqui, set in gens.ncl
+mise.toml#tools.golangci-lint: created ← go.tools.golangci-lint @ loqui
 18:        - example.com/demo
 66:        - example.com/demo/*
 ```

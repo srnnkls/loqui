@@ -14,7 +14,6 @@ henia:
       python/: python/
       rust/: rust/
       zig/: zig/
-      scripts/: bin/
   provides:
     code.style.bash: {path: bash/guides/README.md}
     code.style.elisp: {path: elisp/guides/README.md}

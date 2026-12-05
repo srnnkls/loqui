@@ -6,10 +6,11 @@ The `rust` package, `rust/gens/main.ncl`, writes into the project:
 |---|---|---|
 | `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../common/gens/README.md#license), `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is seeded, then the project's |
 | `rustfmt.toml`, `clippy.toml`, `deny.toml` | format, clippy and cargo-deny policy | gens |
-| `.config/mise/conf.d/loqui-rust.toml` | pins for cargo-deny, cargo-dist, release-plz | gens |
+| `mise.toml` | `[tools]` pins for cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
 | `.loqui/hk/rust.pkl` | the Rust gate steps | gens |
 | `.loqui/rust/cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
 | `release-plz.toml`, `.github/workflows/ci.yml` | release settings and the CI workflow | seeded, then the project's |
+| `dist-workspace.toml`, when a package builds a binary | cargo-dist settings | seeded, then the project's; gens keeps `[dist] cargo-dist-version` on the pinned cargo-dist |
 
 gens edits these files in place and keeps every key it did not write. In a workspace, the lint table and `[package]` keys go into `[workspace.lints]` and `[workspace.package]`, and the root package and every member inherit them; `layouts."Cargo.toml".lints = 'package` gives each member its own `[lints]`. A member that holds lints of its own conflicts, `--adopt` included, since cargo cannot combine them with inherited ones; they move to `gens.ncl` or to `#[expect(lint, reason = "...")]` in source.
 
@@ -25,7 +26,7 @@ The `rust` package releases a Cargo workspace with [release-plz](https://release
 2. Merging it runs `release`; with `release_always = false` nothing releases before a release PR merges. release-plz publishes the unpublished crates to crates.io through trusted publishing and pushes the `v<version>` tag.
 3. When the workspace ships a binary, the `release` job dispatches cargo-dist's `release.yml` for that tag, which builds the binaries, attests them, and creates the GitHub Release.
 
-gens seeds `release-plz.toml` and writes `[profile.dist]` into `Cargo.toml`. When a package of the workspace builds a binary, `loqui init rust` also copies `dist-workspace.toml` and runs `dist generate`; the `rust-dist` gate step then fails when `release.yml` drifts from `dist-workspace.toml`. A library-only workspace gets no `dist-workspace.toml` and stops at step 2; a later `loqui update` adds cargo-dist once a binary appears. `loqui update` keeps `[dist] cargo-dist-version` on the pinned cargo-dist.
+gens seeds `release-plz.toml` and writes `[profile.dist]` into `Cargo.toml`. When a package of the workspace builds a binary, gens also seeds `dist-workspace.toml` and keeps its `[dist] cargo-dist-version` on the pinned cargo-dist; the `rust-dist` gate step runs `dist generate` after the `gens` step and fails when `release.yml` drifts from `dist-workspace.toml`. A library-only workspace gets no `dist-workspace.toml` and stops at step 2; the first sync after a binary appears adds it.
 
 The repository needs, once:
 

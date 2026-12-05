@@ -23,7 +23,6 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 | `<language>/gens/` | the language's [gens](https://github.com/srnnkls/gens) package: strict lint, format and gate configuration for projects |
 | `common/gens/` | the gate every project gets, and the [setup guide](common/gens/README.md) |
 | `gens.ncl` | the gens registry's name and package directories, and loqui's own gate as a gens project |
-| `bin/loqui` | the runner projects call as `mise run loqui` |
 | `skills/loqui/` | the agent skill serving the guides and packages |
 
 ## Resources

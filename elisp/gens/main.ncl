@@ -10,7 +10,9 @@ let gens = import gens in
       outputs = {
         ".loqui/hk/elisp.pkl" = elisp.hk,
         ".loqui/elisp/strict.el" = elisp.strict,
-        ".config/mise/conf.d/loqui-elisp.toml" = { tools = elisp.tools },
+        "mise.toml" = { tools = elisp.tools },
       },
     },
+
+  hk.layers.elisp | default = true,
 }

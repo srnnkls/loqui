@@ -10,7 +10,9 @@ let gens = import gens in
       outputs = {
         ".loqui/hk/go.pkl" = go.hk,
         ".golangci.yml" = (import "golangci.yml" as 'Template) { module = go.module },
-        ".config/mise/conf.d/loqui-go.toml" = { tools = go.tools },
+        "mise.toml" = { tools = go.tools },
       },
     },
+
+  hk.layers.go | default = true,
 }

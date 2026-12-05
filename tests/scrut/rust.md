@@ -19,17 +19,19 @@ blueprint's values, and the hk module is written whole.
 
 ```scrut
 $ crate single && project single && gens_sync single | outcomes
-   3 .config/mise/conf.d/loqui-rust.toml created
-   1 .config/mise/conf.d/loqui.toml created
    1 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
+   1 .loqui/check-pins.py created
    1 .loqui/hk/gate.pkl created
+   1 .loqui/hk/languages.pkl created
    1 .loqui/hk/rust.pkl created
    1 .loqui/rust/cliff.toml created
   24 Cargo.toml created
    1 LICENSE created
    4 clippy.toml created
   14 deny.toml created
+   1 hk.pkl created
+  21 mise.toml created
    4 release-plz.toml created
    4 rustfmt.toml created
 ```
@@ -167,6 +169,29 @@ $ printf 'git_only = true\n' >>single/release-plz.toml && echo '      - run: mis
 clean
 ```
 
+A crate building a binary also gets cargo-dist's `dist-workspace.toml`, seeded but for the
+cargo-dist version, which follows the package's pin. A library, like `single`, gets none.
+
+```scrut
+$ crate binary && echo 'fn main() {}' >binary/src/main.rs && project binary && gens_sync binary | grep -c '^dist-workspace.toml' && test ! -e single/dist-workspace.toml && echo library
+17
+library
+```
+
+```scrut
+$ gens_explain binary 'dist-workspace.toml#dist.cargo-dist-version' && sed -i.bak 's/^installers = .*/installers = ["shell", "homebrew"]/' binary/dist-workspace.toml && gens_sync binary --check && echo clean
+dist-workspace.toml#dist.cargo-dist-version ← rust.dist-workspace.dist.cargo-dist-version @ loqui (as written)
+clean
+```
+
+```scrut
+$ project binary '  rust.tools.cargo-dist = "0.35.0",' && gens_sync binary && grep -E '^(cargo-dist-version|installers)' binary/dist-workspace.toml
+dist-workspace.toml#dist.cargo-dist-version: replaced ← rust.dist-workspace.dist.cargo-dist-version @ loqui, set in gens.ncl
+mise.toml#tools.cargo-dist: replaced ← rust.tools.cargo-dist @ loqui, set in gens.ncl
+cargo-dist-version = "0.35.0"
+installers = ["shell", "homebrew"]
+```
+
 A crate's own `rust-version` stays; gens seeds it only where it is absent.
 
 ```scrut
@@ -244,7 +269,6 @@ clean
 
 ```scrut
 $ crate dotted && project dotted && echo 'edition = "2024"' >dotted/.rustfmt.toml && gens_sync dotted >/dev/null && ls -A dotted && grep '^max_width' dotted/.rustfmt.toml
-.config
 .gens
 .github
 .loqui
@@ -255,6 +279,8 @@ clippy.toml
 deny.toml
 gens.lock
 gens.ncl
+hk.pkl
+mise.toml
 release-plz.toml
 src
 max_width = 100
@@ -266,11 +292,11 @@ The table goes into `[workspace.lints]`, and the root package and every member i
 
 ```scrut
 $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml && crate ws/crates/alpha && crate ws/crates/beta && project ws && gens_sync ws | outcomes
-   3 .config/mise/conf.d/loqui-rust.toml created
-   1 .config/mise/conf.d/loqui.toml created
    1 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
+   1 .loqui/check-pins.py created
    1 .loqui/hk/gate.pkl created
+   1 .loqui/hk/languages.pkl created
    1 .loqui/hk/rust.pkl created
    1 .loqui/rust/cliff.toml created
   29 Cargo.toml created
@@ -279,6 +305,8 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    4 crates/alpha/Cargo.toml created
    4 crates/beta/Cargo.toml created
   14 deny.toml created
+   1 hk.pkl created
+  21 mise.toml created
    4 release-plz.toml created
    4 rustfmt.toml created
 ```
@@ -412,17 +440,19 @@ A project names the loqui repository; gens pins the commit in `gens.lock`.
 
 ```scrut
 $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.rust\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n' "$loqui_git" >fetched/gens.ncl && run gens sync "$PWD/fetched" | outcomes
-   3 .config/mise/conf.d/loqui-rust.toml created
-   1 .config/mise/conf.d/loqui.toml created
    1 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
+   1 .loqui/check-pins.py created
    1 .loqui/hk/gate.pkl created
+   1 .loqui/hk/languages.pkl created
    1 .loqui/hk/rust.pkl created
    1 .loqui/rust/cliff.toml created
   24 Cargo.toml created
    1 LICENSE created
    4 clippy.toml created
   14 deny.toml created
+   1 hk.pkl created
+  21 mise.toml created
    4 release-plz.toml created
    4 rustfmt.toml created
 ```
@@ -449,4 +479,33 @@ $ commits <fetched/gens.lock | normalize
 ```scrut
 $ run gens sync "$PWD/fetched" --check && run gens explain "$PWD/fetched" 'rustfmt.toml#max_width' | commits
 rustfmt.toml#max_width ← rust.format.max_width @ loqui <head> (as written)
+```
+
+## gens init
+
+`gens init` writes `gens.ncl` and syncs. The license holder and year come from git and the
+date at init, written into `gens.ncl` beside the license the project names.
+
+```scrut
+$ crate started && git -C started init -q && git -C started config user.name "Kim Oyelaran" && SOURCE_DATE_EPOCH=1767225600 run gens init "$PWD/started" --path "$registry" --set license.id=MIT common rust | grep -E '^license|LICENSE'
+license.holder = "Kim Oyelaran": set in gens.ncl from gens.host.git.user
+license.year = "2026": set in gens.ncl from gens.host.date.year
+LICENSE: created ← license.outputs.LICENSE @ loqui
+```
+
+```scrut
+$ grep -A 4 'holder' started/gens.ncl && sed -n 3p started/LICENSE && gens_sync started --check && echo clean
+    holder = "Kim Oyelaran",
+    year = "2026",
+  },
+}
+Copyright (c) 2026 Kim Oyelaran
+clean
+```
+
+A sync never reads git or the date: a project leaving the holder out fails.
+
+```scrut
+$ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.id = "MIT" }\n' >unnamed/gens.ncl && gens_sync unnamed | grep -o 'license.holder is left to the project[^│]*' | sort -u
+license.holder is left to the project; `gens init .` fills it with gens.host.git.user, or set it in gens.ncl
 ```

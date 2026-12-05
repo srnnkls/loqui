@@ -3,19 +3,43 @@ let gens = import gens in
   common =
     gens.defaults {
       gate = import "gate.pkl" as 'Text,
-      mise = import "mise.toml" as 'Text,
+      mise = import "mise.toml",
+      check-pins = import "check-pins.py" as 'Text,
     }
     & {
       outputs = {
         ".loqui/hk/gate.pkl" = common.gate,
-        ".config/mise/conf.d/loqui.toml" = common.mise,
+        ".loqui/check-pins.py" = common.check-pins,
+        "mise.toml" = common.mise,
       },
     },
 
+  hk = {
+    layers | { _ : Bool } | default = {},
+
+    outputs =
+      let names = hk.layers |> std.record.filter (fun _name on => on) |> std.record.fields in
+      let imports = names |> std.array.map (fun name => "import \"%{name}.pkl\"\n") |> std.string.join "" in
+      let steps = fun field =>
+        let spreads = names |> std.array.map (fun name => "...%{name}.%{field}") |> std.string.join "; " in
+        "%{field}: Mapping<String, Config.Step> = new { %{spreads} }\n"
+      in
+      {
+        ".loqui/hk/languages.pkl" =
+          "import \"package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl\"\n"
+          ++ imports
+          ++ "\n"
+          ++ steps "fast"
+          ++ steps "heavy"
+          ++ steps "fixers",
+        "hk.pkl" | gens.Seed = import "project-hk.pkl" as 'Text,
+      },
+  },
+
   license = {
     id | std.contract.Sequence [std.enum.TagOrString, [| 'MIT, 'Apache2, 'MitOrApache2 |]],
-    holder | String,
-    year | String,
+    holder | String | gens.Init | default = gens.host.git.user,
+    year | String | gens.Init | default = gens.host.date.year,
     spdx | default =
       license.id
       |> match {

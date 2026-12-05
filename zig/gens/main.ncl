@@ -11,4 +11,6 @@ let gens = import gens in
         ".loqui/zig/check.zig" = zig.check,
       },
     },
+
+  hk.layers.zig | default = true,
 }
