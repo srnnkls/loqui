@@ -1,0 +1,11 @@
+# Written by gens: the commit each git registry is pinned to. `gens update` moves pins.
+{
+  registries = {
+    gens = {
+      git = "https://github.com/srnnkls/gens",
+      tag = "v0.1.6",
+      dir = "core",
+      commit = "4c68939044611aef48c831f207dfed5cb87adb93",
+    },
+  },
+}

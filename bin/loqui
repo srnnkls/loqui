@@ -5,23 +5,23 @@
 # ///
 """Loqui project tooling.
 
-`loqui init [LAYER...]` binds the current project to loqui blueprints: it writes
-the common layer's and each named layer's `blueprints/<layer>/phora.toml` into
-the project's `phora.toml`,
-pins every loqui source to the commit this script runs from, copies scaffold
-files the project lacks, writes `hk.pkl` when absent, and runs `phora sync`.
+`loqui init [LANGUAGE...]` binds the current project to loqui's gens packages:
+`gens init` merges `common` and each named language into the project's
+`gens.ncl` and syncs, then loqui writes `hk.pkl` when absent and runs
+`mise trust` and `mise install`. A Rust workspace that ships a binary also gets
+cargo-dist.
 
-`loqui update` does the same for the layers the project already binds, so a
-project picks up the blueprints of the commit this script runs from.
-
-`loqui merge-lints [--check]` reconciles a Cargo manifest's lint table with the
-deployed `.loqui/rust/lints.toml`.
+`loqui update` does the same for the languages the project already merges and
+moves the loqui registry pin with `gens update`. A project still bound to
+loqui's retired phora blueprints moves to the gens packages, which adopt what
+the blueprints wrote.
 
 `loqui check-pins` fails when a tool the project's mise config requests is not
 pinned to an exact version, so local runs and CI resolve the same toolchain.
 """
 
 import argparse
+import datetime as dt
 import json
 import re
 import shutil
@@ -31,20 +31,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import tomlkit
-from tomlkit.items import Table
 from tomlkit.toml_document import TOMLDocument
 
 LOQUI_ROOT = Path(__file__).resolve().parents[1]
-BLUEPRINTS = LOQUI_ROOT / "blueprints"
-MERGE_LINTS = BLUEPRINTS / "rust" / "merge-lints"
-REF_KEYS = ("branch", "tag", "rev")
 LANGUAGES = ("rust", "python", "go", "elisp", "zig", "bash")
-LAYERS = (*LANGUAGES, "rust-release")
+RETIRED_LAYERS = {"rust-release": "rust"}
+LICENSES = {"MIT": "MIT", "Apache-2.0": "Apache2", "MIT OR Apache-2.0": "MitOrApache2"}
+GENS_REGISTRY = "github:srnnkls/loqui"
+GENS_TOOL = "cargo:https://github.com/srnnkls/gens"
 LOQUI_TARGET = "loqui"
 SOURCE_PREFIX = "loqui-"
-GIT = shutil.which("git") or "git"
 MISE = shutil.which("mise") or "mise"
-TEMPLATE_SUFFIX = ".template"
 EXACT_VERSION = re.compile(r"\d+\.\d+\.\d+(?:[-+.][0-9A-Za-z.]+)?|rev:[0-9a-f]{7,40}")
 HK_CONFIG = "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
 
@@ -53,36 +50,31 @@ class InitError(Exception):
     """Initialization cannot proceed."""
 
 
-class MalformedVarError(InitError):
-    """A `--var` argument is not `NAME=VALUE`."""
-
-    def __init__(self, assignment: str) -> None:
-        """Name the malformed ASSIGNMENT."""
-        super().__init__(f"--var expects NAME=VALUE, got {assignment!r}")
-
-
-class MissingVarError(InitError):
-    """A blueprint var has neither a project value nor a default."""
-
-    def __init__(self, name: str) -> None:
-        """Name the var NAME and how to supply it."""
-        super().__init__(f"blueprint var {name!r} has no value; pass --var {name}=...")
-
-
-class NotACheckoutError(InitError):
-    """`--local` needs loqui as a git checkout, not an installed copy."""
-
-    def __init__(self) -> None:
-        """Name the directory that is not a checkout."""
-        super().__init__(f"--local needs a loqui git checkout; {LOQUI_ROOT} is not one")
-
-
 class NotBoundError(InitError):
     """`loqui update` needs a project `loqui init` bound."""
 
     def __init__(self) -> None:
         """Name the command that binds a project."""
-        super().__init__("the project binds no loqui blueprints; run `loqui init [LAYER...]` first")
+        super().__init__(
+            "the project merges no loqui packages; run `loqui init [LANGUAGE...]` first"
+        )
+
+
+class LintsMovedError(InitError):
+    """`loqui merge-lints` is gone; gens owns the Cargo lint table."""
+
+    def __init__(self) -> None:
+        """Name the command that moves the project to gens."""
+        super().__init__("the Rust lint table moved to gens; run `mise run loqui:update`")
+
+
+class LicenseRequiredError(InitError):
+    """The project's license is neither declared nor passed."""
+
+    def __init__(self) -> None:
+        """Name the flag that declares it."""
+        choices = "|".join(LICENSES.values())
+        super().__init__(f"the project declares no license; pass --license {choices}")
 
 
 class CommandError(InitError):
@@ -95,19 +87,14 @@ class CommandError(InitError):
 
 @dataclass(frozen=True, kw_only=True)
 class Request:
-    """The layers, vars, and source mode one invocation asks for."""
+    """The languages and source mode one invocation asks for."""
 
-    layers: tuple[str, ...]
+    languages: tuple[str, ...]
     binds: bool
-    variables: dict[str, str]
     local: bool
-
-
-@dataclass(frozen=True, kw_only=True)
-class MergeLintsRequest:
-    """A lint-table reconciliation, checking only when CHECK."""
-
-    check: bool
+    license: str | None
+    holder: str | None
+    year: str | None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -115,53 +102,46 @@ class CheckPinsRequest:
     """A check that the project pins every tool it requests."""
 
 
-def parse_request(argv: list[str]) -> Request | MergeLintsRequest | CheckPinsRequest:
+def parse_request(argv: list[str]) -> Request | CheckPinsRequest:
     """Parse ARGV into a request."""
     parser = argparse.ArgumentParser(prog="loqui", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    init = commands.add_parser("init", help="bind the current project to loqui blueprints")
-    init.add_argument("layers", nargs="*", choices=LAYERS)
-    update = commands.add_parser(
-        "update", help="move the project's blueprints to this runner's commit"
-    )
+    init = commands.add_parser("init", help="bind the current project to loqui's packages")
+    init.add_argument("languages", nargs="*", choices=LANGUAGES)
+    update = commands.add_parser("update", help="move the project's loqui packages forward")
     for command in (init, update):
-        command.add_argument(
-            "--var",
-            action="append",
-            default=[],
-            metavar="NAME=VALUE",
-            help="set a blueprint var, e.g. go_module=github.com/you/project",
-        )
         command.add_argument(
             "--local",
             action="store_true",
-            help=f"bind the committed HEAD of the loqui checkout at {LOQUI_ROOT} "
-            "through phora.local.toml",
+            help=f"use the loqui checkout at {LOQUI_ROOT} as the registry",
         )
-    merge_lints = commands.add_parser(
-        "merge-lints",
-        help="write .loqui/rust/lints.toml into the Cargo manifest's lint table",
+        command.add_argument(
+            "--license",
+            choices=tuple(LICENSES.values()),
+            help="the project's license; inferred from its Cargo manifest when absent",
+        )
+        command.add_argument(
+            "--license-holder", help="the copyright holder; `git config user.name` when absent"
+        )
+        command.add_argument("--license-year", help="the copyright year; this year when absent")
+    commands.add_parser("merge-lints", help="retired; gens owns the Cargo lint table").add_argument(
+        "--check", action="store_true"
     )
-    merge_lints.add_argument("--check", action="store_true", help="report drift without writing")
     commands.add_parser(
         "check-pins", help="fail when a tool the project requests has no exact version"
     )
     args = parser.parse_args(argv)
     if args.command == "merge-lints":
-        return MergeLintsRequest(check=args.check)
+        raise LintsMovedError
     if args.command == "check-pins":
         return CheckPinsRequest()
-    variables: dict[str, str] = {}
-    for assignment in args.var:
-        name, separator, value = assignment.partition("=")
-        if not separator or not name:
-            raise MalformedVarError(assignment)
-        variables[name] = value
     return Request(
-        layers=tuple(dict.fromkeys(getattr(args, "layers", ()))),
+        languages=tuple(dict.fromkeys(getattr(args, "languages", ()))),
         binds=args.command == "init",
-        variables=variables,
         local=args.local,
+        license=args.license,
+        holder=args.license_holder,
+        year=args.license_year,
     )
 
 
@@ -172,128 +152,40 @@ def read_document(path: Path) -> TOMLDocument:
     return tomlkit.parse(path.read_text(encoding="utf-8"))
 
 
-def detected_variables(project: Path) -> dict[str, str]:
-    """Return blueprint vars the PROJECT's manifests already determine."""
-    go_mod = project / "go.mod"
-    if not go_mod.is_file():
-        return {}
-    match = re.search(r"^module\s+(\S+)", go_mod.read_text(encoding="utf-8"), re.MULTILINE)
-    return {"go_module": match.group(1)} if match else {}
+def merged_packages(project: Path) -> tuple[str, ...]:
+    """Return the loqui packages PROJECT's `gens.ncl` merges."""
+    path = project / "gens.ncl"
+    if not path.exists():
+        return ()
+    merged = re.findall(r"\bloqui\.([a-z]+)\b", path.read_text(encoding="utf-8"))
+    return tuple(dict.fromkeys(name for name in merged if name in ("common", *LANGUAGES)))
 
 
-def merge_hooks(hooks: Table, fragment_hooks: Table) -> None:
-    """Add FRAGMENT_HOOKS' commands to HOOKS, keeping their order."""
-    for event, commands in fragment_hooks.items():
-        merged = hooks.setdefault(event, tomlkit.array())
-        for command in commands:
-            if command not in merged:
-                merged.append(command)
-
-
-def bound_layers(config: TOMLDocument) -> tuple[str, ...]:
-    """Return the loqui layers CONFIG binds, without `common`."""
+def phora_layers(config: TOMLDocument) -> tuple[str, ...]:
+    """Return the layers of loqui's retired phora blueprints CONFIG binds, without `common`."""
     names = [str(name) for name in config.get("sources", {})]
     layers = (name.removeprefix(SOURCE_PREFIX) for name in names if name.startswith(SOURCE_PREFIX))
-    return tuple(layer for layer in layers if layer in LAYERS)
+    return tuple(layer for layer in layers if layer in LANGUAGES or layer in RETIRED_LAYERS)
 
 
-def clear_loqui(config: TOMLDocument) -> None:
-    """Drop the loqui sources and the loqui target from CONFIG; loqui writes them whole."""
-    sources = config.get("sources", {})
+def retire_phora(project: Path) -> tuple[str, ...]:
+    """Drop loqui's phora blueprints from PROJECT and prune what they deployed.
+
+    Return the layers the project bound, for its `hk.pkl` as loqui wrote it.
+    """
+    path = project / "phora.toml"
+    config = read_document(path)
+    if f"{SOURCE_PREFIX}common" not in config.get("sources", {}):
+        return ()
+    layers = phora_layers(config)
+    sources = config["sources"]
     for name in [name for name in sources if name.startswith(SOURCE_PREFIX)]:
         del sources[name]
     config.get("targets", {}).pop(LOQUI_TARGET, None)
-
-
-def dump_tidy(config: TOMLDocument) -> str:
-    """Return CONFIG as TOML with exactly one blank line before each table."""
-    spaced = re.sub(r"([^\n])\n\[", r"\1\n\n[", tomlkit.dumps(config))
-    return re.sub(r"\n{3,}", "\n\n", spaced).lstrip("\n")
-
-
-def merge_fragment(config: TOMLDocument, fragment: TOMLDocument, variables: dict[str, str]) -> None:
-    """Write a blueprint FRAGMENT's loqui entries into CONFIG, keeping project vars."""
-    sources = config.setdefault("sources", tomlkit.table())
-    for name, source in fragment["sources"].items():
-        sources[name] = source
-
-    targets = config.setdefault("targets", tomlkit.table(is_super_table=True))
-    for name, fragment_target in fragment["targets"].items():
-        target = targets.setdefault(name, tomlkit.table())
-        target.setdefault("path", fragment_target["path"])
-        bindings = target.setdefault("sources", tomlkit.table())
-        for binding, refinement in fragment_target["sources"].items():
-            bindings[binding] = refinement
-        if "hooks" in fragment_target:
-            merge_hooks(target.setdefault("hooks", tomlkit.table()), fragment_target["hooks"])
-
-    for name, default in fragment.get("vars", {}).items():
-        project_vars = config.setdefault("vars", tomlkit.table())
-        if name in project_vars:
-            continue
-        value = variables.get(name, default)
-        if not value:
-            raise MissingVarError(name)
-        project_vars[name] = value
-
-
-def git_output(args: list[str]) -> str:
-    """Return the stripped stdout of `git ARGS` run in the loqui checkout."""
-    command = [GIT, "-C", str(LOQUI_ROOT), *args]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
-    if result.returncode != 0:
-        raise CommandError(command, result.returncode)
-    return result.stdout.strip()
-
-
-def checkout_commit() -> str:
-    """Return the commit of the loqui checkout running this script."""
-    return git_output(["rev-parse", "HEAD"])
-
-
-def is_checkout() -> bool:
-    """Tell whether loqui runs from a git checkout rather than an installed copy."""
-    return (LOQUI_ROOT / ".git").exists()
-
-
-def pin_sources(config: TOMLDocument, source_names: list[str]) -> None:
-    """Bind SOURCE_NAMES in CONFIG to the commit of the loqui checkout running this script."""
-    commit = checkout_commit()
-    for name in source_names:
-        source = config["sources"][name]
-        for key in REF_KEYS:
-            source.pop(key, None)
-        source["rev"] = commit
-
-
-def local_overlay(project: Path, source_names: list[str]) -> None:
-    """Point SOURCE_NAMES at the HEAD of the local loqui checkout through `phora.local.toml`."""
-    if not is_checkout():
-        raise NotACheckoutError
-    commit = checkout_commit()
-    path = project / "phora.local.toml"
-    overlay = read_document(path)
-    sources = overlay.setdefault("sources", tomlkit.table())
-    for name in source_names:
-        layer = name.removeprefix(SOURCE_PREFIX)
-        entry = tomlkit.inline_table()
-        entry.update({"path": str(LOQUI_ROOT), "root": f"blueprints/{layer}", "rev": commit})
-        sources[name] = entry
-    path.write_text(tomlkit.dumps(overlay), encoding="utf-8")
-
-
-def copy_scaffold(project: Path, layer: str) -> None:
-    """Copy LAYER's scaffold files the PROJECT lacks."""
-    scaffold = BLUEPRINTS / layer / "scaffold"
-    if not scaffold.is_dir():
-        return
-    for template in sorted(scaffold.rglob(f"*{TEMPLATE_SUFFIX}")):
-        relative = template.relative_to(scaffold)
-        destination = project / relative.with_name(relative.name.removesuffix(TEMPLATE_SUFFIX))
-        if destination.exists():
-            continue
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(template, destination)
+    config.pop("vars", None)
+    path.write_text(tomlkit.dumps(config), encoding="utf-8")
+    run(["phora", "sync", "--prune"], project)
+    return layers
 
 
 def pkl_name(layer: str) -> str:
@@ -349,9 +241,9 @@ def run(command: list[str], project: Path) -> None:
         raise CommandError(command, result.returncode)
 
 
-def tool_version(layer: str, tool: str) -> str:
-    """Return the version of TOOL that LAYER's blueprint pins in mise."""
-    return str(read_document(BLUEPRINTS / layer / "mise.toml")["tools"][tool])
+def tool_version(language: str, tool: str) -> str:
+    """Return the version of TOOL that LANGUAGE's package pins in mise."""
+    return str(read_document(LOQUI_ROOT / language / "gens" / "mise.toml")["tools"][tool])
 
 
 def ships_binary(project: Path) -> bool:
@@ -366,7 +258,7 @@ def ships_binary(project: Path) -> bool:
 
 
 def prepare_release(project: Path) -> None:
-    """Pin PROJECT's cargo-dist, add Cargo's `dist` profile, and generate the workflow.
+    """Pin PROJECT's cargo-dist and generate its release workflow.
 
     A workspace without a binary releases through release-plz alone and gets no cargo-dist.
     """
@@ -374,75 +266,105 @@ def prepare_release(project: Path) -> None:
     if not dist_path.exists():
         if not ships_binary(project):
             return
-        shutil.copy2(BLUEPRINTS / "rust-release" / "dist" / dist_path.name, dist_path)
+        shutil.copy2(LOQUI_ROOT / "rust" / "gens" / "dist" / dist_path.name, dist_path)
     dist = read_document(dist_path)
     dist.setdefault("dist", tomlkit.table())["cargo-dist-version"] = tool_version(
-        "rust-release", "cargo-dist"
+        "rust", "cargo-dist"
     )
     dist_path.write_text(tomlkit.dumps(dist), encoding="utf-8")
-
-    manifest_path = project / "Cargo.toml"
-    manifest = read_document(manifest_path)
-    profiles = manifest.setdefault("profile", tomlkit.table(is_super_table=True))
-    if "dist" not in profiles:
-        profile = tomlkit.table()
-        profile.update({"inherits": "release", "lto": "thin"})
-        profiles["dist"] = profile
-        manifest_path.write_text(tomlkit.dumps(manifest), encoding="utf-8")
-
     run(["mise", "exec", "--", "dist", "generate"], project)
 
 
+def declares_license(project: Path) -> bool:
+    """Tell whether PROJECT's `gens.ncl` sets the license."""
+    path = project / "gens.ncl"
+    return path.exists() and re.search(r"\blicense\b", path.read_text(encoding="utf-8")) is not None
+
+
+def manifest_license(project: Path) -> str | None:
+    """Return the license PROJECT's Cargo manifest names, as a loqui license tag."""
+    manifest = read_document(project / "Cargo.toml")
+    for table in (manifest.get("package", {}), manifest.get("workspace", {}).get("package", {})):
+        spdx = table.get("license")
+        if isinstance(spdx, str) and spdx in LICENSES:
+            return LICENSES[spdx]
+    return None
+
+
+def git_user(project: Path) -> str | None:
+    """Return the `user.name` git configures for PROJECT."""
+    command = ["git", "config", "user.name"]
+    result = subprocess.run(command, cwd=project, capture_output=True, text=True, check=False)
+    return result.stdout.strip() or None
+
+
+def license_settings(project: Path, request: Request) -> list[str]:
+    """Return the `gens init --set` flags for the license PROJECT's `gens.ncl` lacks."""
+    if declares_license(project):
+        return []
+    tag = request.license or manifest_license(project)
+    holder = request.holder or git_user(project)
+    if tag is None or holder is None:
+        raise LicenseRequiredError
+    year = request.year or str(dt.datetime.now(tz=dt.UTC).year)
+    values = {"id": tag, "holder": holder, "year": year}
+    return [flag for name, value in values.items() for flag in ("--set", f"license.{name}={value}")]
+
+
+def sync_packages(
+    project: Path, packages: tuple[str, ...], *, adopt: bool, request: Request
+) -> None:
+    """Merge PACKAGES into PROJECT's `gens.ncl`, or move its pin, and sync.
+
+    ADOPT takes over what loqui's retired phora blueprints wrote.
+    """
+    gens = [MISE, "exec", f"{GENS_TOOL}@{tool_version('common', GENS_TOOL)}", "--", "gens"]
+    source = ["--path", str(LOQUI_ROOT)] if request.local else ["--git", GENS_REGISTRY]
+    new = [package for package in packages if package not in merged_packages(project)]
+    settings = license_settings(project, request)
+    if new or adopt or settings:
+        flags = [*source, *(["--adopt"] if adopt else []), *settings]
+        run([*gens, "init", ".", *flags, *packages], project)
+    if not request.binds and not request.local:
+        run([*gens, "update", "."], project)
+    run([*gens, "sync", "."], project)
+
+
 def reconcile(project: Path, request: Request) -> list[str]:
-    """Bind PROJECT to its blueprints at this runner's commit; return notes for the user."""
-    notes: list[str] = []
-    variables = detected_variables(project) | request.variables
-    config_path = project / "phora.toml"
-    config = read_document(config_path)
-
-    bound = f"{SOURCE_PREFIX}common" in config.get("sources", {})
-    before = bound_layers(config)
-    layers = tuple(dict.fromkeys((*before, *request.layers)))
-    if not (bound or request.binds):
+    """Bind PROJECT to loqui's packages; return notes for the user."""
+    merged = merged_packages(project)
+    retired = retire_phora(project)
+    if not (merged or retired or request.binds):
         raise NotBoundError
-    source_names = [f"{SOURCE_PREFIX}{layer}" for layer in ("common", *layers)]
-    clear_loqui(config)
-    for layer in ("common", *layers):
-        fragment = read_document(BLUEPRINTS / layer / "phora.toml")
-        merge_fragment(config, fragment, variables)
-    if is_checkout():
-        pin_sources(config, source_names)
-    config_path.write_text(dump_tidy(config), encoding="utf-8")
+    before = tuple(dict.fromkeys((*retired, *(name for name in merged if name != "common"))))
+    current = (RETIRED_LAYERS.get(layer, layer) for layer in before)
+    languages = tuple(dict.fromkeys((*current, *request.languages)))
 
-    if request.local:
-        local_overlay(project, source_names)
-
-    for layer in layers:
-        copy_scaffold(project, layer)
-    if (note := write_hk_config(project, before, layers)) is not None:
-        notes.append(note)
-
-    run(["phora", "sync"], project)
+    sync_packages(project, ("common", *languages), adopt=bool(retired), request=request)
+    note = write_hk_config(project, before, languages)
+    notes = [] if note is None else [note]
     run(["mise", "trust", "--quiet", str(project)], project)
     run(["mise", "install", "--quiet"], project)
-    if "rust-release" in layers:
+    if "rust" in languages:
         prepare_release(project)
+    return [*notes, *manual_steps(project, set(languages) - set(before))]
 
-    added = set(layers) - set(before)
+
+def manual_steps(project: Path, added: set[str]) -> list[str]:
+    """Return the edits PROJECT needs for the ADDED languages that loqui leaves to the user."""
+    steps = []
     if "elisp" in added:
-        notes.append(
+        steps.append(
             'add to Eask: (load (expand-file-name ".loqui/elisp/strict.el" '
             "(file-name-directory load-file-name)) nil t)"
         )
     if "zig" in added:
-        notes.append('add to build.zig: @import(".loqui/zig/check.zig").addChecks(b, root_module);')
-    return notes
-
-
-def merge_lints(request: MergeLintsRequest) -> int:
-    """Run the lint-table reconciliation on the current directory; return its exit status."""
-    command = [str(MERGE_LINTS), *(["--check"] if request.check else [])]
-    return subprocess.run(command, check=False).returncode
+        steps.append('add to build.zig: @import(".loqui/zig/check.zig").addChecks(b, root_module);')
+    if "go" in added and not (project / "go.mod").is_file():
+        steps.append(
+            'without go.mod, set the module in gens.ncl: & { go.module = "example.com/you/x" }'
+        )
+    return steps
 
 
 def loose_pins(root: Path) -> list[str]:
@@ -478,8 +400,6 @@ def main() -> int:
     """Run the requested loqui command on the current directory."""
     try:
         request = parse_request(sys.argv[1:])
-        if isinstance(request, MergeLintsRequest):
-            return merge_lints(request)
         if isinstance(request, CheckPinsRequest):
             return check_pins(Path.cwd().resolve())
         notes = reconcile(Path.cwd(), request)

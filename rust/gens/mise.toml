@@ -1,0 +1,4 @@
+[tools]
+cargo-deny = "0.22.0"
+cargo-dist = "0.34.0"
+release-plz = "0.4.3"

@@ -73,25 +73,15 @@ exclude = [
 git = "https://github.com/rust-lang/book.git"
 branch = "main"
 
-[sources.loqui-common]
-repo = "srnnkls/loqui"
-root = "blueprints/common"
-rev = "969ab23f0e963082eee282b0b5c9faed465351c6"
-
-[sources.loqui-python]
-repo = "srnnkls/loqui"
-root = "blueprints/python"
-rev = "969ab23f0e963082eee282b0b5c9faed465351c6"
-
 [targets.python-resources]
-path = "skills/loqui/resources/languages/python"
+path = "python/guides/resources"
 layout = "by-source"
 
 [targets.python-resources.sources]
 python-testing-with-pytest = { template = false, collapse = false }
 
 [targets.rust-resources]
-path = "skills/loqui/resources/languages/rust"
+path = "rust/guides/resources"
 layout = "by-source"
 
 [targets.rust-resources.sources]
@@ -105,7 +95,7 @@ serde = { template = false, collapse = false }
 rust-book = { template = false, collapse = false }
 
 [targets.elisp-resources]
-path = "skills/loqui/resources/languages/elisp"
+path = "elisp/guides/resources"
 layout = "by-source"
 
 [targets.elisp-resources.sources]
@@ -114,22 +104,3 @@ emacs-lisp-elements = { template = false, collapse = false }
 emacs-package-dev-handbook = { template = false, collapse = false }
 awesome-elisp = { template = false, collapse = false }
 emacs-lisp-manual-tips = {}
-
-[targets.loqui]
-path = "."
-
-[targets.loqui.sources.loqui-common]
-collapse = false
-take = [
-  { "gate.pkl" = ".loqui/hk/gate.pkl" },
-  { "mise.toml" = ".config/mise/conf.d/loqui.toml" },
-]
-
-[targets.loqui.sources.loqui-python]
-collapse = false
-take = [
-  { "hk.pkl" = ".loqui/hk/python.pkl" },
-  { "ruff.toml" = ".loqui/python/ruff.toml" },
-  { "ty.toml" = "ty.toml" },
-  { "mise.toml" = ".config/mise/conf.d/loqui-python.toml" },
-]

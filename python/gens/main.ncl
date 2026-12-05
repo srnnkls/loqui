@@ -1,0 +1,19 @@
+let gens = import gens in
+{
+  python =
+    gens.defaults {
+      tools = (import "mise.toml").tools,
+      ruff = import "ruff.toml" as 'Text,
+      ty = import "ty.toml",
+      hk = import "hk.pkl" as 'Text,
+    }
+    & {
+      outputs = {
+        ".loqui/hk/python.pkl" = python.hk,
+        ".loqui/python/ruff.toml" = python.ruff,
+        "ty.toml" = python.ty,
+        "ruff.toml" | gens.Seed = import "project-ruff.toml" as 'Text,
+        ".config/mise/conf.d/loqui-python.toml" = { tools = python.tools },
+      },
+    },
+}

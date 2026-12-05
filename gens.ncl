@@ -1,0 +1,17 @@
+let loqui = import loqui in
+{
+  name = "loqui",
+  gens = "0.1",
+  packages = {
+    common = "common/gens",
+    bash = "bash/gens",
+    elisp = "elisp/gens",
+    go = "go/gens",
+    python = "python/gens",
+    rust = "rust/gens",
+    zig = "zig/gens",
+  },
+}
+& loqui.common
+& loqui.python
+& { license = { id = 'MIT, holder = "Sören Nikolaus", year = "2025" } }

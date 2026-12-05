@@ -7,8 +7,13 @@ import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.
 
 typealias Steps = Mapping<String, Config.Step>
 
-// Steps every project runs: one toolchain locally and in CI, and sound workflows.
+// Steps every project runs: managed files as gens wrote them, one toolchain locally and in CI,
+// and sound workflows.
 local pins: Steps = new {
+  ["gens"] {
+    check = "gens sync --check ."
+    fix = "gens sync ."
+  }
   ["tool-pins"] {
     glob = List("mise.toml", "mise.*.toml", ".mise.toml", ".config/mise/**", ".tool-versions")
     check = "mise run loqui check-pins"

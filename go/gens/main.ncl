@@ -1,0 +1,16 @@
+let gens = import gens in
+{
+  go =
+    gens.defaults {
+      tools = (import "mise.toml").tools,
+      hk = import "hk.pkl" as 'Text,
+    }
+    & {
+      module | String | default = gens.facts.go.module,
+      outputs = {
+        ".loqui/hk/go.pkl" = go.hk,
+        ".golangci.yml" = (import "golangci.yml" as 'Template) { module = go.module },
+        ".config/mise/conf.d/loqui-go.toml" = { tools = go.tools },
+      },
+    },
+}
