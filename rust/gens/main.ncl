@@ -21,6 +21,7 @@ let dist_workspace = import "dist/dist-workspace.toml" in
       workflows.release = import "release-plz.yml" as 'Text,
     }
     & {
+      tasks | default = (import "mise.toml").tasks,
       package.rust-version | gens.Seed | default = "1.100",
       package.repository
         | doc "The repository's https URL, which cargo-dist and crates.io link to"
@@ -49,7 +50,7 @@ let dist_workspace = import "dist/dist-workspace.toml" in
         "clippy.toml" = rust.clippy,
         "deny.toml" = rust.deny,
         "release-plz.toml" | gens.Seed = import "release-plz.toml",
-        "mise.toml" = { tools = rust.tools },
+        "mise.toml" = { tools = rust.tools, tasks = rust.tasks },
         ".loqui/hk/rust.pkl" = rust.hk,
         ".loqui/rust/cliff.toml" = rust.changelog,
         ".github/workflows/release-plz.yml" = rust.workflows.release,

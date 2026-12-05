@@ -23,7 +23,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
-  24 mise.toml created
+  31 mise.toml created
    1 ruff.toml created
    1 ty.toml created
 ```
@@ -101,6 +101,7 @@ run = "cargo build"
 [tasks."loqui:fix"]
 [tasks."loqui:update"]
 [tasks."loqui:verify"]
+[tasks.test]
 [hooks]
 [settings]
 ```
@@ -117,6 +118,30 @@ mise.toml#hooks.postinstall: conflict, set outside gens; --adopt takes it over �
 $ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license = { id = "Mit", holder = "Ada Vos", year = "2026" } }\n%b' '& { common.mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --adopt | grep postinstall && gens_sync hooked --check && echo clean
 mise.toml#hooks.postinstall: replaced ← common.mise.hooks.postinstall @ loqui, set in gens.ncl
 clean
+```
+
+## Test tasks
+
+`mise run test` runs every `test:*` task: each language package's runner and the project's own
+suites.
+
+```scrut
+$ mkdir -p suites && printf '[tasks."test:smoke"]\nrun = "./smoke.sh"\n' >suites/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go & loqui.python\n& { license = { id = "Mit", holder = "Ada Vos", year = "2026" }, go.module = "example.com/suites" }\n' >suites/gens.ncl && gens_sync suites >/dev/null && MISE_TRUSTED_CONFIG_PATHS="$PWD/suites" mise -C suites tasks deps test
+test
+├── test:smoke
+├── test:pytest
+└── test:go
+```
+
+An empty record drops a package's runner.
+
+```scrut
+$ printf '& { python.tasks = {} }\n' >>suites/gens.ncl && gens_sync suites | grep pytest && MISE_TRUSTED_CONFIG_PATHS="$PWD/suites" mise -C suites tasks deps test
+mise.toml#tasks."test:pytest".description: removed ← python.tasks."test:pytest".description @ loqui
+mise.toml#tasks."test:pytest".run: removed ← python.tasks."test:pytest".run @ loqui
+test
+├── test:smoke
+└── test:go
 ```
 
 ## Go

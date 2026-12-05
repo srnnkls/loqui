@@ -23,7 +23,7 @@ fast: Mapping<String, Config.Step> = new {
 heavy: Mapping<String, Config.Step> = new {
   ["elisp-test"] {
     glob = elispGlob
-    check = "eask run script test"
+    check = "mise run test:eask"
   }
 }
 

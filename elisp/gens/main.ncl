@@ -7,10 +7,11 @@ let gens = import gens in
       hk = import "hk.pkl" as 'Text,
     }
     & {
+      tasks | default = (import "mise.toml").tasks,
       outputs = {
         ".loqui/hk/elisp.pkl" = elisp.hk,
         ".loqui/elisp/strict.el" = elisp.strict,
-        "mise.toml" = { tools = elisp.tools },
+        "mise.toml" = { tools = elisp.tools, tasks = elisp.tasks },
       },
     },
 

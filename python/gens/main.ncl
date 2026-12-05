@@ -8,12 +8,13 @@ let gens = import gens in
       hk = import "hk.pkl" as 'Text,
     }
     & {
+      tasks | default = (import "mise.toml").tasks,
       outputs = {
         ".loqui/hk/python.pkl" = python.hk,
         ".loqui/python/ruff.toml" = python.ruff,
         "ty.toml" = python.ty,
         "ruff.toml" | gens.Seed = import "project-ruff.toml" as 'Text,
-        "mise.toml" = { tools = python.tools },
+        "mise.toml" = { tools = python.tools, tasks = python.tasks },
       },
     },
 

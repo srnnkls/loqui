@@ -1,3 +1,7 @@
 [tools]
 node = "24.13.1"
 "npm:@emacs-eask/cli" = { version = "0.12.9", allow_low_downloads = true }
+
+[tasks."test:eask"]
+description = "Run the Eask test script"
+run = "eask run script test"

@@ -60,6 +60,22 @@ After that, the project runs:
 | `mise run loqui:verify` | `gens sync --check`; fails on drifted managed files |
 | `mise run loqui:update` | `gens update`, then the full gate |
 | `mise run loqui:check-pins` | fails on a tool request without an exact version |
+| `mise run test` | every `test:*` task |
+| `mise run test:<suite>` | one test suite |
+
+## Test tasks
+
+`common` defines `test`, which depends on `test:*`. Each language package adds its runner under that prefix, and the gate's test step runs the task, so a commit's gate and `mise run test` run the same command:
+
+| Package | Task | Runs |
+|---|---|---|
+| rust | `test:cargo` | `cargo test --workspace` |
+| python | `test:pytest` | `uv run pytest` |
+| go | `test:go` | `go test ./...` |
+| zig | `test:zig` | `zig build test` |
+| elisp | `test:eask` | `eask run script test` |
+
+A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `rust.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with `python.tasks = {}`, together with the step in `hk.pkl` that runs it. With no `test:*` task, `mise run test` fails.
 
 ## Hooks and CI
 
@@ -99,4 +115,4 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`; compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `common.mise.hooks.postinstall` in `gens.ncl`.
 
-`mise run test-scrut` runs the end-to-end suite in the repository's `tests/scrut` against the pinned gens, with its core library from `GENS_SRC`, a sibling checkout `../gens` by default.
+`mise run test:scrut` runs the end-to-end suite in the repository's `tests/scrut` against the pinned gens, with its core library from `GENS_SRC`, a sibling checkout `../gens` by default.

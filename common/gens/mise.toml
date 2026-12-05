@@ -11,6 +11,10 @@ shellcheck = "0.11.0"
 "cargo:https://github.com/srnnkls/gens" = "rev:554df954dc4c5d0d3dd3b8a43b19afeae72237b4"
 uv = "0.13.9"
 
+[tasks.test]
+description = "Run every test suite"
+depends = ["test:*"]
+
 [tasks."loqui:check"]
 description = "Run every loqui gate: format, lint, type check, tests"
 run = "hk check --all"
@@ -25,7 +29,7 @@ run = "gens sync --check"
 
 [tasks."loqui:update"]
 description = "Move the loqui packages to their latest commit, then gate"
-run = ["gens update", "hk check --all"]
+run = "gens update && hk check --all"
 
 [tasks."loqui:check-pins"]
 description = "Fail when a tool the project's mise config requests names no exact version"

@@ -9,7 +9,7 @@ shellcheck = "0.11.0"
 ty = "0.0.107"
 uv = "0.13.9"
 
-[tasks.test-scrut]
+[tasks."test:scrut"]
 description = "Run the scrut suites against the gens loqui pins, with its core from a gens checkout (GENS_SRC, ../gens by default)"
 run = "scrut test tests/scrut"
 
@@ -27,11 +27,15 @@ run = "hk fix --all"
 
 [tasks."loqui:update"]
 description = "Move the loqui packages to their latest commit, then gate"
-run = ["hk check --all", "gens update"]
+run = "gens update && hk check --all"
 
 [tasks."loqui:verify"]
 description = "Fail when managed loqui files drifted from the pinned packages"
 run = "gens sync --check"
+
+[tasks.test]
+depends = ["test:*"]
+description = "Run every test suite"
 
 [hooks]
 postinstall = "hk install --mise"

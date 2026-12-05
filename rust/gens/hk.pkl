@@ -24,7 +24,7 @@ fast: Mapping<String, Config.Step> = new {
 heavy: Mapping<String, Config.Step> = new {
   ["rust-test"] {
     glob = rustGlob
-    check = "cargo test --workspace"
+    check = "mise run test:cargo"
   }
   ["rust-deny"] {
     glob = List("**/Cargo.toml", "Cargo.lock", "deny.toml")

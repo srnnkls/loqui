@@ -1,2 +1,6 @@
 [tools]
 golangci-lint = "2.15.0"
+
+[tasks."test:go"]
+description = "Run the Go module's tests"
+run = "go test ./..."

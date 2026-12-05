@@ -31,7 +31,7 @@ $ crate single && project single && gens_sync single | outcomes
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  21 mise.toml created
+  24 mise.toml created
    4 release-plz.toml created
    4 rustfmt.toml created
 ```
@@ -307,7 +307,7 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    5 crates/beta/Cargo.toml created
   14 deny.toml created
    1 hk.pkl created
-  21 mise.toml created
+  24 mise.toml created
    4 release-plz.toml created
    4 rustfmt.toml created
 ```
@@ -464,7 +464,7 @@ $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registri
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  21 mise.toml created
+  24 mise.toml created
    4 release-plz.toml created
    4 rustfmt.toml created
 ```

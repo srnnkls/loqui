@@ -17,7 +17,7 @@ fast: Mapping<String, Config.Step> = new {
 heavy: Mapping<String, Config.Step> = new {
   ["zig-test"] {
     glob = zigGlob
-    check = "zig build test"
+    check = "mise run test:zig"
   }
 }
 

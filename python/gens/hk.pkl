@@ -22,7 +22,7 @@ fast: Mapping<String, Config.Step> = new {
 heavy: Mapping<String, Config.Step> = new {
   ["python-test"] {
     glob = pythonGlob
-    check = "uv run pytest"
+    check = "mise run test:pytest"
   }
 }
 

@@ -26,7 +26,7 @@ heavy: Mapping<String, Config.Step> = new {
   }
   ["go-test"] {
     glob = goGlob
-    check = "go test ./..."
+    check = "mise run test:go"
   }
 }
 

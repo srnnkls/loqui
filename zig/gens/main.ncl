@@ -6,9 +6,11 @@ let gens = import gens in
       hk = import "hk.pkl" as 'Text,
     }
     & {
+      tasks | default = (import "mise.toml").tasks,
       outputs = {
         ".loqui/hk/zig.pkl" = zig.hk,
         ".loqui/zig/check.zig" = zig.check,
+        "mise.toml" = { tasks = zig.tasks },
       },
     },
 

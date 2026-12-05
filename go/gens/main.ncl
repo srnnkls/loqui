@@ -6,11 +6,12 @@ let gens = import gens in
       hk = import "hk.pkl" as 'Text,
     }
     & {
+      tasks | default = (import "mise.toml").tasks,
       module | doc "The Go module path, as go.mod declares it" | String | default = gens.facts.go.module,
       outputs = {
         ".loqui/hk/go.pkl" = go.hk,
         ".golangci.yml" = (import "golangci.yml" as 'Template) { module = go.module },
-        "mise.toml" = { tools = go.tools },
+        "mise.toml" = { tools = go.tools, tasks = go.tasks },
       },
     },
 

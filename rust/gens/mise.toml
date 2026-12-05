@@ -2,3 +2,7 @@
 cargo-deny = "0.22.0"
 cargo-dist = "0.34.0"
 release-plz = "0.4.3"
+
+[tasks."test:cargo"]
+description = "Run the Cargo workspace's tests"
+run = "cargo test --workspace"
