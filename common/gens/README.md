@@ -5,9 +5,9 @@ Strict lint, format, type-check, and hook configuration for projects that follow
 ## Start a project
 
 ```bash
-gens init . --git github:srnnkls/loqui --set license.id=MIT common rust python
-gens init . python                       # add a language to a bound project
-gens init . --git github:srnnkls/loqui --set license.id=MIT common   # the gate alone
+gens init --git github:srnnkls/loqui common rust python
+gens init python                       # add a language to a bound project
+gens init --git github:srnnkls/loqui common   # the gate alone
 ```
 
 `gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `loqui:*` tasks, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
@@ -37,19 +37,19 @@ hooks = gate.standard(
 & { license = { id = 'MitOrApache2, holder = "Ada Vos", year = "2026" } }
 ```
 
-`id` is `'MIT`, `'Apache2` or `'MitOrApache2`, with no default; it picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts, and the SPDX string manifests carry, as Cargo's `package.license`. `gens init` fills `holder` from git's `user.name` and `year` from the current year, writing both into `gens.ncl`, unless `--set` passes them; a sync reads them from `gens.ncl` only.
+`id` is `'Mit`, `'Apache2` or `'MitOrApache2`; it picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts, and the SPDX string manifests carry, as Cargo's `package.license`. `gens init` writes all three into `gens.ncl`: `id` as `'MitOrApache2` unless `--set license.id=…` names another, `holder` from git's `user.name` and `year` from the current year. A sync reads them from `gens.ncl` only, so a later change of loqui's default never relicenses a project.
 
 ## Update a project
 
-`mise run loqui:update` runs `gens update .`, which moves the loqui registry pin in `gens.lock` and syncs what changed, then the full gate.
+`mise run loqui:update` runs `gens update`, which moves the loqui registry pin in `gens.lock` and syncs what changed, then the full gate.
 
-To develop loqui itself, declare a checkout as a `path` registry, `gens init . --path ../loqui …`, or stand it in for one run with `gens sync . --registry loqui=../loqui`.
+To develop loqui itself, declare a checkout as a `path` registry, `gens init --path ../loqui …`, or stand it in for one run with `gens sync --registry loqui=../loqui`.
 
 A project still bound to loqui's retired phora blueprints moves once:
 
 1. Drop the `loqui-*` sources and the `loqui` target from `phora.toml`, and the `[tasks.loqui]` file task from `mise.toml`.
 2. `phora sync --prune` removes what they deployed; phora keeps a deployed file the project edited, with a warning. phora tracks deployments per checkout path, so a fresh clone, copy or move runs `phora rebuild-registry` first.
-3. `gens init . --git github:srnnkls/loqui --adopt --set license.id=… common <language>...` takes the values the blueprints wrote.
+3. `gens init --git github:srnnkls/loqui --adopt common <language>...` takes the values the blueprints wrote.
 
 After that, the project runs:
 
@@ -57,8 +57,8 @@ After that, the project runs:
 |---|---|
 | `mise run loqui:check` | every hk gate step, including tests |
 | `mise run loqui:fix` | formatters and fixers |
-| `mise run loqui:verify` | `gens sync --check .`; fails on drifted managed files |
-| `mise run loqui:update` | `gens update .`, then the full gate |
+| `mise run loqui:verify` | `gens sync --check`; fails on drifted managed files |
+| `mise run loqui:update` | `gens update`, then the full gate |
 | `mise run loqui:check-pins` | fails on a tool request without an exact version |
 
 ## Hooks and CI
@@ -71,7 +71,7 @@ The gate defines one step set and runs it in three places:
 | `pre-push` | every gate step, tests included, for the files the pushed commits touch |
 | CI | `mise run loqui:check`: every gate step on every file |
 
-The gate's `gens` step runs `gens sync --check .`, so a managed file that drifted from its package fails before a commit lands.
+The gate's `gens` step runs `gens sync --check`, so a managed file that drifted from its package fails before a commit lands.
 
 `mise install` runs `hk install --mise`, which wires git to hk in a fresh clone; on a machine with `hk install --global --mise` it leaves the global hooks in charge. Git 2.54 or newer is required for config-based hooks.
 

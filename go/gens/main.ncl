@@ -6,7 +6,7 @@ let gens = import gens in
       hk = import "hk.pkl" as 'Text,
     }
     & {
-      module | String | default = gens.facts.go.module,
+      module | doc "The Go module path, as go.mod declares it" | String | default = gens.facts.go.module,
       outputs = {
         ".loqui/hk/go.pkl" = go.hk,
         ".golangci.yml" = (import "golangci.yml" as 'Template) { module = go.module },

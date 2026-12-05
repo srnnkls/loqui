@@ -14,4 +14,4 @@ let loqui = import loqui in
 }
 & loqui.common
 & loqui.python
-& { license = { id = 'MIT, holder = "Sören Nikolaus", year = "2025" } }
+& { license = { id = 'Mit, holder = "Sören Nikolaus", year = "2025" } }

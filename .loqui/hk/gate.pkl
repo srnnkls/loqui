@@ -11,8 +11,8 @@ typealias Steps = Mapping<String, Config.Step>
 // and sound workflows.
 local pins: Steps = new {
   ["gens"] {
-    check = "gens sync --check ."
-    fix = "gens sync ."
+    check = "gens sync --check"
+    fix = "gens sync"
   }
   ["tool-pins"] {
     glob = List("mise.toml", "mise.*.toml", ".mise.toml", ".config/mise/**", ".tool-versions")
@@ -27,6 +27,8 @@ local pins: Steps = new {
       "**/action.yml",
       "**/action.yaml"
     )
+    // cargo-dist generates release.yml and rejects edits to it.
+    exclude = List(".github/workflows/release.yml")
     check = "jactionlint {{files}}"
     fix = "jactionlint --fix {{files}}"
   }

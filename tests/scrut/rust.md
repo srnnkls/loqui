@@ -26,7 +26,7 @@ $ crate single && project single && gens_sync single | outcomes
    1 .loqui/hk/languages.pkl created
    1 .loqui/hk/rust.pkl created
    1 .loqui/rust/cliff.toml created
-  24 Cargo.toml created
+  25 Cargo.toml created
    1 LICENSE created
    4 clippy.toml created
   14 deny.toml created
@@ -43,6 +43,7 @@ name = "single"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+repository = "https://github.com/adavos/demo"
 rust-version = "1.100"
 
 [lints.clippy]
@@ -299,11 +300,11 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    1 .loqui/hk/languages.pkl created
    1 .loqui/hk/rust.pkl created
    1 .loqui/rust/cliff.toml created
-  29 Cargo.toml created
+  31 Cargo.toml created
    1 LICENSE created
    4 clippy.toml created
-   4 crates/alpha/Cargo.toml created
-   4 crates/beta/Cargo.toml created
+   5 crates/alpha/Cargo.toml created
+   5 crates/beta/Cargo.toml created
   14 deny.toml created
    1 hk.pkl created
   21 mise.toml created
@@ -317,6 +318,8 @@ $ grep -E '^(\[|workspace = |members)' ws/Cargo.toml && cat ws/crates/alpha/Carg
 [package.edition]
 workspace = true
 [package.license]
+workspace = true
+[package.repository]
 workspace = true
 [package.rust-version]
 workspace = true
@@ -339,6 +342,9 @@ workspace = true
 [package.license]
 workspace = true
 
+[package.repository]
+workspace = true
+
 [package.rust-version]
 workspace = true
 
@@ -358,7 +364,7 @@ $ cat >ws/gens.ncl <<'NCL'
 > let loqui = import loqui in
 > { registries.loqui.git = "https://github.com/srnnkls/loqui" }
 > & loqui.common & loqui.rust
-> & { license = { id = 'MIT, holder = "Ada Vos", year = "2026" } }
+> & { license = { id = 'Mit, holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }
 > & { layouts."Cargo.toml".lints = 'package }
 > NCL
 ```
@@ -394,6 +400,7 @@ Cargo refuses `lints.workspace = true` beside a member's own lints, so the sync 
 $ crate own && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>own/Cargo.toml && crate own/crates/gamma && printf '\n[lints.clippy]\nprint_stdout = "deny"\n' >>own/crates/gamma/Cargo.toml && project own && (set -o pipefail; gens_sync own | grep gamma)
 crates/gamma/Cargo.toml#package.edition: created ← rust.package.edition @ loqui
 crates/gamma/Cargo.toml#package.license: created ← rust.package.license @ loqui
+crates/gamma/Cargo.toml#package.repository: created ← rust.package.repository @ loqui
 crates/gamma/Cargo.toml#package.rust-version: created ← rust.package.rust-version @ loqui
 crates/gamma/Cargo.toml#lints.workspace: conflict, the member sets lints of its own, which Cargo refuses beside inherited ones; move them to gens.ncl or use #[expect] ← rust.lints @ loqui
 [1]
@@ -403,6 +410,7 @@ crates/gamma/Cargo.toml#lints.workspace: conflict, the member sets lints of its 
 $ (set -o pipefail; gens_sync own --adopt | grep gamma)
 crates/gamma/Cargo.toml#package.edition: created ← rust.package.edition @ loqui
 crates/gamma/Cargo.toml#package.license: created ← rust.package.license @ loqui
+crates/gamma/Cargo.toml#package.repository: created ← rust.package.repository @ loqui
 crates/gamma/Cargo.toml#package.rust-version: created ← rust.package.rust-version @ loqui
 crates/gamma/Cargo.toml#lints.workspace: conflict, the member sets lints of its own, which Cargo refuses beside inherited ones; move them to gens.ncl or use #[expect] ← rust.lints @ loqui
 [1]
@@ -415,6 +423,7 @@ $ project own '  rust.lints.clippy.print_stdout = "deny",' && printf '[package]\
 crates/gamma/Cargo.toml#lints.workspace: created ← rust.lints @ loqui
 crates/gamma/Cargo.toml#package.edition: created ← rust.package.edition @ loqui
 crates/gamma/Cargo.toml#package.license: created ← rust.package.license @ loqui
+crates/gamma/Cargo.toml#package.repository: created ← rust.package.repository @ loqui
 crates/gamma/Cargo.toml#package.rust-version: created ← rust.package.rust-version @ loqui
 [package]
 name = "gamma"
@@ -424,6 +433,9 @@ version = "0.1.0"
 workspace = true
 
 [package.license]
+workspace = true
+
+[package.repository]
 workspace = true
 
 [package.rust-version]
@@ -439,7 +451,7 @@ clean
 A project names the loqui repository; gens pins the commit in `gens.lock`.
 
 ```scrut
-$ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.rust\n& { license = { id = "MIT", holder = "Ada Vos", year = "2026" } }\n' "$loqui_git" >fetched/gens.ncl && run gens sync "$PWD/fetched" | outcomes
+$ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.rust\n& { license = { id = "Mit", holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
    1 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
@@ -447,7 +459,7 @@ $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registri
    1 .loqui/hk/languages.pkl created
    1 .loqui/hk/rust.pkl created
    1 .loqui/rust/cliff.toml created
-  24 Cargo.toml created
+  25 Cargo.toml created
    1 LICENSE created
    4 clippy.toml created
   14 deny.toml created
@@ -477,35 +489,50 @@ $ commits <fetched/gens.lock | normalize
 ```
 
 ```scrut
-$ run gens sync "$PWD/fetched" --check && run gens explain "$PWD/fetched" 'rustfmt.toml#max_width' | commits
+$ run gens -C "$PWD/fetched" sync --check && run gens -C "$PWD/fetched" explain 'rustfmt.toml#max_width' | commits
 rustfmt.toml#max_width ← rust.format.max_width @ loqui <head> (as written)
 ```
 
 ## gens init
 
-`gens init` writes `gens.ncl` and syncs. The license holder and year come from git and the
-date at init, written into `gens.ncl` beside the license the project names.
+`gens init` writes `gens.ncl` and syncs. The license, MIT or Apache-2.0 unless `--set` names another, its
+holder and year, from git and the date, are written into `gens.ncl` at init.
 
 ```scrut
-$ crate started && git -C started init -q && git -C started config user.name "Kim Oyelaran" && SOURCE_DATE_EPOCH=1767225600 run gens init "$PWD/started" --path "$registry" --set license.id=MIT common rust | grep -E '^license|LICENSE'
+$ crate started && git -C started init -q && git -C started config user.name "Kim Oyelaran" && git -C started remote add origin git@github.com:kimo/started.git && SOURCE_DATE_EPOCH=1767225600 run gens -C "$PWD/started" init --path "$registry" common rust | grep -E '^(license|rust\.package)|LICENSE'
+rust.package.repository = "https://github.com/kimo/started": set in gens.ncl from gens.host.git.repository
+license.id = "MitOrApache2": set in gens.ncl from 'MitOrApache2
 license.holder = "Kim Oyelaran": set in gens.ncl from gens.host.git.user
 license.year = "2026": set in gens.ncl from gens.host.date.year
-LICENSE: created ← license.outputs.LICENSE @ loqui
+LICENSE-APACHE: created ← license.outputs.LICENSE-APACHE @ loqui
+LICENSE-MIT: created ← license.outputs.LICENSE-MIT @ loqui
 ```
 
 ```scrut
-$ grep -A 4 'holder' started/gens.ncl && sed -n 3p started/LICENSE && gens_sync started --check && echo clean
+$ sed -n '/license = {/,$p' started/gens.ncl && sed -n 3p started/LICENSE-MIT && grep '^license' started/Cargo.toml && gens_sync started --check && echo clean
+  license = {
     holder = "Kim Oyelaran",
+    id = "MitOrApache2",
     year = "2026",
+  },
+  rust = {
+    package = {
+      repository = "https://github.com/kimo/started",
+    },
   },
 }
 Copyright (c) 2026 Kim Oyelaran
+license = "MIT OR Apache-2.0"
 clean
 ```
 
-A sync never reads git or the date: a project leaving the holder out fails.
+A sync never reads git or the date: a project leaving them out fails, naming each.
 
 ```scrut
-$ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.id = "MIT" }\n' >unnamed/gens.ncl && gens_sync unnamed | grep -o 'license.holder is left to the project[^│]*' | sort -u
-license.holder is left to the project; `gens init .` fills it with gens.host.git.user, or set it in gens.ncl
+$ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.id = "Mit" }\n' >unnamed/gens.ncl && gens_sync unnamed
+error: gens.ncl leaves values to set:
+  rust.package.repository: The repository's https URL, which cargo-dist and crates.io link to; `gens init` fills it with gens.host.git.repository
+  license.holder: The copyright holder named in the license files; `gens init` fills it with gens.host.git.user
+  license.year: The year of first publication named in the license files; `gens init` fills it with gens.host.date.year
+[1]
 ```

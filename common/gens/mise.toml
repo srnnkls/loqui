@@ -8,7 +8,7 @@ postinstall = "hk install --mise"
 hk = "2.14.0"
 jactionlint = "2.7.0"
 shellcheck = "0.11.0"
-"cargo:https://github.com/srnnkls/gens" = "rev:009c7a0f10e3feb9071317b7b635fe5de8b940d9"
+"cargo:https://github.com/srnnkls/gens" = "rev:554df954dc4c5d0d3dd3b8a43b19afeae72237b4"
 uv = "0.13.9"
 
 [tasks."loqui:check"]
@@ -21,11 +21,11 @@ run = "hk fix --all"
 
 [tasks."loqui:verify"]
 description = "Fail when managed loqui files drifted from the pinned packages"
-run = "gens sync --check ."
+run = "gens sync --check"
 
 [tasks."loqui:update"]
 description = "Move the loqui packages to their latest commit, then gate"
-run = ["gens update .", "hk check --all"]
+run = ["gens update", "hk check --all"]
 
 [tasks."loqui:check-pins"]
 description = "Fail when a tool the project's mise config requests names no exact version"

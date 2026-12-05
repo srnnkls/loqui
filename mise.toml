@@ -1,7 +1,7 @@
 [tools]
 "github:srnnkls/phora" = "0.5.0"
 "github:facebookincubator/scrut" = "0.4.3"
-"cargo:https://github.com/srnnkls/gens" = "rev:009c7a0f10e3feb9071317b7b635fe5de8b940d9"
+"cargo:https://github.com/srnnkls/gens" = "rev:554df954dc4c5d0d3dd3b8a43b19afeae72237b4"
 hk = "2.14.0"
 jactionlint = "2.7.0"
 ruff = "0.17.6"
@@ -27,11 +27,11 @@ run = "hk fix --all"
 
 [tasks."loqui:update"]
 description = "Move the loqui packages to their latest commit, then gate"
-run = ["gens update .", "hk check --all"]
+run = ["hk check --all", "gens update"]
 
 [tasks."loqui:verify"]
 description = "Fail when managed loqui files drifted from the pinned packages"
-run = "gens sync --check ."
+run = "gens sync --check"
 
 [hooks]
 postinstall = "hk install --mise"

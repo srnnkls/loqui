@@ -22,6 +22,12 @@ let dist_workspace = import "dist/dist-workspace.toml" in
     }
     & {
       package.rust-version | gens.Seed | default = "1.100",
+      package.repository
+        | doc "The repository's https URL, which cargo-dist and crates.io link to"
+        | String
+        | gens.Init
+        | default
+        = gens.host.git.repository,
       package.license | default = license.spdx,
       dist-workspace | default =
         if gens.facts.cargo.binaries != [] then

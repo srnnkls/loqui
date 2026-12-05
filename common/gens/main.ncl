@@ -37,13 +37,28 @@ let gens = import gens in
   },
 
   license = {
-    id | std.contract.Sequence [std.enum.TagOrString, [| 'MIT, 'Apache2, 'MitOrApache2 |]],
-    holder | String | gens.Init | default = gens.host.git.user,
-    year | String | gens.Init | default = gens.host.date.year,
+    id
+      | doc "The project's license: 'Mit, 'Apache2 or 'MitOrApache2"
+      | std.contract.Sequence [std.enum.TagOrString, [| 'Mit, 'Apache2, 'MitOrApache2 |]]
+      | gens.Init
+      | default
+      = 'MitOrApache2,
+    holder
+      | doc "The copyright holder named in the license files"
+      | String
+      | gens.Init
+      | default
+      = gens.host.git.user,
+    year
+      | doc "The year of first publication named in the license files"
+      | String
+      | gens.Init
+      | default
+      = gens.host.date.year,
     spdx | default =
       license.id
       |> match {
-        'MIT => "MIT",
+        'Mit => "MIT",
         'Apache2 => "Apache-2.0",
         'MitOrApache2 => "MIT OR Apache-2.0",
       },
@@ -53,7 +68,7 @@ let gens = import gens in
       let apache = (import "Apache-2.0.txt" as 'Template) { year = license.year, holder = license.holder } in
       license.id
       |> match {
-        'MIT => { "LICENSE" | gens.Seed = mit },
+        'Mit => { "LICENSE" | gens.Seed = mit },
         'Apache2 => { "LICENSE" | gens.Seed = apache },
         'MitOrApache2 => { "LICENSE-MIT" | gens.Seed = mit, "LICENSE-APACHE" | gens.Seed = apache },
       },
