@@ -58,7 +58,7 @@ loqui_repo() {
 	loqui_git="$PWD/loqui-git"
 	mkdir -p "$loqui_git"
 	cp "$registry/gens.ncl" "$loqui_git/"
-	for package in common bash elisp go python rust zig; do
+	for package in common bash elisp forge go python rust zig; do
 		mkdir -p "$loqui_git/$package"
 		cp -R "$registry/$package/gens" "$loqui_git/$package/gens"
 	done

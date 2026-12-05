@@ -1,0 +1,10 @@
+[tools]
+yq = "4.54.3"
+
+[tasks."loqui:protect"]
+description = "Create or update the repository ruleset that requires the loqui-gate check"
+run = "uv run --quiet --script .loqui/forge/github.py apply .github/rulesets/loqui-gate.json"
+
+[tasks."loqui:gate-job"]
+description = "Fail unless one workflow job reports each check the ruleset requires and gates its workflow"
+run = "uv run --quiet --script .loqui/forge/github.py check .github/rulesets/loqui-gate.json"

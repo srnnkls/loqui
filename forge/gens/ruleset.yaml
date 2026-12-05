@@ -1,0 +1,17 @@
+# The request body of GitHub's ruleset REST API; integration 15368 is the GitHub Actions app.
+name: loqui gate
+target: branch
+enforcement: active
+bypass_actors: []
+conditions:
+  ref_name:
+    include: ["~DEFAULT_BRANCH"]
+    exclude: []
+rules:
+  - type: required_status_checks
+    parameters:
+      strict_required_status_checks_policy: false
+      do_not_enforce_on_create: false
+      required_status_checks:
+        - context: loqui-gate
+          integration_id: 15368

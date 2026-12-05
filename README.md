@@ -22,6 +22,7 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 | `<language>/guides/` | the language guide, starting at `README.md`, and its reference snapshots in `resources/` |
 | `<language>/gens/` | the language's [gens](https://github.com/srnnkls/gens) package: strict lint, format and gate configuration for projects |
 | `common/gens/` | the gate every project gets, and the [setup guide](common/gens/README.md) |
+| `forge/gens/` | the forge packages: `github` holds the default branch to the CI gate job |
 | `gens.ncl` | the gens registry's name and package directories, and loqui's own gate as a gens project |
 | `skills/loqui/` | the agent skill serving the guides and packages |
 

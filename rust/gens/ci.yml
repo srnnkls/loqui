@@ -27,3 +27,15 @@ jobs:
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: mise run loqui:check
+
+  # The one check the forge package's ruleset requires; a skipped check would pass it, so it runs
+  # always and fails unless every job it needs succeeded.
+  loqui-gate:
+    if: always()
+    needs: [gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: for result in $RESULTS; do [ "$result" = success ] || exit 1; done

@@ -6,6 +6,7 @@ let loqui = import loqui in
     common = "common/gens",
     bash = "bash/gens",
     elisp = "elisp/gens",
+    forge = "forge/gens",
     go = "go/gens",
     python = "python/gens",
     rust = "rust/gens",

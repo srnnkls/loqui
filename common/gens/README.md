@@ -39,6 +39,32 @@ hooks = gate.standard(
 
 `id` is `'Mit`, `'Apache2` or `'MitOrApache2`; it picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts, and the SPDX string manifests carry, as Cargo's `package.license`. `gens init` writes all three into `gens.ncl`: `id` as `'MitOrApache2` unless `--set license.id=…` names another, `holder` from git's `user.name` and `year` from the current year. A sync reads them from `gens.ncl` only, so a later change of loqui's default never relicenses a project.
 
+## Require CI before a merge
+
+`forge` holds `github`, which makes GitHub refuse a merge into the default branch until CI passes, for everyone, administrators included:
+
+```bash
+gens init forge
+mise run loqui:protect
+```
+
+It writes `.github/rulesets/loqui-gate.json`, a repository ruleset requiring one check, `loqui-gate`, from GitHub Actions, with no bypass. `mise run loqui:protect` creates that ruleset on the repository through `gh api`, or updates the one of the same name; `-- --dry-run` prints the request. It needs `gh` signed in as a repository administrator.
+
+The check is a job in the project's CI workflow that gates the others:
+
+```yaml
+  loqui-gate:
+    if: always()
+    needs: [gate]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: for result in $RESULTS; do [ "$result" = success ] || exit 1; done
+```
+
+GitHub counts a skipped check as passed, and skips a job whose needed job failed, so the job runs `always()` and fails unless every job it needs succeeded. The rust package's seeded `ci.yml` carries it. The gate's `github-gate-job` step, `mise run loqui:gate-job`, fails unless exactly one job reports each check the ruleset requires, its workflow runs on every pull request without a paths filter, and the job runs always, needs every other job of its workflow and reads their results. A job added later fails the step until `loqui-gate` needs it.
+
 ## Update a project
 
 `mise run loqui:update` runs `gens update`, which moves the loqui registry pin in `gens.lock` and syncs what changed, then the full gate.
@@ -60,6 +86,7 @@ After that, the project runs:
 | `mise run loqui:verify` | `gens sync --check`; fails on drifted managed files |
 | `mise run loqui:update` | `gens update`, then the full gate |
 | `mise run loqui:check-pins` | fails on a tool request without an exact version |
+| `mise run loqui:protect` | with `forge`: creates or updates the repository ruleset requiring `loqui-gate` |
 | `mise run test` | every `test:*` task |
 | `mise run test:<suite>` | one test suite |
 
