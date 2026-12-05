@@ -14,7 +14,7 @@ The `rust` package, `rust/gens/main.ncl`, writes into the project:
 
 gens edits these files in place and keeps every key it did not write. In a workspace, the lint table and `[package]` keys go into `[workspace.lints]` and `[workspace.package]`, and the root package and every member inherit them; `layouts."Cargo.toml".lints = 'package` gives each member its own `[lints]`. A member that holds lints of its own conflicts, `--adopt` included, since cargo cannot combine them with inherited ones; they move to `gens.ncl` or to `#[expect(lint, reason = "...")]` in source.
 
-`gens init` writes `package.repository` into `gens.ncl` as the https URL of git's `origin` remote; a project without one sets it with `--set rust.package.repository=…`. A project bound before then runs `gens init` once to fill it.
+`gens init` writes `package.repository` into `gens.ncl` as the https URL of git's `origin` remote; a project without one sets it with `--set rust.package.repository=…`. A project bound before then runs `gens init loqui.rust` once to fill it.
 
 Every package value is a default: a project overrides or extends it in `gens.ncl` with a plain field at the package's path, as in `rust.lints.clippy.todo = "warn"` or `rust.deny.sources.allow-git = ["https://github.com/you/fork"]`. The heavy `rust-deny` gate step runs `cargo deny --all-features check`.
 

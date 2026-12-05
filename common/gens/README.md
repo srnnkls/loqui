@@ -71,6 +71,12 @@ GitHub counts a skipped check as passed, and skips a job whose needed job failed
 
 To develop loqui itself, declare a checkout as a `path` registry, `gens init --path ../loqui …`, or stand it in for one run with `gens sync --registry loqui=../loqui`.
 
+gens 0.1.9 dropped the positional project argument, so a project pinned to 0.1.8 cannot sync onto it with its own pin and runs the new gens once. A project merging rust runs `gens init loqui.rust` in place of `gens sync`: it fills `package.repository` from the `origin` remote, then syncs.
+
+```bash
+mise x cargo:https://github.com/srnnkls/gens@rev:554df954dc4c5d0d3dd3b8a43b19afeae72237b4 -- gens sync
+```
+
 A project still bound to loqui's retired phora blueprints moves once:
 
 1. Drop the `loqui-*` sources and the `loqui` target from `phora.toml`, and the `[tasks.loqui]` file task from `mise.toml`.
