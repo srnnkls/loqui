@@ -32,7 +32,8 @@ $ crate single && project single && gens_sync single | outcomes
   14 deny.toml created
    1 hk.pkl created
   24 mise.toml created
-   4 release-plz.toml created
+   5 release-plz.toml created
+   1 rust-toolchain.toml created
    4 rustfmt.toml created
 ```
 
@@ -160,13 +161,25 @@ same
 $ cat single/release-plz.toml
 [workspace]
 changelog_config = ".loqui/rust/cliff.toml"
+git_only = true
 git_release_enable = false
 git_tag_name = "v{{ version }}"
 release_always = false
 ```
 
+`rust-toolchain.toml` pins rustup to `package.rust-version`, so a release runner without mise
+builds with it.
+
 ```scrut
-$ printf 'git_only = true\n' >>single/release-plz.toml && echo '      - run: mise run parity' >>single/.github/workflows/ci.yml && gens_sync single --check && echo clean
+$ cat single/rust-toolchain.toml && crate pinned && project pinned 'rust.package.rust-version = "1.99"' && gens_sync pinned >/dev/null && cat pinned/rust-toolchain.toml
+[toolchain]
+channel = "1.100"
+[toolchain]
+channel = "1.99"
+```
+
+```scrut
+$ printf 'pr_labels = ["release"]\n' >>single/release-plz.toml && echo '      - run: mise run parity' >>single/.github/workflows/ci.yml && gens_sync single --check && echo clean
 clean
 ```
 
@@ -283,6 +296,7 @@ gens.ncl
 hk.pkl
 mise.toml
 release-plz.toml
+rust-toolchain.toml
 src
 max_width = 100
 ```
@@ -308,7 +322,8 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
   14 deny.toml created
    1 hk.pkl created
   24 mise.toml created
-   4 release-plz.toml created
+   5 release-plz.toml created
+   1 rust-toolchain.toml created
    4 rustfmt.toml created
 ```
 
@@ -465,7 +480,8 @@ $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registri
   14 deny.toml created
    1 hk.pkl created
   24 mise.toml created
-   4 release-plz.toml created
+   5 release-plz.toml created
+   1 rust-toolchain.toml created
    4 rustfmt.toml created
 ```
 

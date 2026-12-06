@@ -50,6 +50,7 @@ let dist_workspace = import "dist/dist-workspace.toml" in
         "clippy.toml" = rust.clippy,
         "deny.toml" = rust.deny,
         "release-plz.toml" | gens.Seed = import "release-plz.toml",
+        "rust-toolchain.toml" | gens.Seed = { toolchain.channel = rust.package.rust-version },
         "mise.toml" = { tools = rust.tools, tasks = rust.tasks },
         ".loqui/hk/rust.pkl" = rust.hk,
         ".loqui/rust/cliff.toml" = rust.changelog,

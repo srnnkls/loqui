@@ -10,6 +10,7 @@ The `rust` package, `rust/gens/main.ncl`, writes into the project:
 | `.loqui/hk/rust.pkl` | the Rust gate steps | gens |
 | `.loqui/rust/cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
 | `release-plz.toml`, `.github/workflows/ci.yml` | release settings and the CI workflow | seeded, then the project's |
+| `rust-toolchain.toml` | `channel` at `package.rust-version`, so rustup builds the release on a runner without mise | seeded, then the project's |
 | `dist-workspace.toml`, when a package builds a binary | cargo-dist settings | seeded, then the project's; gens keeps `[dist] cargo-dist-version` on the pinned cargo-dist |
 
 gens edits these files in place and keeps every key it did not write. In a workspace, the lint table and `[package]` keys go into `[workspace.lints]` and `[workspace.package]`, and the root package and every member inherit them; `layouts."Cargo.toml".lints = 'package` gives each member its own `[lints]`. A member that holds lints of its own conflicts, `--adopt` included, since cargo cannot combine them with inherited ones; they move to `gens.ncl` or to `#[expect(lint, reason = "...")]` in source.
@@ -25,7 +26,7 @@ Setup, updates, hooks and CI follow [common](../../common/gens/README.md).
 The `rust` package releases a Cargo workspace with [release-plz](https://release-plz.dev), and its binaries with [cargo-dist](https://axodotdev.github.io/cargo-dist/):
 
 1. Every push to `main` runs `release-pr`, which opens or updates a release PR with the version bumps and changelogs (git-cliff, `.loqui/rust/cliff.toml`).
-2. Merging it runs `release`; with `release_always = false` nothing releases before a release PR merges. release-plz publishes the unpublished crates to crates.io through trusted publishing and pushes the `v<version>` tag.
+2. Merging it runs `release`; with `release_always = false` nothing releases before a release PR merges. release-plz pushes the `v<version>` tag. With the seeded `git_only = true` it versions the crates from their git tags and publishes nothing; a workspace that drops it publishes its unpublished crates to crates.io through trusted publishing.
 3. When the workspace ships a binary, the `release` job dispatches cargo-dist's `release.yml` for that tag, which builds the binaries, attests them, and creates the GitHub Release.
 
 gens seeds `release-plz.toml` and writes `[profile.dist]` into `Cargo.toml`. When a package of the workspace builds a binary, gens also seeds `dist-workspace.toml` and keeps its `[dist] cargo-dist-version` on the pinned cargo-dist; the `rust-dist` gate step runs `dist generate` after the `gens` step and fails when `release.yml` drifts from `dist-workspace.toml`. A library-only workspace gets no `dist-workspace.toml` and stops at step 2; the first sync after a binary appears adds it.
@@ -35,7 +36,7 @@ The repository needs, once:
 | Setting | Why |
 |---|---|
 | Settings → Actions → "Allow GitHub Actions to create and approve pull requests" | `release-pr` opens the release PR |
-| a crates.io trusted publisher per crate: this repository, workflow `release-plz.yml` | `release` publishes without a stored token; crates.io accepts trusted publishing only after the first `cargo publish` from a maintainer's machine |
+| for a workspace that publishes, a crates.io trusted publisher per crate: this repository, workflow `release-plz.yml` | `release` publishes without a stored token; crates.io accepts trusted publishing only after the first `cargo publish` from a maintainer's machine |
 | optional: variable `RELEASE_APP_CLIENT_ID` (the app's client ID) and secret `RELEASE_APP_PRIVATE_KEY` of a GitHub App with contents and pull-request write | the release PR then triggers CI, which a PR opened with `GITHUB_TOKEN` does not |
 
-A crate that cannot be published, for example because it depends on a git revision, sets `git_only = true` under its `[[package]]` (or `[workspace]`) in `release-plz.toml`: release-plz then versions it from its git tags and skips `cargo publish`, and cargo-dist still builds it. A workspace releasing several crates at one version keeps one tag by setting `git_tag_enable = false` on every package but the one whose binary ships.
+The seeded `release-plz.toml` sets `git_only = true` under `[workspace]`, so release-plz versions the crates from their git tags and skips `cargo publish`; cargo-dist still builds the binaries. A workspace that publishes to crates.io removes it, or sets `git_only = false` under the `[[package]]` of each crate it publishes. A workspace releasing several crates at one version keeps one tag by setting `git_tag_enable = false` on every package but the one whose binary ships.
