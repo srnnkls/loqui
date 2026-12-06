@@ -38,6 +38,10 @@ run = "gens sync --check"
 depends = ["test:*"]
 description = "Run every test suite"
 
+[tasks."loqui:ci"]
+description = "Run the CI workflow on the pushed commit or HEAD, its Linux jobs in a fresh container"
+run = "bash .loqui/replay-ci.sh"
+
 [hooks]
 postinstall = "hk install --mise"
 

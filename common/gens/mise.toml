@@ -31,6 +31,10 @@ run = "gens sync --check"
 description = "Move the loqui packages to their latest commit, then gate"
 run = "gens update && hk check --all"
 
+[tasks."loqui:ci"]
+description = "Run the CI workflow on the pushed commit or HEAD, its Linux jobs in a fresh container"
+run = "bash .loqui/replay-ci.sh"
+
 [tasks."loqui:check-pins"]
 description = "Fail when a tool the project's mise config requests names no exact version"
 run = "uv run --quiet --script .loqui/check-pins.py"

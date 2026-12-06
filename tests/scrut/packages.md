@@ -20,11 +20,12 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 .loqui/hk/python.pkl created
    1 .loqui/hk/zig.pkl created
    1 .loqui/python/ruff.toml created
+   1 .loqui/replay-ci.sh created
    1 .loqui/zig/check.zig created
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
-  31 mise.toml created
+  33 mise.toml created
    1 ruff.toml created
    1 ty.toml created
 ```
@@ -99,6 +100,7 @@ shfmt = "3.14.1"
 run = "cargo build"
 [tasks."loqui:check"]
 [tasks."loqui:check-pins"]
+[tasks."loqui:ci"]
 [tasks."loqui:fix"]
 [tasks."loqui:update"]
 [tasks."loqui:verify"]

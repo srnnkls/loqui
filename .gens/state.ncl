@@ -88,7 +88,7 @@
       },
     },
     text = {
-      hash = "1d87157db49114751796baae1d0c9eda00ef50063510bdb7ae68ba1b19bc0747",
+      hash = "4394735e278ccbbcf57fde7f56279b77c6c8f8fe1bbfc0efac0bfcfe3a593737",
       origin = "common/common.gate",
       source = 'registry,
     },
@@ -129,6 +129,18 @@
       source = 'registry,
     },
   },
+  ".loqui/replay-ci.sh" = {
+    registries = {
+      common = {
+        registry = "loqui",
+      },
+    },
+    text = {
+      hash = "c62f67c478764ff6fa18ffd991e82c4120975a5c7a7119d32757a6ae4e64777f",
+      origin = "common/common.replay-ci",
+      source = 'registry,
+    },
+  },
   LICENSE = {
     registries = {
       license = {
@@ -152,6 +164,8 @@
         "tasks.\"loqui:check\".run" = { owned = "5279561bde224d4b3842854b8e4a49397b7a18b2c5550d733ed2c75247d2d559" },
         "tasks.\"loqui:check-pins\".description" = { owned = "2363c502699f5a9b594f6160f9dcd7299f908c54a4505b5da7ff988f760ca1ef" },
         "tasks.\"loqui:check-pins\".run" = { owned = "92f6adbae22c7ffc2d985563dee97fd813d1f5a851562b48a526ee1a00503ed4" },
+        "tasks.\"loqui:ci\".description" = { owned = "d26b3e42ed15b99c4123c1212b8785a9aff356a07fb1bfcb313f53e6e31838b3" },
+        "tasks.\"loqui:ci\".run" = { owned = "351791a464044473cf520aa86c314427a05333598a98d3353c1d9b583b4d78c8" },
         "tasks.\"loqui:fix\".description" = { owned = "22e91fa51d633448a800c0b457ab2b4fa886c65f8466ee5d8b71be64bcbe59fa" },
         "tasks.\"loqui:fix\".run" = { owned = "5284668fa597cdfaa399691423defc1bec20cdccbfbbe94cea329287a4e3f9e5" },
         "tasks.\"loqui:update\".description" = { owned = "fa78cb24be05877e83e9656d913e2e193fcc14d8ab1d521c7d314016fb9d8687" },
@@ -172,6 +186,7 @@
         "settings",
         "tasks.\"loqui:check\"",
         "tasks.\"loqui:check-pins\"",
+        "tasks.\"loqui:ci\"",
         "tasks.\"loqui:fix\"",
         "tasks.\"loqui:update\"",
         "tasks.\"loqui:verify\"",
@@ -186,6 +201,8 @@
       "tasks.\"loqui:check\".run" = "common/common.mise.tasks.\"loqui:check\".run",
       "tasks.\"loqui:check-pins\".description" = "common/common.mise.tasks.\"loqui:check-pins\".description",
       "tasks.\"loqui:check-pins\".run" = "common/common.mise.tasks.\"loqui:check-pins\".run",
+      "tasks.\"loqui:ci\".description" = "common/common.mise.tasks.\"loqui:ci\".description",
+      "tasks.\"loqui:ci\".run" = "common/common.mise.tasks.\"loqui:ci\".run",
       "tasks.\"loqui:fix\".description" = "common/common.mise.tasks.\"loqui:fix\".description",
       "tasks.\"loqui:fix\".run" = "common/common.mise.tasks.\"loqui:fix\".run",
       "tasks.\"loqui:update\".description" = "common/common.mise.tasks.\"loqui:update\".description",
@@ -215,6 +232,7 @@
       tasks = 'Members,
       "tasks.\"loqui:check\"" = 'Members,
       "tasks.\"loqui:check-pins\"" = 'Members,
+      "tasks.\"loqui:ci\"" = 'Members,
       "tasks.\"loqui:fix\"" = 'Members,
       "tasks.\"loqui:update\"" = 'Members,
       "tasks.\"loqui:verify\"" = 'Members,
