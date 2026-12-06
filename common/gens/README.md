@@ -61,7 +61,7 @@ To develop loqui itself, declare a checkout as a `path` registry, `gens init --p
 gens 0.1.9 dropped the positional project argument, so a project pinned to 0.1.8 cannot sync onto it with its own pin and runs the new gens once. A project merging rust runs `gens init loqui.rust` in place of `gens sync`: it fills `package.repository` from the `origin` remote, then syncs.
 
 ```bash
-mise x cargo:https://github.com/srnnkls/gens@rev:554df954dc4c5d0d3dd3b8a43b19afeae72237b4 -- gens sync
+mise x github:srnnkls/gens@0.1.12 -- gens sync
 ```
 
 Since loqui 9f6aa31 the rust package pins the compiler: one `rust.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them: a project first deletes its `rust = "…"` line from `mise.toml`, which gens cannot turn into a table. It conflicts on the other values that differ; `gens sync --adopt` takes them over, or setting `rust.tools.rust.version` and `rust.package.rust-version` in `gens.ncl` keeps its own.
