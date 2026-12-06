@@ -81,7 +81,7 @@ After that, the project runs:
 | `mise run loqui:verify` | `gens sync --check`; fails on drifted managed files |
 | `mise run loqui:update` | `gens update`, then the full gate |
 | `mise run loqui:check-pins` | fails on a tool request without an exact version |
-| `mise run loqui:ci` | the CI workflow with jactionlint, its Linux jobs in a container |
+| `mise run loqui:ci [commit]` | the CI workflow with jactionlint on a commit, `HEAD` by default, in a clone under `~/.cache/loqui/ci`; its Linux jobs in a container |
 | `mise run loqui:protect` | with `forge`: creates or updates the repository ruleset requiring `loqui-gate` and lets workflows open pull requests |
 | `mise run test` | every `test:*` task |
 | `mise run test:<suite>` | one test suite |

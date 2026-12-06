@@ -24,7 +24,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
-  33 mise.toml created
+  35 mise.toml created
    1 ruff.toml created
    1 ty.toml created
 ```
