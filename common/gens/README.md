@@ -77,6 +77,8 @@ gens 0.1.9 dropped the positional project argument, so a project pinned to 0.1.8
 mise x cargo:https://github.com/srnnkls/gens@rev:554df954dc4c5d0d3dd3b8a43b19afeae72237b4 -- gens sync
 ```
 
+Since loqui 9f6aa31 the rust package pins the compiler: one `rust.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them: a project first deletes its `rust = "…"` line from `mise.toml`, which gens cannot turn into a table. It conflicts on the other values that differ; `gens sync --adopt` takes them over, or setting `rust.tools.rust.version` and `rust.package.rust-version` in `gens.ncl` keeps its own.
+
 A project still bound to loqui's retired phora blueprints moves once:
 
 1. Drop the `loqui-*` sources and the `loqui` target from `phora.toml`, and the `[tasks.loqui]` file task from `mise.toml`.
@@ -126,7 +128,7 @@ The gate's `gens` step runs `gens sync --check`, so a managed file that drifted 
 
 The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `mise run loqui:fix` applies its safe fixes; `jactionlint update --pin-only --freeze --apply` pins each action to the commit of the release it names.
 
-Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, overridden as `rust.tools.rust` in `gens.ncl`; other compilers and runtimes, such as `go`, `zig` or `node`, belong in the project's `mise.toml`.
+Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `rust.tools.rust.version` in `gens.ncl`; other compilers and runtimes, such as `go`, `zig` or `node`, belong in the project's `mise.toml`.
 
 A project's CI workflow installs what mise does not (Emacs, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
 

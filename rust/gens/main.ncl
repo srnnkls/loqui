@@ -23,7 +23,7 @@ let dist_workspace = import "dist/dist-workspace.toml" in
     & {
       tasks | default = (import "mise.toml").tasks,
       package.rust-version | default =
-        rust.tools.rust |> std.string.split "." |> std.array.slice 0 2 |> std.string.join ".",
+        rust.tools.rust.version |> std.string.split "." |> std.array.slice 0 2 |> std.string.join ".",
       package.repository
         | doc "The repository's https URL, which cargo-dist and crates.io link to"
         | String
@@ -51,7 +51,7 @@ let dist_workspace = import "dist/dist-workspace.toml" in
         "clippy.toml" = rust.clippy,
         "deny.toml" = rust.deny,
         "release-plz.toml" | gens.Seed = import "release-plz.toml",
-        "rust-toolchain.toml" = { toolchain.channel = rust.tools.rust },
+        "rust-toolchain.toml" = { toolchain = { channel = rust.tools.rust.version, components = rust.tools.rust.components } },
         "mise.toml" = { tools = rust.tools, tasks = rust.tasks },
         ".loqui/hk/rust.pkl" = rust.hk,
         ".loqui/rust/cliff.toml" = rust.changelog,

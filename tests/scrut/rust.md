@@ -31,9 +31,9 @@ $ crate single && project single && gens_sync single | outcomes
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  25 mise.toml created
+  27 mise.toml created
    5 release-plz.toml created
-   1 rust-toolchain.toml created
+   3 rust-toolchain.toml created
    4 rustfmt.toml created
 ```
 
@@ -172,21 +172,25 @@ with the same compiler, and `rust-version` follows its minor version. One value 
 moves all three.
 
 ```scrut
-$ grep '^rust ' single/mise.toml && cat single/rust-toolchain.toml && crate pinned && project pinned 'rust.tools.rust = "1.99.1"' && gens_sync pinned >/dev/null && grep '^rust ' pinned/mise.toml && cat pinned/rust-toolchain.toml && grep '^rust-version' pinned/Cargo.toml
-rust = "1.100.1"
+$ sed -n '/^\[tools.rust\]/,/^$/p' single/mise.toml && cat single/rust-toolchain.toml && crate pinned && project pinned 'rust.tools.rust.version = "1.99.1"' && gens_sync pinned >/dev/null && grep -A2 '^\[tools.rust\]' pinned/mise.toml | grep version && cat pinned/rust-toolchain.toml && grep '^rust-version' pinned/Cargo.toml
+[tools.rust]
+components = ["clippy", "rustfmt"]
+version = "1.100.1"
 [toolchain]
 channel = "1.100.1"
-rust = "1.99.1"
+components = ["clippy", "rustfmt"]
+version = "1.99.1"
 [toolchain]
 channel = "1.99.1"
+components = ["clippy", "rustfmt"]
 rust-version = "1.99"
 ```
 
-An edit to the channel is drift; the project's own keys stay beside it.
+An edit to the channel is drift; the project's own components stay beside the package's.
 
 ```scrut
-$ printf 'components = ["rust-src"]\n' >>pinned/rust-toolchain.toml && gens_sync pinned --check && sed -i.bak 's/1.99.1/1.98.0/' pinned/rust-toolchain.toml && gens_sync pinned --check
-rust-toolchain.toml#toolchain.channel: conflict, edited since written ← rust.tools.rust @ loqui, set in gens.ncl
+$ sed -i.bak 's/"rustfmt"]/"rustfmt", "rust-src"]/' pinned/rust-toolchain.toml && gens_sync pinned --check && sed -i.bak 's/1.99.1/1.98.0/' pinned/rust-toolchain.toml && gens_sync pinned --check
+rust-toolchain.toml#toolchain.channel: conflict, edited since written ← rust.tools.rust.version @ loqui, set in gens.ncl
 [1]
 ```
 
@@ -339,9 +343,9 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    5 crates/beta/Cargo.toml created
   14 deny.toml created
    1 hk.pkl created
-  25 mise.toml created
+  27 mise.toml created
    5 release-plz.toml created
-   1 rust-toolchain.toml created
+   3 rust-toolchain.toml created
    4 rustfmt.toml created
 ```
 
@@ -497,9 +501,9 @@ $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registri
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  25 mise.toml created
+  27 mise.toml created
    5 release-plz.toml created
-   1 rust-toolchain.toml created
+   3 rust-toolchain.toml created
    4 rustfmt.toml created
 ```
 
