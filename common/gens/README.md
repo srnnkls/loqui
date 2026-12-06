@@ -81,7 +81,7 @@ After that, the project runs:
 | `mise run loqui:verify` | `gens sync --check`; fails on drifted managed files |
 | `mise run loqui:update` | `gens update`, then the full gate |
 | `mise run loqui:check-pins` | fails on a tool request without an exact version |
-| `mise run loqui:ci` | the CI workflow, its Linux jobs in a fresh container |
+| `mise run loqui:ci` | the CI workflow with jactionlint, its Linux jobs in a container |
 | `mise run loqui:protect` | with `forge`: creates or updates the repository ruleset requiring `loqui-gate` and lets workflows open pull requests |
 | `mise run test` | every `test:*` task |
 | `mise run test:<suite>` | one test suite |
@@ -107,10 +107,10 @@ The gate defines one step set and runs it in three places:
 | Where | Runs |
 |---|---|
 | `pre-commit` | the fast steps on staged files, fixing what they can |
-| `pre-push` | `mise run loqui:ci`, when the push updates the remote's default branch; a feature branch's pull request runs CI instead |
+| `pre-push` | `mise run loqui:check`, when the push updates the remote's default branch or the project has no `forge` ruleset; with one, a feature branch's pull request runs CI instead |
 | CI | `mise run loqui:check`: every gate step on every file |
 
-`loqui:ci` runs `.github/workflows/ci.yml` with `jactionlint run --container` on a local clone of the pushed commit, or of `HEAD` outside a push, and needs Docker or Podman. A remote added after the clone needs `git remote set-head <remote> --auto` before `pre-push` recognizes its default branch.
+A remote added after the clone needs `git remote set-head <remote> --auto` before `pre-push` recognizes its default branch.
 
 The gate's `gens` step runs `gens sync --check`, so a managed file that drifted from its package fails before a commit lands.
 

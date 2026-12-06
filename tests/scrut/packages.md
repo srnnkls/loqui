@@ -20,7 +20,6 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 .loqui/hk/python.pkl created
    1 .loqui/hk/zig.pkl created
    1 .loqui/python/ruff.toml created
-   1 .loqui/replay-ci.sh created
    1 .loqui/zig/check.zig created
    1 .shellcheckrc created
    1 LICENSE created

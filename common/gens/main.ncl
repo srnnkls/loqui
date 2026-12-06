@@ -5,13 +5,11 @@ let gens = import gens in
       gate = import "gate.pkl" as 'Text,
       mise = import "mise.toml",
       check-pins = import "check-pins.py" as 'Text,
-      replay-ci = import "replay-ci.sh" as 'Text,
     }
     & {
       outputs = {
         ".loqui/hk/gate.pkl" = common.gate,
         ".loqui/check-pins.py" = common.check-pins,
-        ".loqui/replay-ci.sh" = common.replay-ci,
         "mise.toml" = common.mise,
       },
     },

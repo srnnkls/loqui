@@ -25,7 +25,6 @@ $ crate single && project single && gens_sync single | outcomes
    1 .loqui/hk/gate.pkl created
    1 .loqui/hk/languages.pkl created
    1 .loqui/hk/rust.pkl created
-   1 .loqui/replay-ci.sh created
    1 .loqui/rust/cliff.toml created
   25 Cargo.toml created
    1 LICENSE created
@@ -337,7 +336,6 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    1 .loqui/hk/gate.pkl created
    1 .loqui/hk/languages.pkl created
    1 .loqui/hk/rust.pkl created
-   1 .loqui/replay-ci.sh created
    1 .loqui/rust/cliff.toml created
   31 Cargo.toml created
    1 LICENSE created
@@ -498,7 +496,6 @@ $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registri
    1 .loqui/hk/gate.pkl created
    1 .loqui/hk/languages.pkl created
    1 .loqui/hk/rust.pkl created
-   1 .loqui/replay-ci.sh created
    1 .loqui/rust/cliff.toml created
   25 Cargo.toml created
    1 LICENSE created
