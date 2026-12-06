@@ -1,7 +1,8 @@
 # The forge package
 
 `forge` holds `github`: the repository ruleset that requires the workflow job `loqui-gate` on the
-default branch, the task applying it, and the gate step holding the workflows to it.
+default branch, that job in the CI workflow, the task applying the ruleset, and the gate step
+holding the workflows to it.
 
 ```scrut
 $ source "$TESTDIR"/_setup.sh && forge() { (cd forged && PATH="$OLDPWD/bin:$PATH" GH_RULESETS="$OLDPWD/rulesets.tsv" uv run --quiet --script .loqui/forge/github.py "$1" .github/rulesets/loqui-gate.json "${@:2}" 2>&1); } && echo ready
@@ -36,20 +37,45 @@ $ yq -o json '{"bypass": .bypass_actors, "branch": .conditions.ref_name.include,
 
 ## The gate job
 
-Without a workflow job reporting `loqui-gate`, the required check never reports and every pull
-request waits.
+forge writes `loqui-gate` into the workflow common's `ci` package writes, needing every other job.
 
 ```scrut
-$ forge check
+$ yq -o json -I0 '.jobs.loqui-gate.needs' forged/.github/workflows/ci.yml && forge check && echo gated
+["gate"]
+gated
+```
+
+A job the project adds joins `needs` at the next sync; until then the gate's `gens` step fails.
+
+```scrut
+$ yq -i '.jobs.docs = {"runs-on": "ubuntu-latest", "steps": [{"run": "mdbook build"}]}' forged/.github/workflows/ci.yml && gens_sync forged --check | sed 's/ ← .*//'
+.github/workflows/ci.yml#jobs.loqui-gate.needs: replaced
+```
+
+```scrut
+$ gens_sync forged >/dev/null && yq -o json -I0 '.jobs.loqui-gate.needs' forged/.github/workflows/ci.yml && gens_sync forged --check && echo clean
+["docs","gate"]
+clean
+```
+
+Without a workflow job reporting `loqui-gate`, the required check never reports and every pull
+request waits; with two, GitHub picks one.
+
+```scrut
+$ mv forged/.github/workflows/ci.yml aside.yml && forge check; mv aside.yml forged/.github/workflows/ci.yml
 gate-job: loqui-gate: 0 workflow jobs report it, not one
-[1]
+```
+
+```scrut
+$ cp forged/.github/workflows/ci.yml forged/.github/workflows/copy.yml && forge check; rm forged/.github/workflows/copy.yml
+gate-job: loqui-gate: 2 workflow jobs report it, not one
 ```
 
 A gate job a failure could skip, that misses a job, or that ignores the results lets a red
 workflow merge.
 
 ```scrut
-$ mkdir -p forged/.github/workflows && printf 'on:\n  pull_request:\n    paths: [src/**]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n  loqui-gate:\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo done\n' >forged/.github/workflows/ci.yml && forge check
+$ printf 'on:\n  pull_request:\n    paths: [src/**]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n  loqui-gate:\n    needs: test\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo done\n' >forged/.github/workflows/ci.yml && forge check
 gate-job: .github/workflows/ci.yml: job 'loqui-gate': a paths filter on pull_request leaves the check unreported
 gate-job: .github/workflows/ci.yml: job 'loqui-gate': it lacks `if: always()`, so a failed job skips it and the skip passes
 gate-job: .github/workflows/ci.yml: job 'loqui-gate': it does not need lint
@@ -57,33 +83,42 @@ gate-job: .github/workflows/ci.yml: job 'loqui-gate': no step reads `needs.*.res
 [1]
 ```
 
-The rust package's seeded `ci.yml` carries a gate job that passes.
+## Taking over a seeded workflow
+
+A project whose `ci.yml` predates the `ci` package takes it over with `--adopt`: its own jobs stay,
+`needs` gains them, and a step gens replaces takes its pin comment along.
 
 ```scrut
-$ cp "$registry/rust/gens/ci.yml" forged/.github/workflows/ci.yml && forge check && echo gated
-gated
+$ crate seeded && mkdir -p seeded/.github/workflows && sed 's/mise-action@[0-9a-f]* # v5.4.0/mise-action@1111111111111111111111111111111111111111 # v5.3.0/' "$TESTDIR/fixtures/seeded-ci.yml" | yq '.jobs.docs = {"runs-on": "ubuntu-latest", "steps": [{"run": "mdbook build"}]}' >seeded/.github/workflows/ci.yml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust & loqui.forge\n& { license = { id = "Mit", holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }\n' >seeded/gens.ncl && gens_sync seeded | grep ci.yml | sed 's/ ← .*//'
+.github/workflows/ci.yml#jobs.gate.steps: conflict, set outside gens; --adopt takes it over
+.github/workflows/ci.yml#jobs.loqui-gate.needs: conflict, set outside gens; --adopt takes it over
 ```
 
-Two jobs reporting the check leave GitHub to pick one.
-
 ```scrut
-$ cp forged/.github/workflows/ci.yml forged/.github/workflows/copy.yml && forge check; rm forged/.github/workflows/copy.yml
-gate-job: loqui-gate: 2 workflow jobs report it, not one
+$ gens_sync seeded --adopt | grep ci.yml | sed 's/ ← .*//' && yq -o json -I0 '.jobs.loqui-gate.needs' seeded/.github/workflows/ci.yml && grep -o 'mise-action.*' seeded/.github/workflows/ci.yml && gens_sync seeded --check && echo clean
+.github/workflows/ci.yml#jobs.gate.steps: replaced
+.github/workflows/ci.yml#jobs.loqui-gate.needs: replaced
+["docs","gate"]
+mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+clean
 ```
 
 ## Applying the ruleset
 
-`mise run loqui:protect` creates the ruleset, or updates the repository's one of the same name;
-here a stand-in `gh` answers the lookups and `--dry-run` prints the request.
+`mise run loqui:protect` creates the ruleset, or updates the repository's one of the same name,
+then sets the workflow token; here a stand-in `gh` answers the lookups and `--dry-run` prints the
+requests.
 
 ```scrut
 $ mkdir -p bin && printf '#!/bin/sh\ncase "$1" in\n  repo) echo adavos/demo ;;\n  api) cat "$GH_RULESETS" ;;\nesac\n' >bin/gh && chmod +x bin/gh && : >rulesets.tsv && forge apply --dry-run
 POST repos/adavos/demo/rulesets < .github/rulesets/loqui-gate.json
+PUT repos/adavos/demo/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
 ```
 
 ```scrut
 $ printf '7\tother\n42\tloqui gate\n' >rulesets.tsv && forge apply --dry-run
 PUT repos/adavos/demo/rulesets/42 < .github/rulesets/loqui-gate.json
+PUT repos/adavos/demo/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
 ```
 
 ```scrut

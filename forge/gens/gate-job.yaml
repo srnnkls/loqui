@@ -1,0 +1,7 @@
+if: always()
+runs-on: ubuntu-latest
+timeout-minutes: 5
+steps:
+  - env:
+      RESULTS: ${{ join(needs.*.result, ' ') }}
+    run: for result in $RESULTS; do [ "$result" = success ] || exit 1; done

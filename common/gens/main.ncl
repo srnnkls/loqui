@@ -14,6 +14,46 @@ let gens = import gens in
       },
     },
 
+  ci =
+    gens.defaults {
+      workflow = import "ci.yml",
+    }
+    & {
+      setup
+        | doc "Steps packages add to the gate job by name; they run in name order between installing mise and the gate"
+        | { _ : Dyn }
+        | default
+        = {},
+      jobs | Array String | default = std.record.fields ci.workflow.jobs,
+      outputs =
+        let gate_steps = ci.workflow.jobs.gate.steps in
+        let added =
+          ci.setup
+          |> std.record.to_array
+          |> std.array.sort (fun left right => std.string.compare left.field right.field)
+          |> std.array.map (fun step => step.value)
+        in
+        {
+          ".github/workflows/ci.yml" = {
+            name = ci.workflow.name,
+            on = gens.freeze ci.workflow.on,
+            permissions = ci.workflow.permissions,
+            concurrency = ci.workflow.concurrency,
+            jobs.gate = {
+              runs-on = ci.workflow.jobs.gate.runs-on,
+              timeout-minutes = ci.workflow.jobs.gate.timeout-minutes,
+              strategy = gens.freeze ci.workflow.jobs.gate.strategy,
+              steps =
+                gens.freeze (
+                  std.array.slice 0 (std.array.length gate_steps - 1) gate_steps
+                  @ added
+                  @ [std.array.last gate_steps]
+                ),
+            },
+          },
+        },
+    },
+
   hk = {
     layers | { _ : Bool } | default = {},
 

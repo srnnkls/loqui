@@ -1,5 +1,74 @@
 # Written by gens sync: what it wrote into each file, and where each value came from.
 {
+  ".github/workflows/ci.yml" = {
+    record = {
+      scheme = 'meros-1,
+      entries = {
+        "concurrency.cancel-in-progress" = { owned = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b" },
+        "concurrency.group" = { owned = "a54c088b6b140772bcd5d81f895caaa34f82a99be678dcf350ac4fd07ff47d69" },
+        "jobs.gate.runs-on" = { owned = "143aa7b7add26b5b9dac6a97b3c390d5c93105c52bf6bb961bd28bc38176114a" },
+        "jobs.gate.steps" = { owned = "f2f8b2141a810821705ddcdefab80e6899aa8d3cd58ab1565745168898f979d1" },
+        "jobs.gate.strategy" = { owned = "e458be59f2fbac89387195b0c55a2f10e06439d7b5c79610ba488d4ffc05e6b7" },
+        "jobs.gate.timeout-minutes" = { owned = "e629fa6598d732768f7c726b4b621285f9c3b85303900aa912017db7617d8bdb" },
+        name = { owned = "ef173e6ef1eadabebf697a84c0c819b54cd6176f87a2d15098eb6316e5d84b12" },
+        on = { owned = "8a324c0626f6d862860cca96e075031faea73ddbc51d230f2c6ea2d54088c164" },
+        "permissions.contents" = { owned = "6f3658822a73dc4c1d09ba64a062d0d1ef89fb250f5f5923c3a1755c2f63b1db" },
+      },
+      containers = [
+        "concurrency",
+        "jobs",
+        "jobs.gate",
+        "permissions",
+      ],
+      comments = {
+        "jobs.gate.steps" = [
+          {
+            within = [
+              0,
+              "uses",
+            ],
+            slot = "trailing",
+            text = "v7.0.1",
+          },
+          {
+            within = [
+              1,
+              "uses",
+            ],
+            slot = "trailing",
+            text = "v5.4.0",
+          },
+        ],
+      },
+    },
+    origins = {
+      "concurrency.cancel-in-progress" = "ci/ci.outputs.\".github/workflows/ci.yml\".concurrency.cancel-in-progress",
+      "concurrency.group" = "ci/ci.outputs.\".github/workflows/ci.yml\".concurrency.group",
+      "jobs.gate.runs-on" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.runs-on",
+      "jobs.gate.steps" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.steps",
+      "jobs.gate.strategy" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.strategy",
+      "jobs.gate.timeout-minutes" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.timeout-minutes",
+      name = "ci/ci.outputs.\".github/workflows/ci.yml\".name",
+      on = "ci/ci.outputs.\".github/workflows/ci.yml\".on",
+      "permissions.contents" = "ci/ci.outputs.\".github/workflows/ci.yml\".permissions.contents",
+    },
+    registries = {
+      ci = {
+        registry = "loqui",
+      },
+    },
+    sources = {
+      "jobs.gate.strategy" = 'project,
+      "jobs.gate.timeout-minutes" = 'project,
+    },
+    containers = {
+      concurrency = 'Members,
+      jobs = 'Members,
+      "jobs.gate" = 'Members,
+      permissions = 'Members,
+    },
+    created = true,
+  },
   ".loqui/check-pins.py" = {
     registries = {
       common = {
@@ -91,7 +160,6 @@
         "tasks.\"loqui:verify\".run" = { owned = "c62765df7a8c49f4725c47879ae6237fe34c95e1aa52ff0d57f89bd0f5f53614" },
         "tasks.test.depends[=\"test:*\"]" = { owned = "7f99be9a0fcfe66dd13d5880341407a252bb8192c9b33ffc1434cec9839843c6" },
         "tasks.test.description" = { owned = "b92e650084b966e3007af37522cd4e76db61b293264ce28ddf0feeaf2911f89f" },
-        "tools.\"cargo:https://github.com/srnnkls/gens\"" = { owned = "26119c421f679a282b59aba0d3715f38045010b7007a5bb6c7ed0221901d5bbc" },
         "tools.hk" = { owned = "3b269e1ece970ba24802d56fa572af6ef4cd3bc14851156a20bd38ac16b527a0" },
         "tools.jactionlint" = { owned = "b9ee16917afb7bb24688826eabed6df6bcb6974115222eb318e4d565cfaa291e" },
         "tools.ruff" = { owned = "07ac521cccb8c1d2279a2b3c91a5383996a36b014e36ea2622bbafbcf741641f" },
@@ -126,7 +194,6 @@
       "tasks.\"loqui:verify\".run" = "common/common.mise.tasks.\"loqui:verify\".run",
       "tasks.test.depends[=\"test:*\"]" = "common/common.mise.tasks.test.depends",
       "tasks.test.description" = "common/common.mise.tasks.test.description",
-      "tools.\"cargo:https://github.com/srnnkls/gens\"" = "common/common.mise.tools.\"cargo:https://github.com/srnnkls/gens\"",
       "tools.hk" = "common/common.mise.tools.hk",
       "tools.jactionlint" = "common/common.mise.tools.jactionlint",
       "tools.ruff" = "python/python.tools.ruff",

@@ -56,7 +56,6 @@ let dist_workspace = import "dist/dist-workspace.toml" in
         ".loqui/hk/rust.pkl" = rust.hk,
         ".loqui/rust/cliff.toml" = rust.changelog,
         ".github/workflows/release-plz.yml" = rust.workflows.release,
-        ".github/workflows/ci.yml" | gens.Seed = import "ci.yml" as 'Text,
         "dist-workspace.toml" = rust.dist-workspace,
       },
     },
@@ -64,4 +63,6 @@ let dist_workspace = import "dist/dist-workspace.toml" in
   license.spdx | String,
 
   hk.layers.rust | default = true,
+
+  ci.setup.rust-cache | default = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0" },
 }

@@ -1,13 +1,14 @@
 [tools]
 "github:srnnkls/phora" = "0.5.0"
 "github:facebookincubator/scrut" = "0.4.3"
-"cargo:https://github.com/srnnkls/gens" = "rev:554df954dc4c5d0d3dd3b8a43b19afeae72237b4"
+"cargo:https://github.com/srnnkls/gens" = "rev:eae517c115fd04f3b31d7a762dba79dca3b92b9c"
 hk = "2.14.0"
 jactionlint = "2.7.0"
 ruff = "0.17.6"
 shellcheck = "0.11.0"
 ty = "0.0.107"
 uv = "0.13.9"
+yq = "4.54.3"
 
 [tasks."test:scrut"]
 description = "Run the scrut suites against the gens loqui pins, with its core from a gens checkout (GENS_SRC, ../gens by default)"

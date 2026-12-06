@@ -10,6 +10,7 @@ ready
 
 ```scrut
 $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license = { id = "Mit", holder = "Ada Vos", year = "2026" } }\n' >every/gens.ncl && gens_sync every | outcomes
+   9 .github/workflows/ci.yml created
    1 .loqui/check-pins.py created
    1 .loqui/elisp/strict.el created
    1 .loqui/hk/bash.pkl created
@@ -170,4 +171,15 @@ $ mkdir -p gobare && printf 'let loqui = import loqui in\n{ registries.loqui.git
 go.module: the project has no go.mod declaring a module; set go.module in gens.ncl
 gens.lock
 gens.ncl
+```
+
+## The CI workflow
+
+common's `ci` package writes the workflow every project runs; a project overrides a value of it
+in `gens.ncl`, as the operating systems the gate runs on.
+
+```scrut
+$ printf '& { ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }\n' >>gate/gens.ncl && gens_sync gate | grep strategy | sed 's/ ← .*//' && yq -o json -I0 '.jobs.gate.strategy.matrix' gate/.github/workflows/ci.yml
+.github/workflows/ci.yml#jobs.gate.strategy: replaced
+{"os":["ubuntu-latest"]}
 ```

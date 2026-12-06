@@ -1,23 +1,26 @@
-name: ci
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
-permissions:
-  contents: read
-
 concurrency:
-  group: ci-${{ github.ref }}
   cancel-in-progress: true
-
+  group: "ci-${{ github.ref }}"
 jobs:
   gate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: "${{ matrix.os }}"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
-      - run: mise run loqui:check
+      - run: "mise run loqui:check"
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+    timeout-minutes: 15
+name: ci
+"on":
+  pull_request: null
+  push:
+    branches:
+      - main
+permissions:
+  contents: read

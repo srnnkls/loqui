@@ -48,22 +48,9 @@ gens init forge
 mise run loqui:protect
 ```
 
-It writes `.github/rulesets/loqui-gate.json`, a repository ruleset requiring one check, `loqui-gate`, from GitHub Actions, with no bypass. `mise run loqui:protect` creates that ruleset on the repository through `gh api`, or updates the one of the same name; `-- --dry-run` prints the request. It needs `gh` signed in as a repository administrator.
+It writes `.github/rulesets/loqui-gate.json`, a repository ruleset requiring one check, `loqui-gate`, from GitHub Actions, with no bypass. `mise run loqui:protect` creates that ruleset on the repository through `gh api`, or updates the one of the same name, and sets the workflow token to read by default and allowed to create and approve pull requests, which release-plz needs to open its release PR; `-- --dry-run` prints the requests. It needs `gh` signed in as a repository administrator.
 
-The check is a job in the project's CI workflow that gates the others:
-
-```yaml
-  loqui-gate:
-    if: always()
-    needs: [gate]
-    runs-on: ubuntu-latest
-    steps:
-      - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: for result in $RESULTS; do [ "$result" = success ] || exit 1; done
-```
-
-GitHub counts a skipped check as passed, and skips a job whose needed job failed, so the job runs `always()` and fails unless every job it needs succeeded. The rust package's seeded `ci.yml` carries it. The gate's `github-gate-job` step, `mise run loqui:gate-job`, fails unless exactly one job reports each check the ruleset requires, its workflow runs on every pull request without a paths filter, and the job runs always, needs every other job of its workflow and reads their results. A job added later fails the step until `loqui-gate` needs it.
+forge also writes the check, the `loqui-gate` job, into the CI workflow `ci` writes. It needs every other job of the workflow, the ones packages declare and the ones the project adds, runs `always()` and fails unless every job it needs succeeded: GitHub counts a skipped check as passed, and skips a job whose needed job failed. A job the project adds joins `needs` at the next `gens sync`; until then the gate's `gens` step fails. The gate's `github-gate-job` step, `mise run loqui:gate-job`, fails unless exactly one job reports each check the ruleset requires, its workflow runs on every pull request without a paths filter, and the job runs always, needs every other job of its workflow and reads their results.
 
 ## Update a project
 
@@ -94,7 +81,7 @@ After that, the project runs:
 | `mise run loqui:verify` | `gens sync --check`; fails on drifted managed files |
 | `mise run loqui:update` | `gens update`, then the full gate |
 | `mise run loqui:check-pins` | fails on a tool request without an exact version |
-| `mise run loqui:protect` | with `forge`: creates or updates the repository ruleset requiring `loqui-gate` |
+| `mise run loqui:protect` | with `forge`: creates or updates the repository ruleset requiring `loqui-gate` and lets workflows open pull requests |
 | `mise run test` | every `test:*` task |
 | `mise run test:<suite>` | one test suite |
 
@@ -130,7 +117,9 @@ The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on t
 
 Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `rust.tools.rust.version` in `gens.ncl`; other compilers and runtimes, such as `go`, `zig` or `node`, belong in the project's `mise.toml`.
 
-A project's CI workflow installs what mise does not (Emacs, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
+common's `ci` package writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `mise run loqui:check` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.setup.<name>`, as rust adds its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.workflow`, as `ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in `hk.pkl`, so a push runs them before CI does.
+
+A project whose `ci.yml` predates the package takes it over with `gens sync --adopt`, which keeps the project's own jobs and comments.
 
 ## Ownership
 
@@ -140,7 +129,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 
 | Package | Managed | Project-owned extension point |
 |---|---|---|
-| common | `.loqui/hk/gate.pkl`, `.loqui/hk/languages.pkl`, `.loqui/check-pins.py`, its values in `mise.toml`; `hk.pkl` and `LICENSE` files seeded | `hk.pkl` amends the language steps |
+| common | `.loqui/hk/gate.pkl`, `.loqui/hk/languages.pkl`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `hk.pkl` and `LICENSE` files seeded | `hk.pkl` amends the language steps; `ci.yml` keeps the project's own jobs |
 | rust | see [rust/gens](../../rust/gens/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, `.loqui/python/ruff.toml`; `ruff.toml` seeded | `ruff.toml` extends the base; `ignore` and `extend-per-file-ignores` only, never `select` |
 | go | `.golangci.yml` (rendered with `go.module`) | `//nolint:linter // reason` |

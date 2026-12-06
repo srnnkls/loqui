@@ -19,7 +19,7 @@ blueprint's values, and the hk module is written whole.
 
 ```scrut
 $ crate single && project single && gens_sync single | outcomes
-   1 .github/workflows/ci.yml created
+   9 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
    1 .loqui/hk/gate.pkl created
@@ -155,7 +155,8 @@ $ cmp single/.loqui/rust/cliff.toml "$registry/rust/gens/cliff.toml" && cmp sing
 same
 ```
 
-`release-plz.toml` and the CI workflow are seeded: once written, they are the crate's.
+`release-plz.toml` is seeded: once written, it is the crate's. The CI workflow comes from common's
+`ci` package, which runs rust's cache step before the gate; a job the crate adds stays its own.
 
 ```scrut
 $ cat single/release-plz.toml
@@ -195,7 +196,7 @@ rust-toolchain.toml#toolchain.channel: conflict, edited since written ← rust.t
 ```
 
 ```scrut
-$ printf 'pr_labels = ["release"]\n' >>single/release-plz.toml && echo '      - run: mise run parity' >>single/.github/workflows/ci.yml && gens_sync single --check && echo clean
+$ printf 'pr_labels = ["release"]\n' >>single/release-plz.toml && yq -i '.jobs.parity = {"runs-on": "ubuntu-latest", "steps": [{"run": "mise run parity"}]}' single/.github/workflows/ci.yml && gens_sync single --check && echo clean
 clean
 ```
 
@@ -329,7 +330,7 @@ The table goes into `[workspace.lints]`, and the root package and every member i
 
 ```scrut
 $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml && crate ws/crates/alpha && crate ws/crates/beta && project ws && gens_sync ws | outcomes
-   1 .github/workflows/ci.yml created
+   9 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
    1 .loqui/hk/gate.pkl created
@@ -489,7 +490,7 @@ A project names the loqui repository; gens pins the commit in `gens.lock`.
 
 ```scrut
 $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.rust\n& { license = { id = "Mit", holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
-   1 .github/workflows/ci.yml created
+   9 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
    1 .loqui/hk/gate.pkl created

@@ -9,7 +9,8 @@ always, needs every other job of the workflow and reads their results. A skipped
 required check on GitHub, so a gate job that a failure could skip would let the failure merge.
 
 `apply RULESET [--dry-run]` creates the repository ruleset RULESET names, or updates the one of
-that name, through `gh api`; `--dry-run` prints the request instead.
+that name, through `gh api`, and sets the workflow token to read by default and allowed to create
+and approve pull requests; `--dry-run` prints the requests instead.
 """
 
 import argparse
@@ -26,6 +27,12 @@ YQ = shutil.which("yq") or "yq"
 WORKFLOWS = Path(".github", "workflows")
 RESULTS = re.compile(r"needs\.\*\.result|toJSON\(\s*needs\s*\)")
 UNREPORTED_FILTERS = ("paths", "paths-ignore")
+WORKFLOW_PERMISSIONS = (
+    "-f",
+    "default_workflow_permissions=read",
+    "-F",
+    "can_approve_pull_request_reviews=true",
+)
 
 
 class GateError(Exception):
@@ -189,8 +196,8 @@ def gh(*args: str) -> str:
     return result.stdout
 
 
-def apply(path: Path, *, dry_run: bool) -> str:
-    """Create or update the repository ruleset PATH holds; return what was done."""
+def apply(path: Path, *, dry_run: bool) -> list[str]:
+    """Apply the repository ruleset PATH holds and set the workflow token; return what was done."""
     name = str(mapping(json.loads(path.read_text())).get("name", ""))
     repo = gh("repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner").strip()
     listing = gh(
@@ -208,10 +215,18 @@ def apply(path: Path, *, dry_run: bool) -> str:
     method, endpoint = (
         ("PUT", f"repos/{repo}/rulesets/{ids[0]}") if ids else ("POST", f"repos/{repo}/rulesets")
     )
+    permissions = f"repos/{repo}/actions/permissions/workflow"
     if dry_run:
-        return f"{method} {endpoint} < {path}"
+        return [
+            f"{method} {endpoint} < {path}",
+            f"PUT {permissions} {' '.join(WORKFLOW_PERMISSIONS)}",
+        ]
     gh("api", "--method", method, endpoint, "--input", str(path), "--jq", ".id")
-    return f"{'updated' if ids else 'created'} ruleset {name!r} on {repo}"
+    gh("api", "--method", "PUT", permissions, *WORKFLOW_PERMISSIONS)
+    return [
+        f"{'updated' if ids else 'created'} ruleset {name!r} on {repo}",
+        f"set the workflow token on {repo} to read, allowed to create and approve pull requests",
+    ]
 
 
 def main(argv: list[str]) -> int:
@@ -220,9 +235,11 @@ def main(argv: list[str]) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     checking = commands.add_parser("check", help="fail unless a gate job reports each check")
     checking.add_argument("ruleset", type=Path)
-    applying = commands.add_parser("apply", help="create or update the repository ruleset")
+    applying = commands.add_parser(
+        "apply", help="create or update the repository ruleset, and set the workflow token"
+    )
     applying.add_argument("ruleset", type=Path)
-    applying.add_argument("--dry-run", action="store_true", help="print the request")
+    applying.add_argument("--dry-run", action="store_true", help="print the requests")
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
@@ -231,7 +248,7 @@ def main(argv: list[str]) -> int:
             for problem in problems:
                 sys.stderr.write(f"gate-job: {problem}\n")
             return 1 if problems else 0
-        sys.stdout.write(apply(args.ruleset, dry_run=args.dry_run) + "\n")
+        sys.stdout.writelines(f"{line}\n" for line in apply(args.ruleset, dry_run=args.dry_run))
     except GateError as error:
         sys.stderr.write(f"{args.command}: {error}\n")
         return 1

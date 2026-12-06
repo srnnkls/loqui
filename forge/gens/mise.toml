@@ -2,7 +2,7 @@
 yq = "4.54.3"
 
 [tasks."loqui:protect"]
-description = "Create or update the repository ruleset that requires the loqui-gate check"
+description = "Create or update the repository ruleset that requires the loqui-gate check, and let workflows open pull requests"
 run = "uv run --quiet --script .loqui/forge/github.py apply .github/rulesets/loqui-gate.json"
 
 [tasks."loqui:gate-job"]
