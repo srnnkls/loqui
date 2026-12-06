@@ -126,7 +126,7 @@ The gate's `gens` step runs `gens sync --check`, so a managed file that drifted 
 
 The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `mise run loqui:fix` applies its safe fixes; `jactionlint update --pin-only --freeze --apply` pins each action to the commit of the release it names.
 
-Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. Compilers and runtimes, such as `rust`, `go`, `zig` or `node`, belong in the project's `mise.toml`.
+Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, overridden as `rust.tools.rust` in `gens.ncl`; other compilers and runtimes, such as `go`, `zig` or `node`, belong in the project's `mise.toml`.
 
 A project's CI workflow installs what mise does not (Emacs, a Rust cache), runs `jdx/mise-action`, then `mise run loqui:check` as its only check. Matrix axes such as Emacs versions stay in the workflow; checks belong in `hk.pkl`, so a push runs them before CI does.
 

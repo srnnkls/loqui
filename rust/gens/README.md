@@ -4,13 +4,13 @@ The `rust` package, `rust/gens/main.ncl`, writes into the project:
 
 | File | What | Owner after the first write |
 |---|---|---|
-| `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../common/gens/README.md#license), `package.repository`, `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is seeded, then the project's |
+| `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../common/gens/README.md#license), `package.repository`, `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is the minor version of the `rust` pin unless `gens.ncl` sets an older one |
 | `rustfmt.toml`, `clippy.toml`, `deny.toml` | format, clippy and cargo-deny policy | gens |
-| `mise.toml` | `[tools]` pins for cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
+| `mise.toml` | `[tools]` pins for rust, cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
 | `.loqui/hk/rust.pkl` | the Rust gate steps | gens |
 | `.loqui/rust/cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
 | `release-plz.toml`, `.github/workflows/ci.yml` | release settings and the CI workflow | seeded, then the project's |
-| `rust-toolchain.toml` | `channel` at `package.rust-version`, so rustup builds the release on a runner without mise | seeded, then the project's |
+| `rust-toolchain.toml` | `channel` at mise's `rust` pin, so rustup builds the release on a runner without mise | gens, per value; the project's `components` and `targets` stay beside it |
 | `dist-workspace.toml`, when a package builds a binary | cargo-dist settings | seeded, then the project's; gens keeps `[dist] cargo-dist-version` on the pinned cargo-dist |
 
 gens edits these files in place and keeps every key it did not write. In a workspace, the lint table and `[package]` keys go into `[workspace.lints]` and `[workspace.package]`, and the root package and every member inherit them; `layouts."Cargo.toml".lints = 'package` gives each member its own `[lints]`. A member that holds lints of its own conflicts, `--adopt` included, since cargo cannot combine them with inherited ones; they move to `gens.ncl` or to `#[expect(lint, reason = "...")]` in source.

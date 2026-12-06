@@ -31,7 +31,7 @@ $ crate single && project single && gens_sync single | outcomes
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  24 mise.toml created
+  25 mise.toml created
    5 release-plz.toml created
    1 rust-toolchain.toml created
    4 rustfmt.toml created
@@ -167,15 +167,27 @@ git_tag_name = "v{{ version }}"
 release_always = false
 ```
 
-`rust-toolchain.toml` pins rustup to `package.rust-version`, so a release runner without mise
-builds with it.
+`rust-toolchain.toml` pins rustup to mise's `rust` pin, so a release runner without mise builds
+with the same compiler, and `rust-version` follows its minor version. One value in `gens.ncl`
+moves all three.
 
 ```scrut
-$ cat single/rust-toolchain.toml && crate pinned && project pinned 'rust.package.rust-version = "1.99"' && gens_sync pinned >/dev/null && cat pinned/rust-toolchain.toml
+$ grep '^rust ' single/mise.toml && cat single/rust-toolchain.toml && crate pinned && project pinned 'rust.tools.rust = "1.99.1"' && gens_sync pinned >/dev/null && grep '^rust ' pinned/mise.toml && cat pinned/rust-toolchain.toml && grep '^rust-version' pinned/Cargo.toml
+rust = "1.100.1"
 [toolchain]
-channel = "1.100"
+channel = "1.100.1"
+rust = "1.99.1"
 [toolchain]
-channel = "1.99"
+channel = "1.99.1"
+rust-version = "1.99"
+```
+
+An edit to the channel is drift; the project's own keys stay beside it.
+
+```scrut
+$ printf 'components = ["rust-src"]\n' >>pinned/rust-toolchain.toml && gens_sync pinned --check && sed -i.bak 's/1.99.1/1.98.0/' pinned/rust-toolchain.toml && gens_sync pinned --check
+rust-toolchain.toml#toolchain.channel: conflict, edited since written ← rust.tools.rust @ loqui, set in gens.ncl
+[1]
 ```
 
 ```scrut
@@ -206,10 +218,16 @@ cargo-dist-version = "0.35.0"
 installers = ["shell", "homebrew"]
 ```
 
-A crate's own `rust-version` stays; gens seeds it only where it is absent.
+A crate's own `rust-version` conflicts with the derived one; a library promising an older
+compiler sets it in `gens.ncl`.
 
 ```scrut
-$ crate versioned && printf 'rust-version = "1.96"\n' >>versioned/Cargo.toml && project versioned && gens_sync versioned >/dev/null && grep '^rust-version' versioned/Cargo.toml
+$ crate versioned && printf 'rust-version = "1.96"\n' >>versioned/Cargo.toml && project versioned && gens_sync versioned | grep rust-version
+Cargo.toml#package.rust-version: conflict, set outside gens; --adopt takes it over ← rust.package.rust-version @ loqui
+```
+
+```scrut
+$ project versioned 'rust.package.rust-version = "1.96"' && gens_sync versioned >/dev/null && gens_sync versioned --check && grep '^rust-version' versioned/Cargo.toml
 rust-version = "1.96"
 ```
 
@@ -321,7 +339,7 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    5 crates/beta/Cargo.toml created
   14 deny.toml created
    1 hk.pkl created
-  24 mise.toml created
+  25 mise.toml created
    5 release-plz.toml created
    1 rust-toolchain.toml created
    4 rustfmt.toml created
@@ -479,7 +497,7 @@ $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registri
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  24 mise.toml created
+  25 mise.toml created
    5 release-plz.toml created
    1 rust-toolchain.toml created
    4 rustfmt.toml created
