@@ -61,10 +61,10 @@ To develop loqui itself, declare a checkout as a `path` registry, `gens init --p
 gens 0.1.9 dropped the positional project argument, so a project pinned to 0.1.8 cannot sync onto it with its own pin and runs the new gens once. A project merging rust runs `gens init loqui.rust` in place of `gens sync`: it fills `package.repository` from the `origin` remote, then syncs.
 
 ```bash
-mise x github:srnnkls/gens@0.1.12 -- gens sync
+mise x github:srnnkls/gens@0.1.13 -- gens sync
 ```
 
-Since loqui 9f6aa31 the rust package pins the compiler: one `rust.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them: a project first deletes its `rust = "…"` line from `mise.toml`, which gens cannot turn into a table. It conflicts on the other values that differ; `gens sync --adopt` takes them over, or setting `rust.tools.rust.version` and `rust.package.rust-version` in `gens.ncl` keeps its own.
+Since loqui 9f6aa31 the rust package pins the compiler: one `rust.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them. A project's `rust = "…"` line conflicts, as do its other values that differ; `gens sync --adopt`, from gens 0.1.13, replaces them, and setting `rust.tools.rust.version` and `rust.package.rust-version` in `gens.ncl` first keeps the project's versions.
 
 A project still bound to loqui's retired phora blueprints moves once:
 
