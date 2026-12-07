@@ -8,7 +8,7 @@ postinstall = "hk install --mise"
 hk = "2.14.0"
 jactionlint = "2.7.1"
 shellcheck = "0.11.0"
-"github:srnnkls/gens" = "0.1.13"
+"github:srnnkls/gens" = "0.1.14"
 uv = "0.13.9"
 
 [tasks.test]
