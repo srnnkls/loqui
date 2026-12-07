@@ -1,7 +1,7 @@
 [tools]
 "github:srnnkls/phora" = "0.5.0"
 "github:facebookincubator/scrut" = "0.4.3"
-"github:srnnkls/gens" = "0.1.14"
+"github:srnnkls/gens" = "0.1.16"
 hk = "2.14.0"
 jactionlint = "2.7.1"
 ruff = "0.17.6"

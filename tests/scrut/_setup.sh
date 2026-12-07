@@ -37,7 +37,7 @@ outcomes() {
 # A project directory holding a gens.ncl that merges loqui's rust package and the record given.
 project() {
 	mkdir -p "$PWD/$1"
-	printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license = { id = %s, holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }\n& {\n%s\n}\n' "'Mit" "${2:-}" >"$PWD/$1/gens.ncl"
+	printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }\n& {\n%s\n}\n' "${2:-}" >"$PWD/$1/gens.ncl"
 }
 
 crate() {

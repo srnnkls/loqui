@@ -16,7 +16,7 @@ let loqui = import loqui in
 & loqui.common
 & loqui.python
 & {
-  license = { id = 'Mit, holder = "Sören Nikolaus", year = "2025" },
+  license.terms = 'Mit { holder = "Sören Nikolaus", year = "2025" },
   python.tasks = {},
   ci.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
 }

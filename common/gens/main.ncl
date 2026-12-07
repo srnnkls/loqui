@@ -76,41 +76,37 @@ let gens = import gens in
       },
   },
 
-  license = {
-    id
-      | doc "The project's license: 'Mit, 'Apache2 or 'MitOrApache2"
-      | std.contract.Sequence [std.enum.TagOrString, [| 'Mit, 'Apache2, 'MitOrApache2 |]]
-      | gens.Init
-      | default
-      = 'MitOrApache2,
-    holder
-      | doc "The copyright holder named in the license files"
-      | String
-      | gens.Init
-      | default
-      = gens.host.git.user,
-    year
-      | doc "The year of first publication named in the license files"
-      | String
-      | gens.Init
-      | default
-      = gens.host.date.year,
-    spdx | default =
-      license.id
-      |> match {
-        'Mit => "MIT",
-        'Apache2 => "Apache-2.0",
-        'MitOrApache2 => "MIT OR Apache-2.0",
-      },
+  license =
+    let Notice = {
+      holder | doc "The copyright holder named in the license files" | String,
+      year | doc "The year of first publication named in the license files" | String,
+    }
+    in
+    {
+      terms
+        | doc "The project's license and its notice: 'Mit, 'Apache2 or 'MitOrApache2, each with { holder, year }"
+        | [| 'Mit Notice, 'Apache2 Notice, 'MitOrApache2 Notice |]
+        | gens.Init
+        | default
+        = 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year },
+      spdx
+        | doc "The SPDX expression of license.terms"
+        | default
+        = license.terms
+        |> match {
+          'Mit _ => "MIT",
+          'Apache2 _ => "Apache-2.0",
+          'MitOrApache2 _ => "MIT OR Apache-2.0",
+        },
 
-    outputs =
-      let mit = (import "MIT.txt" as 'Template) { year = license.year, holder = license.holder } in
-      let apache = (import "Apache-2.0.txt" as 'Template) { year = license.year, holder = license.holder } in
-      license.id
-      |> match {
-        'Mit => { "LICENSE" | gens.Seed = mit },
-        'Apache2 => { "LICENSE" | gens.Seed = apache },
-        'MitOrApache2 => { "LICENSE-MIT" | gens.Seed = mit, "LICENSE-APACHE" | gens.Seed = apache },
-      },
-  },
+      outputs =
+        let mit = import "MIT.txt" as 'Template in
+        let apache = import "Apache-2.0.txt" as 'Template in
+        license.terms
+        |> match {
+          'Mit notice => { "LICENSE" | gens.Seed = mit notice },
+          'Apache2 notice => { "LICENSE" | gens.Seed = apache notice },
+          'MitOrApache2 notice => { "LICENSE-MIT" | gens.Seed = mit notice, "LICENSE-APACHE" | gens.Seed = apache notice },
+        },
+    },
 }

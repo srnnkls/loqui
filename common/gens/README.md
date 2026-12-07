@@ -34,10 +34,10 @@ hooks = gate.standard(
 `common` also holds the `license` package:
 
 ```nickel
-& { license = { id = 'MitOrApache2, holder = "Ada Vos", year = "2026" } }
+& { license.terms = 'MitOrApache2 { holder = "Ada Vos", year = "2026" } }
 ```
 
-`id` is `'Mit`, `'Apache2` or `'MitOrApache2`; it picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts, and the SPDX string manifests carry, as Cargo's `package.license`. `gens init` writes all three into `gens.ncl`: `id` as `'MitOrApache2` unless `--set license.id=…` names another, `holder` from git's `user.name` and `year` from the current year. A sync reads them from `gens.ncl` only, so a later change of loqui's default never relicenses a project.
+`terms` is `'Mit`, `'Apache2` or `'MitOrApache2`, each carrying the holder and year the notices name. Its tag picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts, and the SPDX expression manifests carry, `license.spdx`, as Cargo's `package.license`. `gens init` writes `terms` into `gens.ncl`: `'MitOrApache2` unless `--set "license.terms:='Mit { holder = …, year = … }"` names another, `holder` from git's `user.name` and `year` from the current year. A sync reads them from `gens.ncl` only, so a later change of loqui's default never relicenses a project.
 
 ## Require CI before a merge
 
@@ -61,12 +61,14 @@ To develop loqui itself, declare a checkout as a `path` registry, `gens init --p
 gens 0.1.9 dropped the positional project argument, so a project pinned to 0.1.8 cannot sync onto it with its own pin and runs the new gens once. A project merging rust runs `gens init loqui.rust` in place of `gens sync`: it fills `package.repository` from the `origin` remote, then syncs.
 
 ```bash
-mise x github:srnnkls/gens@0.1.14 -- gens sync
+mise x github:srnnkls/gens@0.1.16 -- gens sync
 ```
 
 Since loqui 9f6aa31 the rust package pins the compiler: one `rust.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them. A project's `rust = "…"` line conflicts, as do its other values that differ; `gens sync --adopt`, from gens 0.1.13, replaces them, and setting `rust.tools.rust.version` and `rust.package.rust-version` in `gens.ncl` first keeps the project's versions.
 
 Since loqui 6ea324c common writes `.github/workflows/ci.yml` as values, where it wrote the whole file before. gens 0.1.14 releases the whole file on the next sync, and `gens sync --adopt` once takes over its values, keeping the project's own jobs.
+
+The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
 A project still bound to loqui's retired phora blueprints moves once:
 

@@ -402,7 +402,7 @@ $ cat >ws/gens.ncl <<'NCL'
 > let loqui = import loqui in
 > { registries.loqui.git = "https://github.com/srnnkls/loqui" }
 > & loqui.common & loqui.rust
-> & { license = { id = 'Mit, holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }
+> & { license.terms = 'Mit { holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }
 > & { layouts."Cargo.toml".lints = 'package }
 > NCL
 ```
@@ -489,7 +489,7 @@ clean
 A project names the loqui repository; gens pins the commit in `gens.lock`.
 
 ```scrut
-$ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.rust\n& { license = { id = "Mit", holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
+$ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
    9 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
@@ -540,9 +540,7 @@ holder and year, from git and the date, are written into `gens.ncl` at init.
 ```scrut
 $ crate started && git -C started init -q && git -C started config user.name "Kim Oyelaran" && git -C started remote add origin git@github.com:kimo/started.git && SOURCE_DATE_EPOCH=1767225600 run gens -C "$PWD/started" init --path "$registry" common rust | grep -E '^(license|rust\.package)|LICENSE'
 rust.package.repository = "https://github.com/kimo/started": set in gens.ncl from gens.host.git.repository
-license.id = "MitOrApache2": set in gens.ncl from 'MitOrApache2
-license.holder = "Kim Oyelaran": set in gens.ncl from gens.host.git.user
-license.year = "2026": set in gens.ncl from gens.host.date.year
+license.terms = 'MitOrApache2 { holder = "Kim Oyelaran", year = "2026" }: set in gens.ncl from 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year }
 LICENSE-APACHE: created ← license.outputs.LICENSE-APACHE @ loqui
 LICENSE-MIT: created ← license.outputs.LICENSE-MIT @ loqui
 ```
@@ -550,9 +548,10 @@ LICENSE-MIT: created ← license.outputs.LICENSE-MIT @ loqui
 ```scrut
 $ sed -n '/license = {/,$p' started/gens.ncl && sed -n 3p started/LICENSE-MIT && grep '^license' started/Cargo.toml && gens_sync started --check && echo clean
   license = {
-    holder = "Kim Oyelaran",
-    id = "MitOrApache2",
-    year = "2026",
+    terms = 'MitOrApache2 {
+      holder = "Kim Oyelaran",
+      year = "2026",
+    },
   },
   rust = {
     package = {
@@ -568,10 +567,9 @@ clean
 A sync never reads git or the date: a project leaving them out fails, naming each.
 
 ```scrut
-$ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.id = "Mit" }\n' >unnamed/gens.ncl && gens_sync unnamed
+$ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n' >unnamed/gens.ncl && gens_sync unnamed
 error: gens.ncl leaves values to set:
   rust.package.repository: The repository's https URL, which cargo-dist and crates.io link to; `gens init` fills it with gens.host.git.repository
-  license.holder: The copyright holder named in the license files; `gens init` fills it with gens.host.git.user
-  license.year: The year of first publication named in the license files; `gens init` fills it with gens.host.date.year
+  license.terms: The project's license and its notice: 'Mit, 'Apache2 or 'MitOrApache2, each with { holder, year }; `gens init` fills it with 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year }
 [1]
 ```
