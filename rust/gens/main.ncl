@@ -16,7 +16,6 @@ let dist_workspace = import "dist/dist-workspace.toml" in
       package.edition = "2024",
       resolver = "3",
       dist = { inherits = "release", lto = "thin" },
-      hk = import "hk.pkl" as 'Text,
       changelog = import "cliff.toml" as 'Text,
       workflows.release = import "release-plz.yml" as 'Text,
     }
@@ -53,7 +52,6 @@ let dist_workspace = import "dist/dist-workspace.toml" in
         "release-plz.toml" | gens.Seed = import "release-plz.toml",
         "rust-toolchain.toml" = { toolchain = { channel = rust.tools.rust.version, components = rust.tools.rust.components } },
         "mise.toml" = { tools = rust.tools, tasks = rust.tasks },
-        ".loqui/hk/rust.pkl" = rust.hk,
         ".loqui/rust/cliff.toml" = rust.changelog,
         ".github/workflows/release-plz.yml" = rust.workflows.release,
         "dist-workspace.toml" = rust.dist-workspace,
@@ -62,7 +60,25 @@ let dist_workspace = import "dist/dist-workspace.toml" in
 
   license.spdx | String,
 
-  hk.layers.rust | default = true,
+  hk.layers.rust =
+    let rust_glob = ["**/*.rs", "**/Cargo.toml", "Cargo.lock"] in
+    gens.defaults {
+      fast = {
+        rust-fmt = { glob = rust_glob, check = "cargo fmt --all --check", fix = "cargo fmt --all" },
+        rust-clippy = { glob = rust_glob, check = "cargo clippy --workspace --all-targets -- -D warnings" },
+        # A workspace without a binary has no dist-workspace.toml and no cargo-dist.
+        rust-dist = {
+          glob = ["dist-workspace.toml", "**/Cargo.toml", ".github/workflows/release.yml", "mise.toml"],
+          depends = "gens",
+          check = "test ! -f dist-workspace.toml || dist generate --check",
+          fix = "test ! -f dist-workspace.toml || dist generate",
+        },
+      },
+      heavy = {
+        rust-test = { glob = rust_glob, check = "mise run test:cargo" },
+        rust-deny = { glob = ["**/Cargo.toml", "Cargo.lock", "deny.toml"], check = "cargo deny --all-features check" },
+      },
+    },
 
   ci.setup.rust-cache | default = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0" },
 }

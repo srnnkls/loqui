@@ -13,7 +13,7 @@ ready
 $ mkdir -p forged && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.forge\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >forged/gens.ncl && gens_sync forged | outcomes | grep -E 'rulesets|forge'
    6 .github/rulesets/loqui-gate.json created
    1 .loqui/forge/github.py created
-   1 .loqui/hk/forge.pkl created
+   3 .loqui/hk/layers/forge.json created
 ```
 
 The ruleset is the request body of GitHub's ruleset API: one required check, from GitHub Actions,

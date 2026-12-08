@@ -19,7 +19,7 @@ The go package reads the module path from `go.mod` for `.golangci.yml`; a projec
 | elisp | in `Eask`: `(load (expand-file-name ".loqui/elisp/strict.el" (file-name-directory load-file-name)) nil t)` |
 | zig | in `build.zig`: `@import(".loqui/zig/check.zig").addChecks(b, root_module);` |
 
-`hk.pkl` is seeded: it hands the gate the steps of every merged language through the managed `.loqui/hk/languages.pkl`, so a language added later joins the gate without touching it. A project adds its own steps by amending those maps:
+`hk.pkl` is seeded: it hands the gate the steps of every merged language through the managed `.loqui/hk/languages.pkl`, which reads each language's steps from `.loqui/hk/layers/<language>.json`, so a language added later joins the gate without touching it. A step carries any field of hk's `Step`; `fixers` holds every fast step with a `fix`, without its `check`. A project adds its own steps by amending those maps:
 
 ```pkl
 hooks = gate.standard(
@@ -27,6 +27,14 @@ hooks = gate.standard(
   languages.heavy,
   languages.fixers
 )
+```
+
+and changes a language's step in `gens.ncl`, at `hk.layers.<language>`; the change reaches its fixer too:
+
+```nickel
+& {
+  hk.layers.python.fast.python-ruff.glob = loqui.python.hk.layers.python.fast.python-ruff.glob @ ["**/*.md"],
+}
 ```
 
 ## License
@@ -69,6 +77,8 @@ Since loqui 9f6aa31 the rust package pins the compiler: one `rust.tools.rust.ver
 Since loqui 6ea324c common writes `.github/workflows/ci.yml` as values, where it wrote the whole file before. gens 0.1.14 releases the whole file on the next sync, and `gens sync --adopt` once takes over its values, keeping the project's own jobs.
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
+
+The language packages write their gate steps as data, `.loqui/hk/layers/<language>.json`, in place of `.loqui/hk/<language>.pkl`, and a sync moves them. A `hk.pkl` that amends a language's step, as `glob = super.glob + …`, sets it in `gens.ncl` at `hk.layers.<language>` instead: hk's Pkl evaluator resolves no `super` for steps read from the layers.
 
 A project still bound to loqui's retired phora blueprints moves once:
 
@@ -136,7 +146,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 
 | Package | Managed | Project-owned extension point |
 |---|---|---|
-| common | `.loqui/hk/gate.pkl`, `.loqui/hk/languages.pkl`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `hk.pkl` and `LICENSE` files seeded | `hk.pkl` amends the language steps; `ci.yml` keeps the project's own jobs |
+| common | `.loqui/hk/gate.pkl`, `.loqui/hk/languages.pkl`, `.loqui/hk/layers/*.json`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `hk.pkl` and `LICENSE` files seeded | `hk.pkl` adds steps; `gens.ncl` changes a language's steps at `hk.layers`; `ci.yml` keeps the project's own jobs |
 | rust | see [rust/gens](../../rust/gens/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, `.loqui/python/ruff.toml`; `ruff.toml` seeded | `ruff.toml` extends the base; `ignore` and `extend-per-file-ignores` only, never `select` |
 | go | `.golangci.yml` (rendered with `go.module`) | `//nolint:linter // reason` |

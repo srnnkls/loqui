@@ -6,7 +6,6 @@ let gens = import gens in
       tools = (import "mise.toml").tools,
       tasks = (import "mise.toml").tasks,
       script = import "github.py" as 'Text,
-      hk = import "hk.pkl" as 'Text,
       job = import "gate-job.yaml",
     }
     & {
@@ -16,7 +15,8 @@ let gens = import gens in
         =
           let text = std.record.get_or ".github/workflows/ci.yml" "" gens.files in
           let written = if text == "" then {} else std.deserialize 'Yaml text in
-          ci.jobs @ (std.record.get_or "jobs" {} written |> std.record.fields)
+          ci.jobs
+          @ (std.record.get_or "jobs" {} written |> std.record.fields)
           |> std.array.filter (fun job => job != "loqui-gate")
           |> std.array.sort std.string.compare
           |> std.array.fold_left (fun kept job => if std.array.elem job kept then kept else kept @ [job]) [],
@@ -30,7 +30,6 @@ let gens = import gens in
           rules = gens.freeze github.ruleset.rules,
         },
         ".loqui/forge/github.py" = github.script,
-        ".loqui/hk/forge.pkl" = github.hk,
         ".github/workflows/ci.yml" = {
           jobs.loqui-gate = {
             "if" = github.job."if",
@@ -46,5 +45,8 @@ let gens = import gens in
 
   ci.jobs | Array String,
 
-  hk.layers.forge | default = true,
+  hk.layers.forge =
+    gens.defaults {
+      fast.github-gate-job = { glob = [".github/workflows/**", ".github/rulesets/**"], check = "mise run loqui:gate-job" },
+    },
 }

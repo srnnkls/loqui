@@ -2,17 +2,4 @@ amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.
 import ".loqui/hk/gate.pkl"
 import ".loqui/hk/languages.pkl"
 
-// The guides carry Python examples.
-local guides = List("**/*.md")
-
-hooks = gate.standard(
-  (languages.fast) {
-    ["python-ruff"] { glob = super.glob + guides }
-    ["python-format"] { glob = super.glob + guides }
-  },
-  new Mapping<String, Step> {},
-  (languages.fixers) {
-    ["python-ruff"] { glob = super.glob + guides }
-    ["python-format"] { glob = super.glob + guides }
-  }
-)
+hooks = gate.standard(languages.fast, new Mapping<String, Step> {}, languages.fixers)

@@ -20,8 +20,10 @@ let gens = import gens in
     }
     & {
       setup
-        | doc "Steps packages add to the gate job by name; they run in name order between installing mise and the gate"
-        | { _ : Dyn }
+        | doc m%"
+          Steps packages add to the gate job by name;
+          they run in name order between installing mise and the gate
+        "%
         | default
         = {},
       jobs | Array String | default = std.record.fields ci.workflow.jobs,
@@ -54,27 +56,45 @@ let gens = import gens in
         },
     },
 
-  hk = {
-    layers | { _ : Bool } | default = {},
+  hk =
+    # Steps by name; a step holds any of hk's `Step` fields.
+    let Steps = { _ | { .. } } in
+    let Layer = {
+      fast | Steps | default = {},
+      heavy | Steps | default = {},
+      fixers | Steps | default = {},
+    }
+    in
+    {
+      layers
+        | doc m%"
+          The hk steps each language package adds: fast and heavy run in the gate, fixers in `hk fix`,
+          joined by every fast step with a fix, without its check
+        "%
+        | { _ | Layer }
+        | default
+        = {},
 
-    outputs =
-      let names = hk.layers |> std.record.filter (fun _name on => on) |> std.record.fields in
-      let imports = names |> std.array.map (fun name => "import \"%{name}.pkl\"\n") |> std.string.join "" in
-      let steps = fun field =>
-        let spreads = names |> std.array.map (fun name => "...%{name}.%{field}") |> std.string.join "; " in
-        "%{field}: Mapping<String, Config.Step> = new { %{spreads} }\n"
-      in
-      {
-        ".loqui/hk/languages.pkl" =
-          "import \"package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl\"\n"
-          ++ imports
-          ++ "\n"
-          ++ steps "fast"
-          ++ steps "heavy"
-          ++ steps "fixers",
-        "hk.pkl" | gens.Seed = import "project-hk.pkl" as 'Text,
-      },
-  },
+      outputs =
+        hk.layers
+        |> std.record.to_array
+        |> std.array.map (fun { field = name, value = layer } =>
+          let fixing = layer.fast |> std.record.filter (fun _name step => std.record.has_field "fix" step) in
+          {
+            field = ".loqui/hk/layers/%{name}.json",
+            value = {
+              fast = layer.fast,
+              heavy = layer.heavy,
+              fixers = (fixing |> std.record.map (fun _name step => std.record.remove "check" step)) & layer.fixers,
+            },
+          }
+        )
+        |> std.record.from_array
+        & {
+          ".loqui/hk/languages.pkl" = import "languages.pkl" as 'Text,
+          "hk.pkl" | gens.Seed = import "project-hk.pkl" as 'Text,
+        },
+    },
 
   license =
     let Notice = {
@@ -110,5 +130,8 @@ let gens = import gens in
           'Apache2 notice => { "LICENSE" | gens.Seed = apache notice },
           'MitOrApache2 notice => { "LICENSE-MIT" | gens.Seed = mit notice, "LICENSE-APACHE" | gens.Seed = apache notice },
         },
+
+
+
     },
 }

@@ -24,7 +24,7 @@ $ crate single && project single && gens_sync single | outcomes
    1 .loqui/check-pins.py created
    1 .loqui/hk/gate.pkl created
    1 .loqui/hk/languages.pkl created
-   1 .loqui/hk/rust.pkl created
+  34 .loqui/hk/layers/rust.json created
    1 .loqui/rust/cliff.toml created
   25 Cargo.toml created
    1 LICENSE created
@@ -78,7 +78,7 @@ lto = "thin"
 ```
 
 ```scrut
-$ diff <(sort single/rustfmt.toml) <(sort "$registry/rust/gens/rustfmt.toml") && diff <(sort single/clippy.toml) <(sort "$registry/rust/gens/clippy.toml") && cmp single/.loqui/hk/rust.pkl "$registry/rust/gens/hk.pkl" && echo same
+$ diff <(sort single/rustfmt.toml) <(sort "$registry/rust/gens/rustfmt.toml") && diff <(sort single/clippy.toml) <(sort "$registry/rust/gens/clippy.toml") && echo same
 same
 ```
 
@@ -98,8 +98,8 @@ clippy.toml#allow-unwrap-in-tests ← rust.clippy.allow-unwrap-in-tests @ loqui 
 ```
 
 ```scrut
-$ gens_explain single .loqui/hk/rust.pkl
-.loqui/hk/rust.pkl ← rust.hk @ loqui (as written)
+$ gens_explain single '.loqui/hk/layers/rust.json#fast.rust-clippy.check'
+.loqui/hk/layers/rust.json#fast.rust-clippy.check ← hk.outputs.".loqui/hk/layers/rust.json".fast.rust-clippy.check @ loqui (as written)
 ```
 
 A hand edit to a managed value stops the next sync.
@@ -112,19 +112,6 @@ Cargo.toml#lints.clippy.todo: conflict, edited since written ← rust.lints.clip
 
 ```scrut
 $ mv single/Cargo.toml.bak single/Cargo.toml && gens_sync single --check && echo clean
-clean
-```
-
-The hk module is one unit: any edit to it is a conflict.
-
-```scrut
-$ echo '// mine' >>single/.loqui/hk/rust.pkl && gens_sync single
-.loqui/hk/rust.pkl: conflict, edited since written ← rust.hk @ loqui
-[1]
-```
-
-```scrut
-$ cp "$registry/rust/gens/hk.pkl" single/.loqui/hk/rust.pkl && gens_sync single --check && echo clean
 clean
 ```
 
@@ -335,7 +322,7 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    1 .loqui/check-pins.py created
    1 .loqui/hk/gate.pkl created
    1 .loqui/hk/languages.pkl created
-   1 .loqui/hk/rust.pkl created
+  34 .loqui/hk/layers/rust.json created
    1 .loqui/rust/cliff.toml created
   31 Cargo.toml created
    1 LICENSE created
@@ -495,7 +482,7 @@ $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registri
    1 .loqui/check-pins.py created
    1 .loqui/hk/gate.pkl created
    1 .loqui/hk/languages.pkl created
-   1 .loqui/hk/rust.pkl created
+  34 .loqui/hk/layers/rust.json created
    1 .loqui/rust/cliff.toml created
   25 Cargo.toml created
    1 LICENSE created

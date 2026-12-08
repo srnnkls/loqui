@@ -7,7 +7,7 @@ The `rust` package, `rust/gens/main.ncl`, writes into the project:
 | `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../common/gens/README.md#license), `package.repository`, `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is the minor version of the `rust` pin unless `gens.ncl` sets an older one |
 | `rustfmt.toml`, `clippy.toml`, `deny.toml` | format, clippy and cargo-deny policy | gens |
 | `mise.toml` | `[tools]` pins for rust with its clippy and rustfmt components, cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
-| `.loqui/hk/rust.pkl` | the Rust gate steps | gens |
+| `.loqui/hk/layers/rust.json` | the Rust gate steps, `hk.layers.rust` | gens, per value |
 | `.loqui/rust/cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
 | `release-plz.toml` | release settings | seeded, then the project's |
 | `.github/workflows/ci.yml` | `Swatinem/rust-cache` in the gate job, as `ci.setup.rust-cache` | gens, through common's `ci` package |

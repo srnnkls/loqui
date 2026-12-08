@@ -13,12 +13,12 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    9 .github/workflows/ci.yml created
    1 .loqui/check-pins.py created
    1 .loqui/elisp/strict.el created
-   1 .loqui/hk/bash.pkl created
-   1 .loqui/hk/elisp.pkl created
    1 .loqui/hk/gate.pkl created
    1 .loqui/hk/languages.pkl created
-   1 .loqui/hk/python.pkl created
-   1 .loqui/hk/zig.pkl created
+  10 .loqui/hk/layers/bash.json created
+   9 .loqui/hk/layers/elisp.json created
+  44 .loqui/hk/layers/python.json created
+  13 .loqui/hk/layers/zig.json created
    1 .loqui/python/ruff.toml created
    1 .loqui/zig/check.zig created
    1 .shellcheckrc created
@@ -36,36 +36,36 @@ $ cmp every/.loqui/hk/gate.pkl "$registry/common/gens/gate.pkl" && cmp every/.lo
 same
 ```
 
-`.loqui/hk/languages.pkl` gathers the gate steps of every merged language; the seeded `hk.pkl`
-hands them to the gate.
+Each merged language writes its gate steps as data to `.loqui/hk/layers/<language>.json`;
+`.loqui/hk/languages.pkl` reads every layer, and the seeded `hk.pkl` hands them to the gate.
 
 ```scrut
-$ cat every/.loqui/hk/languages.pkl && cmp every/hk.pkl "$registry/common/gens/project-hk.pkl" && echo same
-import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
-import "bash.pkl"
-import "elisp.pkl"
-import "python.pkl"
-import "zig.pkl"
-
-fast: Mapping<String, Config.Step> = new { ...bash.fast; ...elisp.fast; ...python.fast; ...zig.fast }
-heavy: Mapping<String, Config.Step> = new { ...bash.heavy; ...elisp.heavy; ...python.heavy; ...zig.heavy }
-fixers: Mapping<String, Config.Step> = new { ...bash.fixers; ...elisp.fixers; ...python.fixers; ...zig.fixers }
+$ ls every/.loqui/hk/layers && cmp every/.loqui/hk/languages.pkl "$registry/common/gens/languages.pkl" && cmp every/hk.pkl "$registry/common/gens/project-hk.pkl" && echo same
+bash.json
+elisp.json
+python.json
+zig.json
 same
 ```
 
-A language merged later joins `languages.pkl`; the project's own steps in `hk.pkl` stay.
+A fixer joins `fixers` for every fast step with a fix, without its check.
 
 ```scrut
-$ mkdir -p gate && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && tail -n 3 gate/.loqui/hk/languages.pkl
-fast: Mapping<String, Config.Step> = new {  }
-heavy: Mapping<String, Config.Step> = new {  }
-fixers: Mapping<String, Config.Step> = new {  }
+$ jq -c '.fixers' every/.loqui/hk/layers/bash.json
+{"bash-fmt":{"fix":"shfmt --indent 2 --case-indent --binary-next-line --simplify --write {{ files }}","glob":["**/*.sh","**/*.bash"]}}
+```
+
+A language merged later adds its layer; the project's own steps in `hk.pkl` stay.
+
+```scrut
+$ mkdir -p gate && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && ls gate/.loqui/hk
+gate.pkl
+languages.pkl
 ```
 
 ```scrut
-$ echo '// mine' >>gate/hk.pkl && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >gate/gens.ncl && gens_sync gate | grep hk && tail -n 1 gate/hk.pkl
-.loqui/hk/bash.pkl: created ← bash.hk @ loqui
-.loqui/hk/languages.pkl: replaced ← hk.outputs.".loqui/hk/languages.pkl" @ loqui
+$ echo '// mine' >>gate/hk.pkl && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && ls gate/.loqui/hk/layers && tail -n 1 gate/hk.pkl
+bash.json
 // mine
 ```
 
@@ -158,7 +158,7 @@ $ mkdir -p gofact && printf 'module example.com/fact\n\ngo 1.27\n' >gofact/go.mo
 A module set in `gens.ncl` overrides it, and stands in for a missing `go.mod`.
 
 ```scrut
-$ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& { go.module = "example.com/demo" }\n' >gomod/gens.ncl && gens_sync gomod | grep golangci && grep -n 'example.com' gomod/.golangci.yml
+$ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& { go.module = "example.com/demo" }\n' >gomod/gens.ncl && gens_sync gomod | grep -E '^\.golangci\.yml|golangci-lint:' && grep -n 'example.com' gomod/.golangci.yml
 .golangci.yml: created ← go.outputs.".golangci.yml" @ loqui, set in gens.ncl
 mise.toml#tools.golangci-lint: created ← go.tools.golangci-lint @ loqui
 18:        - example.com/demo
