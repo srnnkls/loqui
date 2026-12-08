@@ -82,22 +82,24 @@ let gens = import gens in
       year | doc "The year of first publication named in the license files" | String,
     }
     in
+    let Terms = [| 'Mit Notice, 'Apache2 Notice, 'MitOrApache2 Notice |] in
+    let SPDX = {
+      Mit = "MIT",
+      Apache2 = "Apache-2.0",
+      MitOrApache2 = "MIT OR Apache-2.0",
+    }
+    in
     {
       terms
-        | doc "The project's license and its notice: 'Mit, 'Apache2 or 'MitOrApache2, each with { holder, year }"
-        | [| 'Mit Notice, 'Apache2 Notice, 'MitOrApache2 Notice |]
+        | doc "The license and its notice"
+        | Terms
         | gens.Init
         | default
         = 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year },
       spdx
         | doc "The SPDX expression of license.terms"
         | default
-        = license.terms
-        |> match {
-          'Mit _ => "MIT",
-          'Apache2 _ => "Apache-2.0",
-          'MitOrApache2 _ => "MIT OR Apache-2.0",
-        },
+        = SPDX."%{(std.enum.to_tag_and_arg terms).tag}",
 
       outputs =
         let mit = import "MIT.txt" as 'Template in

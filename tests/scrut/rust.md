@@ -570,6 +570,6 @@ A sync never reads git or the date: a project leaving them out fails, naming eac
 $ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n' >unnamed/gens.ncl && gens_sync unnamed
 error: gens.ncl leaves values to set:
   rust.package.repository: The repository's https URL, which cargo-dist and crates.io link to; `gens init` fills it with gens.host.git.repository
-  license.terms: The project's license and its notice: 'Mit, 'Apache2 or 'MitOrApache2, each with { holder, year }; `gens init` fills it with 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year }
+  license.terms: The license and its notice; `gens init` fills it with 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year }
 [1]
 ```
