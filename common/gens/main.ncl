@@ -29,12 +29,7 @@ let gens = import gens in
       jobs | Array String | default = std.record.fields ci.workflow.jobs,
       outputs =
         let gate_steps = ci.workflow.jobs.gate.steps in
-        let added =
-          ci.setup
-          |> std.record.to_array
-          |> std.array.sort (fun left right => std.string.compare left.field right.field)
-          |> std.array.map (fun step => step.value)
-        in
+        let setup_steps = std.record.values ci.setup in
         {
           ".github/workflows/ci.yml" = {
             name = ci.workflow.name,
@@ -46,11 +41,7 @@ let gens = import gens in
               timeout-minutes = ci.workflow.jobs.gate.timeout-minutes,
               strategy = gens.freeze ci.workflow.jobs.gate.strategy,
               steps =
-                gens.freeze (
-                  std.array.slice 0 (std.array.length gate_steps - 1) gate_steps
-                  @ added
-                  @ [std.array.last gate_steps]
-                ),
+                gens.freeze (std.array.drop_last gate_steps @ setup_steps @ [std.array.last gate_steps]),
             },
           },
         },
@@ -79,13 +70,13 @@ let gens = import gens in
         hk.layers
         |> std.record.to_array
         |> std.array.map (fun { field = name, value = layer } =>
-          let fixing = layer.fast |> std.record.filter (fun _name step => std.record.has_field "fix" step) in
+          let fixing = layer.fast |> std.record.filter (fun _ step => std.record.has_field "fix" step) in
           {
             field = ".loqui/hk/layers/%{name}.json",
             value = {
               fast = layer.fast,
               heavy = layer.heavy,
-              fixers = (fixing |> std.record.map (fun _name step => std.record.remove "check" step)) & layer.fixers,
+              fixers = (fixing |> std.record.map (fun _ step => std.record.remove "check" step)) & layer.fixers,
             },
           }
         )
