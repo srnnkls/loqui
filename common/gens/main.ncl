@@ -57,8 +57,8 @@ let gens = import gens in
     },
 
   hk =
-    # Steps by name; a step holds any of hk's `Step` fields.
-    let Steps = { _ | { .. } } in
+    let Step = { .. } in
+    let Steps = { _ | Step } in
     let Layer = {
       fast | Steps | default = {},
       heavy | Steps | default = {},
@@ -130,8 +130,5 @@ let gens = import gens in
           'Apache2 notice => { "LICENSE" | gens.Seed = apache notice },
           'MitOrApache2 notice => { "LICENSE-MIT" | gens.Seed = mit notice, "LICENSE-APACHE" | gens.Seed = apache notice },
         },
-
-
-
     },
 }
