@@ -9,6 +9,38 @@ $ source "$TESTDIR"/_setup.sh && echo ready
 ready
 ```
 
+## The Go toolchain
+
+The package pins Go in mise's `go`, at the version `go.mod` asks for: its `toolchain`
+directive, else its `go` directive, a bare minor version taken as that minor's first release.
+
+```scrut
+$ go_project toolchain 'go.release = '"'"'Off' && gens_sync toolchain | grep 'tools.go:' && yq -r '.tools.go' toolchain/mise.toml
+mise.toml#tools.go: created ← go.tools.go @ loqui
+1.27.0
+```
+
+```scrut
+$ printf 'toolchain go1.27.2\n' >>toolchain/go.mod && gens_sync toolchain | sed 's/ ← .*//' && yq -r '.tools.go' toolchain/mise.toml
+mise.toml#tools.go: replaced
+1.27.2
+```
+
+A `go = "…"` line of the project's own that differs conflicts; `--adopt` replaces it, and
+`go.tools.go` in `gens.ncl` keeps the project's version.
+
+```scrut
+$ go_project own-go 'go.release = '"'"'Off' && printf '[tools]\ngo = "1.26.4"\n' >own-go/mise.toml && (set -o pipefail; gens_sync own-go | grep 'tools.go:')
+mise.toml#tools.go: conflict, set outside gens; --adopt takes it over ← go.tools.go @ loqui
+[1]
+```
+
+```scrut
+$ go_project own-go 'go.release = '"'"'Off, go.tools.go = "1.26.4",' && gens_sync own-go >/dev/null && yq -r '.tools.go' own-go/mise.toml && gens_sync own-go --check && echo clean
+1.26.4
+clean
+```
+
 ## The release a module declares
 
 `go.release` names what a release builds and the version it counts from; a sync never reads git

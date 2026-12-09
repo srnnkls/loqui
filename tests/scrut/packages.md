@@ -128,7 +128,7 @@ clean
 suites.
 
 ```scrut
-$ mkdir -p suites && printf '[tasks."test:smoke"]\nrun = "./smoke.sh"\n' >suites/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go & loqui.python\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, go.module = "example.com/suites", go.release = \047Off }\n' >suites/gens.ncl && gens_sync suites >/dev/null && MISE_TRUSTED_CONFIG_PATHS="$PWD/suites" mise -C suites tasks deps test
+$ mkdir -p suites && printf '[tasks."test:smoke"]\nrun = "./smoke.sh"\n' >suites/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go & loqui.python\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, go.module = "example.com/suites", go.tools.go = "1.27.0", go.release = \047Off }\n' >suites/gens.ncl && gens_sync suites >/dev/null && MISE_TRUSTED_CONFIG_PATHS="$PWD/suites" mise -C suites tasks deps test
 test
 ├── test:smoke
 ├── test:pytest
@@ -155,12 +155,12 @@ $ mkdir -p gofact && printf 'module example.com/fact\n\ngo 1.27\n' >gofact/go.mo
 2
 ```
 
-A module set in `gens.ncl` overrides it, and stands in for a missing `go.mod`.
+A module set in `gens.ncl` overrides it, and, with `go.tools.go`, stands in for a missing `go.mod`.
 
 ```scrut
-$ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, go.release = \047Off }\n& { go.module = "example.com/demo" }\n' >gomod/gens.ncl && gens_sync gomod | grep -E '^\.golangci\.yml|golangci-lint:' && grep -n 'example.com' gomod/.golangci.yml
+$ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, go.release = \047Off }\n& { go.module = "example.com/demo", go.tools.go = "1.27.0" }\n' >gomod/gens.ncl && gens_sync gomod | grep -E '^\.golangci\.yml|golangci-lint:' && grep -n 'example.com' gomod/.golangci.yml
 .golangci.yml: created ← go.outputs.".golangci.yml" @ loqui, set in gens.ncl
-mise.toml#tools.golangci-lint: created ← go.tools.golangci-lint @ loqui
+mise.toml#tools.golangci-lint: created ← go.tools.golangci-lint @ loqui, set in gens.ncl
 18:        - example.com/demo
 66:        - example.com/demo/*
 ```
@@ -168,8 +168,8 @@ mise.toml#tools.golangci-lint: created ← go.tools.golangci-lint @ loqui
 Without either, the sync fails and writes none of the packages' files.
 
 ```scrut
-$ mkdir -p gobare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, go.release = \047Off }\n' >gobare/gens.ncl && gens_sync gobare | grep -o 'go.module: the project has no go.mod declaring a module; set go.module in gens.ncl' | sort -u; ls gobare
-go.module: the project has no go.mod declaring a module; set go.module in gens.ncl
+$ mkdir -p gobare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, go.release = \047Off }\n' >gobare/gens.ncl && gens_sync gobare | grep -oE 'go\.[a-z.]+: the project has no go.mod [^;]*; set [a-z.]+ in gens.ncl' | sort -u; ls gobare
+go.tools.go: the project has no go.mod with a go or toolchain directive; set go.tools.go in gens.ncl
 gens.lock
 gens.ncl
 ```
