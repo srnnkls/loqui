@@ -223,7 +223,7 @@ $ project versioned 'rust.package.rust-version = "1.96"' && gens_sync versioned 
 rust-version = "1.96"
 ```
 
-The manifest's license comes from the license package, so it cannot disagree with `LICENSE`.
+The manifest's license and `LICENSE` come from the same terms.
 
 ```scrut
 $ grep '^license' single/Cargo.toml && head -n 3 single/LICENSE
@@ -238,6 +238,33 @@ A crate naming another license conflicts until `gens.ncl` declares it.
 ```scrut
 $ crate licensed && printf 'license = "Apache-2.0"\n' >>licensed/Cargo.toml && project licensed && gens_sync licensed | grep 'package.license'
 Cargo.toml#package.license: conflict, set outside gens; --adopt takes it over ← rust.package.license @ loqui
+```
+
+A proprietary crate grants no license: its `LICENSE` reserves every right, and Cargo carries
+`LicenseRef-Proprietary` with `publish = false`, so cargo-deny's `[licenses.private]` skips the
+crate's own license. cargo-dist builds a crate Cargo keeps unpublished only with `dist = true`.
+
+```scrut
+$ crate closed && echo 'fn main() {}' >closed/src/main.rs && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.terms = \047Proprietary { holder = "Okafor Instruments GmbH", year = "2026" }, rust.package.repository = "https://github.com/okafor/closed" }\n' >closed/gens.ncl && gens_sync closed >/dev/null && grep -E '^(license|publish) ' closed/Cargo.toml && grep '^dist = ' closed/dist-workspace.toml && cat closed/LICENSE && gens_sync closed --check && echo clean
+license = "LicenseRef-Proprietary"
+publish = false
+dist = true
+Copyright (c) 2026 Okafor Instruments GmbH. All rights reserved.
+
+This software is proprietary. No license is granted to use, copy, modify, merge,
+publish, distribute, sublicense or sell it, in whole or in part, except under a
+written agreement with Okafor Instruments GmbH.
+clean
+```
+
+A proprietary crate published to a private registry names it in `gens.ncl`, and cargo-dist then
+builds it without `dist = true`.
+
+```scrut
+$ printf '& { rust.package.publish = ["okafor"] }\n' >>closed/gens.ncl && gens_sync closed >/dev/null && grep '^publish ' closed/Cargo.toml && grep -c '^dist = ' closed/dist-workspace.toml
+publish = ["okafor"]
+0
+[1]
 ```
 
 A project extends the cargo-deny policy in `gens.ncl`.

@@ -45,7 +45,11 @@ and changes a language's step in `gens.ncl`, at `hk.layers.<language>`; the chan
 & { license.terms = 'MitOrApache2 { holder = "Ada Vos", year = "2026" } }
 ```
 
-`terms` is `'Mit`, `'Apache2` or `'MitOrApache2`, each carrying the holder and year the notices name. Its tag picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts, and the SPDX expression manifests carry, `license.spdx`, as Cargo's `package.license`. `gens init` writes `terms` into `gens.ncl`: `'MitOrApache2` unless `--set "license.terms:='Mit { holder = …, year = … }"` names another, `holder` from git's `user.name` and `year` from the current year. A sync reads them from `gens.ncl` only, so a later change of loqui's default never relicenses a project.
+`terms` is `'Mit`, `'Apache2`, `'MitOrApache2` or `'Proprietary`, each carrying the holder and year the notices name. Its tag picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts, and the SPDX expression manifests carry, `license.spdx`, as Cargo's `package.license`. `gens init` writes `terms` into `gens.ncl`: `'MitOrApache2` unless `--set "license.terms:='Mit { holder = …, year = … }"` names another, `holder` from git's `user.name` and `year` from the current year. A sync reads them from `gens.ncl` only, so a later change of loqui's default never relicenses a project.
+
+`'Proprietary` grants no license. Its seeded `LICENSE` reserves every right to the holder, as the text behind its SPDX value, `LicenseRef-Proprietary`, and takes the project's own terms in its place. It sets `license.private`, which keeps the packages off public registries: rust writes `publish = false`, see [rust/gens](../../rust/gens/README.md#rust-release). The other language packages write no manifest; a Python project's `pyproject.toml` carries `license = "LicenseRef-Proprietary"`, `license-files = ["LICENSE"]` and the classifier `Private :: Do Not Upload`, which PyPI refuses, and a Go module has `LICENSE` alone.
+
+A sync seeds each license file once, so a change of terms leaves the files of the earlier ones to the project: it deletes `LICENSE-MIT` and `LICENSE-APACHE`, and rewrites a `LICENSE` the earlier terms seeded; a `LICENSE` they never seeded comes from the new terms.
 
 ## Require CI before a merge
 

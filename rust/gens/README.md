@@ -4,7 +4,7 @@ The `rust` package, `rust/gens/main.ncl`, writes into the project:
 
 | File | What | Owner after the first write |
 |---|---|---|
-| `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../common/gens/README.md#license), `package.repository`, `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is the minor version of the `rust` pin unless `gens.ncl` sets an older one |
+| `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../common/gens/README.md#license), `package.repository`, `package.publish = false` under a license granting none, `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is the minor version of the `rust` pin unless `gens.ncl` sets an older one |
 | `rustfmt.toml`, `clippy.toml`, `deny.toml` | format, clippy and cargo-deny policy | gens |
 | `mise.toml` | `[tools]` pins for rust with its clippy and rustfmt components, cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
 | `.loqui/hk/layers/rust.json` | the Rust gate steps, `hk.layers.rust` | gens, per value |
@@ -12,7 +12,7 @@ The `rust` package, `rust/gens/main.ncl`, writes into the project:
 | `release-plz.toml` | release settings | seeded, then the project's |
 | `.github/workflows/ci.yml` | `Swatinem/rust-cache` in the gate job, as `ci.setup.rust-cache` | gens, through common's `ci` package |
 | `rust-toolchain.toml` | `channel` and `components` from mise's `rust` pin, so rustup builds the release on a runner without mise | gens, per value; the project's own components and `targets` stay beside them |
-| `dist-workspace.toml`, when a package builds a binary | cargo-dist settings | seeded, then the project's; gens keeps `[dist] cargo-dist-version` on the pinned cargo-dist |
+| `dist-workspace.toml`, when a package builds a binary | cargo-dist settings | seeded, then the project's; gens keeps `[dist] cargo-dist-version` on the pinned cargo-dist, and `[dist] dist = true` while gens writes `publish = false` into `Cargo.toml` |
 
 gens edits these files in place and keeps every key it did not write. In a workspace, the lint table and `[package]` keys go into `[workspace.lints]` and `[workspace.package]`, and the root package and every member inherit them; `layouts."Cargo.toml".lints = 'package` gives each member its own `[lints]`. A member that holds lints of its own conflicts, `--adopt` included, since cargo cannot combine them with inherited ones; they move to `gens.ncl` or to `#[expect(lint, reason = "...")]` in source.
 
@@ -40,3 +40,5 @@ The repository needs `mise run loqui:protect` from forge, which lets `release-pr
 | optional: variable `RELEASE_APP_CLIENT_ID` (the app's client ID) and secret `RELEASE_APP_PRIVATE_KEY` of a GitHub App with contents and pull-request write | the release PR then triggers CI, which a PR opened with `GITHUB_TOKEN` does not |
 
 The seeded `release-plz.toml` sets `git_only = true` under `[workspace]`, so release-plz versions the crates from their git tags and skips `cargo publish`; cargo-dist still builds the binaries. A workspace that publishes to crates.io removes it, or sets `git_only = false` under the `[[package]]` of each crate it publishes. A workspace releasing several crates at one version keeps one tag by setting `git_tag_enable = false` on every package but the one whose binary ships.
+
+A workspace under `'Proprietary` terms, or any whose `license.private` holds, carries `publish = false`, and nothing reaches crates.io. release-plz, with the seeded `git_only = true`, still versions and tags its crates; cargo-deny's `[licenses.private] ignore = true` skips their own license, which no `allow` entry names; cargo-dist, told `dist = true`, builds every binary package into the GitHub Release, as private as the repository; one kept out of it, such as an `xtask`, sets `[package.metadata.dist] dist = false` in its `Cargo.toml`. A workspace publishing to a private registry names it in `gens.ncl`, as `rust.package.publish = ["acme"]` and `rust.deny.licenses.private.registries = ["acme"]`.

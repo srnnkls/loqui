@@ -93,13 +93,15 @@ let gens = import gens in
       year | doc "The year of first publication named in the license files" | String,
     }
     in
-    let Terms = [| 'Mit Notice, 'Apache2 Notice, 'MitOrApache2 Notice |] in
+    let Terms = [| 'Mit Notice, 'Apache2 Notice, 'MitOrApache2 Notice, 'Proprietary Notice |] in
     let SPDX = {
       Mit = "MIT",
       Apache2 = "Apache-2.0",
       MitOrApache2 = "MIT OR Apache-2.0",
+      Proprietary = "LicenseRef-Proprietary",
     }
     in
+    let tag = fun terms => (std.enum.to_tag_and_arg terms).tag in
     {
       terms
         | doc "The license and its notice"
@@ -110,16 +112,23 @@ let gens = import gens in
       spdx
         | doc "The SPDX expression of license.terms"
         | default
-        = SPDX."%{(std.enum.to_tag_and_arg terms).tag}",
+        = SPDX."%{tag terms}",
+      private
+        | doc "Whether license.terms grants no license, so no package may reach a public registry"
+        | Bool
+        | default
+        = tag terms == "Proprietary",
 
       outputs =
         let mit = import "MIT.txt" as 'Template in
         let apache = import "Apache-2.0.txt" as 'Template in
+        let proprietary = import "LicenseRef-Proprietary.txt" as 'Template in
         license.terms
         |> match {
           'Mit notice => { "LICENSE" | gens.Seed = mit notice },
           'Apache2 notice => { "LICENSE" | gens.Seed = apache notice },
           'MitOrApache2 notice => { "LICENSE-MIT" | gens.Seed = mit notice, "LICENSE-APACHE" | gens.Seed = apache notice },
+          'Proprietary notice => { "LICENSE" | gens.Seed = proprietary notice },
         },
     },
 }

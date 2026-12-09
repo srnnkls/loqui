@@ -34,18 +34,25 @@ let dist_workspace = import "dist/dist-workspace.toml" in
         if gens.facts.cargo.binaries != [] then
           {
             workspace = seeded dist_workspace.workspace,
-            dist = seeded dist_workspace.dist & { cargo-dist-version = rust.tools.cargo-dist },
+            dist =
+              seeded dist_workspace.dist
+              & { cargo-dist-version = rust.tools.cargo-dist }
+              # cargo-dist builds a package Cargo keeps unpublished only when told to.
+              & (if std.record.get_or "publish" true rust.outputs."Cargo.toml".package == false then { dist = true } else {}),
           }
         else
           {},
 
       outputs = {
-        "Cargo.toml" = {
-          lints = rust.lints,
-          package = rust.package,
-          workspace.resolver = rust.resolver,
-          profile.dist = rust.dist,
-        },
+        "Cargo.toml" =
+          {
+            lints = rust.lints,
+            package = rust.package,
+            workspace.resolver = rust.resolver,
+            profile.dist = rust.dist,
+          }
+          # A license granting none keeps the crates off every registry, unless the project names one.
+          & (if license.private then { package.publish | default = false } else {}),
         "rustfmt.toml" = rust.format,
         "clippy.toml" = rust.clippy,
         "deny.toml" = rust.deny,
@@ -59,6 +66,7 @@ let dist_workspace = import "dist/dist-workspace.toml" in
     },
 
   license.spdx | String,
+  license.private | Bool,
 
   hk.layers.rust =
     let rust_glob = ["**/*.rs", "**/Cargo.toml", "Cargo.lock"] in
