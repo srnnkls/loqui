@@ -1,0 +1,51 @@
+# The go package
+
+The `go` package, `go/gens/main.ncl`, writes into the project:
+
+| File | What | Owner after the first write |
+|---|---|---|
+| `.golangci.yml` | golangci-lint's linters and formatters, with the module path from `go.mod`, or `go.module` in `gens.ncl` | gens |
+| `mise.toml` | `[tools]` pins for golangci-lint and GoReleaser, and the `test:go` task | gens, per value; the project's own entries stay beside them |
+| `.loqui/hk/layers/go.json` | the Go gate steps, `hk.layers.go` | gens, per value |
+| `.github/workflows/release-please.yml` | the release workflow | gens |
+| `release-please-config.json`, `.release-please-manifest.json` | release settings and the released version | seeded, then the project's |
+| `.goreleaser.yaml`, for a CLI | GoReleaser's builds and archives | seeded, then the project's |
+
+Every package value is a default: a project overrides it in `gens.ncl` with a plain field at the package's path, as `go.tools.golangci-lint = "2.15.1"`.
+
+Setup, updates, hooks and CI follow [common](../../common/gens/README.md).
+
+## Go release
+
+The `go` package releases a Go module with [release-please](https://github.com/googleapis/release-please), and its binaries with [GoReleaser](https://goreleaser.com) or [gh-extension-precompile](https://github.com/cli/gh-extension-precompile):
+
+1. Every push to `main` runs the `release-please` job, which opens or updates a release PR with the next version and `CHANGELOG.md` from the conventional commits since the last release.
+2. Merging it runs the job again: release-please pushes the `v<version>` tag and creates the GitHub Release with the changelog section as its notes.
+3. When the module ships binaries, the next job of the same workflow builds them from the tag and attaches them to that release, with build provenance attestations. A tag pushed with `GITHUB_TOKEN` triggers no workflow, so the build runs where the release was created.
+
+release-please keeps the release PR for a Go module that release-plz keeps for a Cargo workspace; GoReleaser builds and publishes but keeps no release PR, and semantic-release releases on every push without one.
+
+`go.release` in `gens.ncl` names what a release builds and the version the module was last released at:
+
+| `go.release` | Release |
+|---|---|
+| `'Library { version = "…" }` | the release PR, the tag and the GitHub Release |
+| `'Cli { version = "…" }` | the same, and the `goreleaser` job: GoReleaser, at mise's `goreleaser` pin, builds Linux, macOS and Windows binaries for amd64 and arm64 into the release, per the seeded `.goreleaser.yaml` |
+| `'GhExtension { version = "…" }` | the same, and the `gh-extension` job: gh-extension-precompile builds the binaries `gh extension install` and `gh extension upgrade` fetch, named `gh-<name>-<os>-<arch>` |
+| `'Off` | no release workflow; a sync removes the one written before, and the seeded files stay the project's |
+
+`version` seeds `.release-please-manifest.json`: the version of the module's latest `v*` tag, or `0.1.0` before its first, which release-please then releases as is. A sync reads no git tags, so `gens.ncl` holds it; `gens init` writes `'Library { version = "0.1.0" }`, and a module with tags sets its latest:
+
+```nickel
+& { go.release = 'GhExtension { version = "0.5.0" } }
+```
+
+release-please moves the manifest's version with every release; `version` only seeds it. The seeded `release-please-config.json` tags `v<version>`, groups the changelog like the rust package's, and, before 1.0.0, bumps the minor version for a breaking change. A CLI whose `main` package is not at the module root sets `main` in `.goreleaser.yaml`, as `./cmd/<name>`; the `go-release` gate step runs `goreleaser check` on it. Both jobs build with the Go version `go.mod` names.
+
+The repository needs `mise run loqui:protect` from forge, which lets the workflow open the release PR, and, once:
+
+| Setting | Why |
+|---|---|
+| optional: variable `RELEASE_APP_CLIENT_ID` (the app's client ID) and secret `RELEASE_APP_PRIVATE_KEY` of a GitHub App with contents and pull-request write | the release PR then triggers CI, which a PR opened with `GITHUB_TOKEN` does not; without it, the ruleset's required `loqui-gate` check runs once someone closes and reopens the PR or pushes to its branch |
+
+A module releasing from a workflow of its own on `v*` tags drops it when it enables the release: a tag release-please pushes with `GITHUB_TOKEN` never triggers it, and one pushed with the app's token builds the binaries twice.

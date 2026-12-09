@@ -12,7 +12,7 @@ gens init --git github:srnnkls/loqui common   # the gate alone
 
 `gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `loqui:*` tasks, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
 
-The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { go.module = "example.com/demo" }`. The elisp and zig packages each need one line in the project's build:
+The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { go.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `go.release` in `gens.ncl` says, from the version of its latest tag; see [go/gens](../../go/gens/README.md#go-release). The elisp and zig packages each need one line in the project's build:
 
 | Package | Line |
 |---|---|
@@ -60,7 +60,7 @@ gens init forge
 mise run loqui:protect
 ```
 
-It writes `.github/rulesets/loqui-gate.json`, a repository ruleset requiring one check, `loqui-gate`, from GitHub Actions, with no bypass. `mise run loqui:protect` creates that ruleset on the repository through `gh api`, or updates the one of the same name, and sets the workflow token to read by default and allowed to create and approve pull requests, which release-plz needs to open its release PR; `-- --dry-run` prints the requests. It needs `gh` signed in as a repository administrator.
+It writes `.github/rulesets/loqui-gate.json`, a repository ruleset requiring one check, `loqui-gate`, from GitHub Actions, with no bypass. `mise run loqui:protect` creates that ruleset on the repository through `gh api`, or updates the one of the same name, and sets the workflow token to read by default and allowed to create and approve pull requests, which release-plz and release-please need to open their release PRs; `-- --dry-run` prints the requests. It needs `gh` signed in as a repository administrator.
 
 forge also writes the check, the `loqui-gate` job, into the CI workflow `ci` writes. It needs every other job of the workflow, the ones packages declare and the ones the project adds, runs `always()` and fails unless every job it needs succeeded: GitHub counts a skipped check as passed, and skips a job whose needed job failed. A job the project adds joins `needs` at the next `gens sync`; until then the gate's `gens` step fails. The gate's `github-gate-job` step, `mise run loqui:gate-job`, fails unless exactly one job reports each check the ruleset requires, its workflow runs on every pull request without a paths filter, and the job runs always, needs every other job of its workflow and reads their results.
 
@@ -79,6 +79,8 @@ mise x github:srnnkls/gens@0.1.16 -- gens sync
 Since loqui 9f6aa31 the rust package pins the compiler: one `rust.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them. A project's `rust = "…"` line conflicts, as do its other values that differ; `gens sync --adopt`, from gens 0.1.13, replaces them, and setting `rust.tools.rust.version` and `rust.package.rust-version` in `gens.ncl` first keeps the project's versions.
 
 Since loqui 6ea324c common writes `.github/workflows/ci.yml` as values, where it wrote the whole file before. gens 0.1.14 releases the whole file on the next sync, and `gens sync --adopt` once takes over its values, keeping the project's own jobs.
+
+The go package releases the module and fails a sync until `gens.ncl` sets `go.release`: `gens init loqui.go` writes `'Library { version = "0.1.0" }`; a module with `v*` tags sets the latest one's version, picks `'Cli` or `'GhExtension` to build binaries, or sets `'Off`; see [go/gens](../../go/gens/README.md#go-release).
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
@@ -153,7 +155,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | common | `.loqui/hk/gate.pkl`, `.loqui/hk/languages.pkl`, `.loqui/hk/layers/*.json`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `hk.pkl` and `LICENSE` files seeded | `hk.pkl` adds steps; `gens.ncl` changes a language's steps at `hk.layers`; `ci.yml` keeps the project's own jobs |
 | rust | see [rust/gens](../../rust/gens/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, `.loqui/python/ruff.toml`; `ruff.toml` seeded | `ruff.toml` extends the base; `ignore` and `extend-per-file-ignores` only, never `select` |
-| go | `.golangci.yml` (rendered with `go.module`) | `//nolint:linter // reason` |
+| go | see [go/gens](../../go/gens/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |
 | elisp | `.loqui/elisp/strict.el` | `Eask` loads it |
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
