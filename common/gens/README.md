@@ -11,7 +11,7 @@ gens init python                       # add a language to a bound project
 gens init --git github:srnnkls/loqui common   # the gate alone
 ```
 
-`gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `loqui:*` tasks, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI's `mise run loqui:gens` installs the release `gens.lock` pins for the gens registry, which `gens update` moves with the core library. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
+`gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `test` task and the `loqui:gens` task CI runs, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI's `mise run loqui:gens` installs the release `gens.lock` pins for the gens registry, which `gens update` moves with the core library. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
 
 The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { go.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `go.release` in `gens.ncl` says, from the version of its latest tag; see [go/gens](../../go/gens/README.md#go-release). The elisp and zig packages each need one line in the project's build:
 
@@ -63,11 +63,11 @@ mise run loqui:protect
 
 It writes `.github/rulesets/loqui-gate.json`, a repository ruleset requiring one check, `loqui-gate`, from GitHub Actions, with no bypass. `mise run loqui:protect` creates that ruleset on the repository through `gh api`, or updates the one of the same name, and sets the workflow token to read by default and allowed to create and approve pull requests, which release-plz and release-please need to open their release PRs; `-- --dry-run` prints the requests. It needs `gh` signed in as a repository administrator.
 
-forge also writes the check, the `loqui-gate` job, into the CI workflow `ci` writes. It needs every other job of the workflow, the ones packages declare and the ones the project adds, runs `always()` and fails unless every job it needs succeeded: GitHub counts a skipped check as passed, and skips a job whose needed job failed. A job the project adds joins `needs` at the next `gens sync`; until then the gate's `gens` step fails. The gate's `github-gate-job` step, `mise run loqui:gate-job`, fails unless exactly one job reports each check the ruleset requires, its workflow runs on every pull request without a paths filter, and the job runs always, needs every other job of its workflow and reads their results.
+forge also writes the check, the `loqui-gate` job, into the CI workflow `ci` writes. It needs every other job of the workflow, the ones packages declare and the ones the project adds, runs `always()` and fails unless every job it needs succeeded: GitHub counts a skipped check as passed, and skips a job whose needed job failed. A job the project adds joins `needs` at the next `gens sync`; until then the gate's `gens` step fails. The gate's `github-gate-job` step, `uv run --script .loqui/forge/github.py check .github/rulesets/loqui-gate.json`, fails unless exactly one job reports each check the ruleset requires, its workflow runs on every pull request without a paths filter, and the job runs always, needs every other job of its workflow and reads their results.
 
 ## Update a project
 
-`mise run loqui:update` runs `gens update`, which moves the loqui registry pin in `gens.lock` and syncs what changed, then the full gate.
+`gens update` moves the loqui registry pin in `gens.lock` and syncs what changed; `hk check --all` then runs the full gate.
 
 To develop loqui itself, declare a checkout as a `path` registry, `gens init --path ../loqui …`, or stand it in for one run with `gens sync --registry loqui=../loqui`.
 
@@ -98,14 +98,13 @@ A project still bound to loqui's retired phora blueprints moves once:
 
 After that, the project runs:
 
-| Task | Runs |
+| Command | Runs |
 |---|---|
-| `mise run loqui:check` | every hk gate step, including tests |
-| `mise run loqui:fix` | formatters and fixers |
-| `mise run loqui:verify` | `gens sync --check`; fails on drifted managed files |
-| `mise run loqui:update` | `gens update`, then the full gate |
-| `mise run loqui:check-pins` | fails on a tool request without an exact version |
-| `mise run loqui:ci [commit]` | the CI workflow with jactionlint on a commit, `HEAD` by default, in a clone under `~/.cache/loqui/ci`; its Linux jobs in a container |
+| `hk check --all` | every hk gate step, including tests |
+| `hk fix --all` | formatters and fixers |
+| `gens sync --check` | fails on drifted managed files |
+| `gens update` | moves the loqui registry pin and syncs what changed |
+| `uv run --script .loqui/check-pins.py` | fails on a tool request without an exact version |
 | `mise run loqui:protect` | with `forge`: creates or updates the repository ruleset requiring `loqui-gate` and lets workflows open pull requests |
 | `mise run test` | every `test:*` task |
 | `mise run test:<suite>` | one test suite |
@@ -131,8 +130,8 @@ The gate defines one step set and runs it in three places:
 | Where | Runs |
 |---|---|
 | `pre-commit` | the fast steps on staged files, fixing what they can |
-| `pre-push` | `mise run loqui:check`, when the push updates the remote's default branch or the project has no `forge` ruleset; with one, a feature branch's pull request runs CI instead |
-| CI | `mise run loqui:check`: every gate step on every file |
+| `pre-push` | `hk check --all`, when the push updates the remote's default branch or the project has no `forge` ruleset; with one, a feature branch's pull request runs CI instead |
+| CI | `hk check --all`: every gate step on every file |
 
 A remote added after the clone needs `git remote set-head <remote> --auto` before `pre-push` recognizes its default branch.
 
@@ -140,11 +139,11 @@ The gate's `gens` step runs `gens sync --check`, so a managed file that drifted 
 
 `mise install` runs `hk install --mise`, which wires git to hk in a fresh clone; on a machine with `hk install --global --mise` it leaves the global hooks in charge. Git 2.54 or newer is required for config-based hooks.
 
-The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `mise run loqui:fix` applies its safe fixes; `jactionlint update --pin-only --freeze --apply` pins each action to the commit of the release it names.
+The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `hk fix --all` applies its safe fixes; `jactionlint update --pin-only --freeze --apply` pins each action to the commit of the release it names.
 
-Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `rust.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
+Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `uv run --script .loqui/check-pins.py`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `rust.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
 
-common's `ci` package writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `mise run loqui:check` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.setup.<name>`, as common adds gens, `mise run loqui:gens`, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.workflow`, as `ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in `hk.pkl`, so a push runs them before CI does.
+common's `ci` package writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.setup.<name>`, as common adds gens, `mise run loqui:gens`, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.workflow`, as `ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in `hk.pkl`, so a push runs them before CI does.
 
 A project whose `ci.yml` predates the package takes it over with `gens sync --adopt`, which keeps the project's own jobs and comments.
 

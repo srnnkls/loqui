@@ -13,66 +13,9 @@ yq = "4.54.3"
 description = "Run the scrut suites against the gens on PATH, with its core from a gens checkout (GENS_SRC, ../gens by default)"
 run = "scrut test tests/scrut"
 
-[tasks."loqui:check"]
-description = "Run every loqui gate: format, lint, type check, tests"
-run = "hk check --all"
-
-[tasks."loqui:check-pins"]
-description = "Fail when a tool the project's mise config requests names no exact version"
-run = "uv run --quiet --script .loqui/check-pins.py"
-
-[tasks."loqui:fix"]
-description = "Apply loqui formatters and fixers"
-run = "hk fix --all"
-
-[tasks."loqui:update"]
-description = "Move the loqui packages to their latest commit, then gate"
-run = "gens update && hk check --all"
-
-[tasks."loqui:verify"]
-description = "Fail when managed loqui files drifted from the pinned packages"
-run = "gens sync --check"
-
 [tasks.test]
 depends = ["test:*"]
 description = "Run every test suite"
-
-[tasks."loqui:ci"]
-description = "Run the CI workflow with jactionlint on a commit, HEAD by default, its Linux jobs in a container"
-run = '''
-set -euo pipefail
-source=$(git rev-parse --show-toplevel)
-commit=$(git rev-parse --verify "${usage_commit}^{commit}")
-project=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
-# jactionlint keys a job's home by the run directory: a fixed clone keeps the jobs' tools and its ignored build output.
-clone="${XDG_CACHE_HOME:-$HOME/.cache}/loqui/ci/$project"
-if [[ ! -d $clone/.git ]]; then
-  git clone --quiet --no-checkout "$source" "$clone"
-fi
-git -C "$clone" fetch --quiet "$source" "$commit"
-git -C "$clone" checkout --quiet --force --detach "$commit"
-git -C "$clone" clean --quiet -ffd
-remote=$(git remote | head -n 1)
-if [[ -n $remote ]]; then
-  git -C "$clone" remote set-url origin "$(git remote get-url "$remote")"
-fi
-# jactionlint hands macOS jobs this process's PATH.
-path=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
-for tool in jactionlint docker podman; do
-  if bin=$(command -v "$tool"); then
-    path="$(dirname "$bin"):$path"
-  fi
-done
-# jactionlint runs ubuntu-latest's x64 by default, emulated on an arm64 host.
-case $(uname -m) in
-  arm64 | aarch64) platform=linux/arm64 ;;
-  *) platform=linux/amd64 ;;
-esac
-PATH=$path jactionlint run -C "$clone" ci --in-place \
-  --container --platform "$platform" --image ubuntu-latest=buildpack-deps@sha256:2dbc0876e35c0a654cd04173009caf54e604e45d7e2f1433c3830706f1496149
-'''
-shell = "bash -c"
-usage = 'arg "[commit]" default="HEAD"'
 
 [tasks."loqui:gens"]
 description = "Install gens globally at the release gens.lock pins for the gens registry"
