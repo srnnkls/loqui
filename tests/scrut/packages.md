@@ -24,7 +24,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
-  35 mise.toml created
+  36 mise.toml created
    1 ruff.toml created
    1 ty.toml created
 ```
@@ -101,6 +101,7 @@ run = "cargo build"
 [tasks."loqui:check-pins"]
 [tasks."loqui:ci"]
 [tasks."loqui:fix"]
+[tasks."loqui:gens"]
 [tasks."loqui:update"]
 [tasks."loqui:verify"]
 [tasks.test]
@@ -183,4 +184,14 @@ in `gens.ncl`, as the operating systems the gate runs on.
 $ printf '& { ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }\n' >>gate/gens.ncl && gens_sync gate | grep strategy | sed 's/ ← .*//' && yq -o json -I0 '.jobs.gate.strategy.matrix' gate/.github/workflows/ci.yml
 .github/workflows/ci.yml#jobs.gate.strategy: replaced
 {"os":["ubuntu-latest"]}
+```
+
+mise pins no gens: before the gate, the job runs `loqui:gens`, which installs gens globally at the
+release `gens.lock` pins for the gens registry.
+
+```scrut
+$ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/ci.yml && grep -c 'srnnkls/gens' gate/mise.toml && yq -p toml '.tasks."loqui:gens".run' gate/mise.toml | sed 's/^mise use -g/echo/' | (cd gate && sh)
+["mise run loqui:gens","mise run loqui:check"]
+1
+github:srnnkls/gens@\d+\.\d+\.\d+ (regex)
 ```

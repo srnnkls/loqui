@@ -1,7 +1,6 @@
 [tools]
 "github:srnnkls/phora" = "0.5.0"
 "github:facebookincubator/scrut" = "0.4.3"
-"github:srnnkls/gens" = "0.1.16"
 hk = "2.14.0"
 jactionlint = "2.7.1"
 ruff = "0.17.6"
@@ -11,7 +10,7 @@ uv = "0.13.9"
 yq = "4.54.3"
 
 [tasks."test:scrut"]
-description = "Run the scrut suites against the gens loqui pins, with its core from a gens checkout (GENS_SRC, ../gens by default)"
+description = "Run the scrut suites against the gens on PATH, with its core from a gens checkout (GENS_SRC, ../gens by default)"
 run = "scrut test tests/scrut"
 
 [tasks."loqui:check"]
@@ -74,6 +73,14 @@ PATH=$path jactionlint run -C "$clone" ci --in-place \
 '''
 shell = "bash -c"
 usage = 'arg "[commit]" default="HEAD"'
+
+[tasks."loqui:gens"]
+description = "Install gens globally at the release gens.lock pins for the gens registry"
+run = '''
+version=$(sed -n '/^ *gens = {$/,/^ *},$/s/^ *tag = "v\([^"]*\)".*/\1/p' gens.lock)
+test -n "$version" || { echo 'loqui:gens: gens.lock pins no tag for the gens registry' >&2; exit 1; }
+mise use -g "github:srnnkls/gens@$version"
+'''
 
 [hooks]
 postinstall = "hk install --mise"

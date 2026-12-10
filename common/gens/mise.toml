@@ -8,7 +8,6 @@ postinstall = "hk install --mise"
 hk = "2.14.0"
 jactionlint = "2.7.1"
 shellcheck = "0.11.0"
-"github:srnnkls/gens" = "0.1.16"
 uv = "0.13.9"
 
 [tasks.test]
@@ -26,6 +25,14 @@ run = "hk fix --all"
 [tasks."loqui:verify"]
 description = "Fail when managed loqui files drifted from the pinned packages"
 run = "gens sync --check"
+
+[tasks."loqui:gens"]
+description = "Install gens globally at the release gens.lock pins for the gens registry"
+run = '''
+version=$(sed -n '/^ *gens = {$/,/^ *},$/s/^ *tag = "v\([^"]*\)".*/\1/p' gens.lock)
+test -n "$version" || { echo 'loqui:gens: gens.lock pins no tag for the gens registry' >&2; exit 1; }
+mise use -g "github:srnnkls/gens@$version"
+'''
 
 [tasks."loqui:update"]
 description = "Move the loqui packages to their latest commit, then gate"

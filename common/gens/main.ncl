@@ -26,6 +26,7 @@ let gens = import gens in
         "%
         | default
         = {},
+      setup.gens | default = { run = "mise run loqui:gens" },
       jobs | Array String | default = std.record.fields ci.workflow.jobs,
       outputs =
         let gate_steps = ci.workflow.jobs.gate.steps in

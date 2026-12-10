@@ -5,12 +5,13 @@ Strict lint, format, type-check, and hook configuration for projects that follow
 ## Start a project
 
 ```bash
+mise use -g github:srnnkls/gens        # once per machine
 gens init --git github:srnnkls/loqui common rust python
 gens init python                       # add a language to a bound project
 gens init --git github:srnnkls/loqui common   # the gate alone
 ```
 
-`gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `loqui:*` tasks, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
+`gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `loqui:*` tasks, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI's `mise run loqui:gens` installs the release `gens.lock` pins for the gens registry, which `gens update` moves with the core library. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
 
 The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { go.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `go.release` in `gens.ncl` says, from the version of its latest tag; see [go/gens](../../go/gens/README.md#go-release). The elisp and zig packages each need one line in the project's build:
 
@@ -70,10 +71,11 @@ forge also writes the check, the `loqui-gate` job, into the CI workflow `ci` wri
 
 To develop loqui itself, declare a checkout as a `path` registry, `gens init --path ../loqui …`, or stand it in for one run with `gens sync --registry loqui=../loqui`.
 
-gens 0.1.9 dropped the positional project argument, so a project pinned to 0.1.8 cannot sync onto it with its own pin and runs the new gens once. A project merging rust runs `gens init loqui.rust` in place of `gens sync`: it fills `package.repository` from the `origin` remote, then syncs.
+A project whose `mise.toml` still pins gens runs that gens until a sync removes the pin; gens 0.1.9 dropped the positional project argument, so a project pinned to 0.1.8 deletes the pin by hand first. With gens installed globally, a project merging rust runs `gens init loqui.rust` in place of `gens sync`: it fills `package.repository` from the `origin` remote, then syncs.
 
 ```bash
-mise x github:srnnkls/gens@0.1.16 -- gens sync
+mise use -g github:srnnkls/gens
+gens sync
 ```
 
 Since loqui 9f6aa31 the rust package pins the compiler: one `rust.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them. A project's `rust = "…"` line conflicts, as do its other values that differ; `gens sync --adopt`, from gens 0.1.13, replaces them, and setting `rust.tools.rust.version` and `rust.package.rust-version` in `gens.ncl` first keeps the project's versions.
@@ -142,7 +144,7 @@ The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on t
 
 Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `rust.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
 
-common's `ci` package writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `mise run loqui:check` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.setup.<name>`, as rust adds its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.workflow`, as `ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in `hk.pkl`, so a push runs them before CI does.
+common's `ci` package writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `mise run loqui:check` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.setup.<name>`, as common adds gens, `mise run loqui:gens`, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.workflow`, as `ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in `hk.pkl`, so a push runs them before CI does.
 
 A project whose `ci.yml` predates the package takes it over with `gens sync --adopt`, which keeps the project's own jobs and comments.
 
@@ -164,4 +166,4 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `common.mise.hooks.postinstall` in `gens.ncl`.
 
-`mise run test:scrut` runs the end-to-end suite in the repository's `tests/scrut` against the pinned gens, with its core library from `GENS_SRC`, a sibling checkout `../gens` by default.
+`mise run test:scrut` runs the end-to-end suite in the repository's `tests/scrut` against the gens on `PATH`, with its core library from `GENS_SRC`, a sibling checkout `../gens` by default.
