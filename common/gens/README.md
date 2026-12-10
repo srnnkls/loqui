@@ -78,13 +78,15 @@ mise use -g github:srnnkls/gens
 gens sync
 ```
 
-Since loqui 9f6aa31 the rust package pins the compiler: one `rust.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them. A project's `rust = "…"` line conflicts, as do its other values that differ; `gens sync --adopt`, from gens 0.1.13, replaces them, and setting `rust.tools.rust.version` and `rust.package.rust-version` in `gens.ncl` first keeps the project's versions.
+Since loqui 9f6aa31 the rust package pins the compiler: one `mise.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them. A project's `rust = "…"` line conflicts, as do its other values that differ; `gens sync --adopt`, from gens 0.1.13, replaces them, and setting `mise.tools.rust.version` and `cargo.package.rust-version` in `gens.ncl` first keeps the project's versions.
 
 Since loqui 6ea324c common writes `.github/workflows/ci.yml` as values, where it wrote the whole file before. gens 0.1.14 releases the whole file on the next sync, and `gens sync --adopt` once takes over its values, keeping the project's own jobs.
 
 The go package pins Go: mise's `go` is the version of `go.mod`'s `toolchain` directive, else of its `go` directive, `go 1.27` as `1.27.0`, so CI installs Go on a runner that lacks it. A project's `go = "…"` line that differs conflicts; `gens sync --adopt` replaces it, and a `toolchain` directive in `go.mod`, `go mod edit -toolchain=go<version>`, or `go.tools.go` in `gens.ncl` keeps the project's version. A project without `go.mod` sets `go.tools.go`.
 
 The go package releases the module and fails a sync until `gens.ncl` sets `go.release`: `gens init loqui.go` writes `'Library { version = "0.1.0" }`; a module with `v*` tags sets the latest one's version, picks `'Cli` or `'GhExtension` to build binaries, or sets `'Off`; see [go/gens](../../go/gens/README.md#go-release).
+
+rust and common keep each tool's values under the tool's name instead of the package's. A project's `gens.ncl` moves `rust.lints`, `rust.package`, `rust.resolver` and `rust.dist` to `cargo.lints`, `cargo.package`, `cargo.workspace.resolver` and `cargo.profile.dist`; `rust.format` to `rustfmt`, `rust.clippy` to `clippy`, `rust.deny` to `deny`, `rust.dist-workspace` to `cargo-dist`, `rust.changelog` and `rust.workflows.release` to `release-plz.changelog` and `release-plz.workflow`; `rust.tools` and `rust.tasks` to `mise.tools` and `mise.tasks`, and `common.mise` to `mise`. A value read from the package loses its repeated name: `loqui.rust.rust.deny.licenses.allow` becomes `loqui.rust.deny.licenses.allow`. `rust.dist-workspace = {}` becomes `cargo-dist = { workspace = {}, dist = {} }`, and `rust.tasks = {}` becomes `mise.tasks."test:cargo" = {}`.
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
@@ -122,7 +124,7 @@ After that, the project runs:
 | zig | `test:zig` | `zig build test` |
 | elisp | `test:eask` | `eask run script test` |
 
-A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `rust.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with `python.tasks = {}`, together with the step in `hk.pkl` that runs it. With no `test:*` task, `mise run test` fails.
+A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `mise.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with an empty record, `mise.tasks."test:cargo" = {}` or `python.tasks = {}`, together with the step in `hk.pkl` that runs it. With no `test:*` task, `mise run test` fails.
 
 ## Hooks and CI
 
@@ -142,7 +144,7 @@ The gate's `gens` step runs `gens sync --check`, so a managed file that drifted 
 
 The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `mise run loqui:fix` applies its safe fixes; `jactionlint update --pin-only --freeze --apply` pins each action to the commit of the release it names.
 
-Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `rust.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
+Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `mise run loqui:check-pins`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `mise.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
 
 common's `ci` package writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `mise run loqui:check` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.setup.<name>`, as common adds gens, `mise run loqui:gens`, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.workflow`, as `ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in `hk.pkl`, so a push runs them before CI does.
 
@@ -164,6 +166,6 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
 
-The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `common.mise.hooks.postinstall` in `gens.ncl`.
+The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `mise.hooks.postinstall` in `gens.ncl`.
 
 `mise run test:scrut` runs the end-to-end suite in the repository's `tests/scrut` against the gens on `PATH`, with its core library from `GENS_SRC`, a sibling checkout `../gens` by default.

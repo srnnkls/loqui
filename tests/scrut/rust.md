@@ -93,8 +93,8 @@ clean
 
 ```scrut
 $ gens_explain single 'Cargo.toml#lints.clippy.pedantic.level' && gens_explain single 'clippy.toml#allow-unwrap-in-tests'
-Cargo.toml#lints.clippy.pedantic.level ← rust.lints.clippy.pedantic.level @ loqui (as written)
-clippy.toml#allow-unwrap-in-tests ← rust.clippy.allow-unwrap-in-tests @ loqui (as written)
+Cargo.toml#lints.clippy.pedantic.level ← cargo.lints.clippy.pedantic.level @ loqui (as written)
+clippy.toml#allow-unwrap-in-tests ← clippy.allow-unwrap-in-tests @ loqui (as written)
 ```
 
 ```scrut
@@ -106,7 +106,7 @@ A hand edit to a managed value stops the next sync.
 
 ```scrut
 $ sed -i.bak 's/^todo = "deny"/todo = "warn"/' single/Cargo.toml && gens_sync single
-Cargo.toml#lints.clippy.todo: conflict, edited since written ← rust.lints.clippy.todo @ loqui
+Cargo.toml#lints.clippy.todo: conflict, edited since written ← cargo.lints.clippy.todo @ loqui
 [1]
 ```
 
@@ -120,17 +120,17 @@ clean
 A plain field replaces a blueprint value or adds one.
 
 ```scrut
-$ project single '  rust.lints.clippy.todo = "warn",
->   rust.lints.clippy.print_stdout = "deny",
->   rust.format.max_width = 120,' && gens_sync single
-Cargo.toml#lints.clippy.print_stdout: created ← rust.lints.clippy.print_stdout @ loqui, set in gens.ncl
-Cargo.toml#lints.clippy.todo: replaced ← rust.lints.clippy.todo @ loqui, set in gens.ncl
-rustfmt.toml#max_width: replaced ← rust.format.max_width @ loqui, set in gens.ncl
+$ project single '  cargo.lints.clippy.todo = "warn",
+>   cargo.lints.clippy.print_stdout = "deny",
+>   rustfmt.max_width = 120,' && gens_sync single
+Cargo.toml#lints.clippy.print_stdout: created ← cargo.lints.clippy.print_stdout @ loqui, set in gens.ncl
+Cargo.toml#lints.clippy.todo: replaced ← cargo.lints.clippy.todo @ loqui, set in gens.ncl
+rustfmt.toml#max_width: replaced ← rustfmt.max_width @ loqui, set in gens.ncl
 ```
 
 ```scrut
 $ gens_explain single 'Cargo.toml#lints.clippy.todo'
-Cargo.toml#lints.clippy.todo ← rust.lints.clippy.todo @ loqui, set in gens.ncl (as written)
+Cargo.toml#lints.clippy.todo ← cargo.lints.clippy.todo @ loqui, set in gens.ncl (as written)
 ```
 
 ## Release, CI and supply chain
@@ -160,7 +160,7 @@ with the same compiler, and `rust-version` follows its minor version. One value 
 moves all three.
 
 ```scrut
-$ sed -n '/^\[tools.rust\]/,/^$/p' single/mise.toml && cat single/rust-toolchain.toml && crate pinned && project pinned 'rust.tools.rust.version = "1.99.1"' && gens_sync pinned >/dev/null && grep -A2 '^\[tools.rust\]' pinned/mise.toml | grep version && cat pinned/rust-toolchain.toml && grep '^rust-version' pinned/Cargo.toml
+$ sed -n '/^\[tools.rust\]/,/^$/p' single/mise.toml && cat single/rust-toolchain.toml && crate pinned && project pinned 'mise.tools.rust.version = "1.99.1"' && gens_sync pinned >/dev/null && grep -A2 '^\[tools.rust\]' pinned/mise.toml | grep version && cat pinned/rust-toolchain.toml && grep '^rust-version' pinned/Cargo.toml
 [tools.rust]
 components = ["clippy", "rustfmt"]
 version = "1.100.1"
@@ -178,7 +178,7 @@ An edit to the channel is drift; the project's own components stay beside the pa
 
 ```scrut
 $ sed -i.bak 's/"rustfmt"]/"rustfmt", "rust-src"]/' pinned/rust-toolchain.toml && gens_sync pinned --check && sed -i.bak 's/1.99.1/1.98.0/' pinned/rust-toolchain.toml && gens_sync pinned --check
-rust-toolchain.toml#toolchain.channel: conflict, edited since written ← rust.tools.rust.version @ loqui, set in gens.ncl
+rust-toolchain.toml#toolchain.channel: conflict, edited since written ← mise.tools.rust.version @ loqui, set in gens.ncl
 [1]
 ```
 
@@ -198,14 +198,14 @@ library
 
 ```scrut
 $ gens_explain binary 'dist-workspace.toml#dist.cargo-dist-version' && sed -i.bak 's/^installers = .*/installers = ["shell", "homebrew"]/' binary/dist-workspace.toml && gens_sync binary --check && echo clean
-dist-workspace.toml#dist.cargo-dist-version ← rust.dist-workspace.dist.cargo-dist-version @ loqui (as written)
+dist-workspace.toml#dist.cargo-dist-version ← cargo-dist.dist.cargo-dist-version @ loqui (as written)
 clean
 ```
 
 ```scrut
-$ project binary '  rust.tools.cargo-dist = "0.35.0",' && gens_sync binary && grep -E '^(cargo-dist-version|installers)' binary/dist-workspace.toml
-dist-workspace.toml#dist.cargo-dist-version: replaced ← rust.dist-workspace.dist.cargo-dist-version @ loqui, set in gens.ncl
-mise.toml#tools.cargo-dist: replaced ← rust.tools.cargo-dist @ loqui, set in gens.ncl
+$ project binary '  mise.tools.cargo-dist = "0.35.0",' && gens_sync binary && grep -E '^(cargo-dist-version|installers)' binary/dist-workspace.toml
+dist-workspace.toml#dist.cargo-dist-version: replaced ← cargo-dist.dist.cargo-dist-version @ loqui, set in gens.ncl
+mise.toml#tools.cargo-dist: replaced ← mise.tools.cargo-dist @ loqui, set in gens.ncl
 cargo-dist-version = "0.35.0"
 installers = ["shell", "homebrew"]
 ```
@@ -215,11 +215,11 @@ compiler sets it in `gens.ncl`.
 
 ```scrut
 $ crate versioned && printf 'rust-version = "1.96"\n' >>versioned/Cargo.toml && project versioned && gens_sync versioned | grep rust-version
-Cargo.toml#package.rust-version: conflict, set outside gens; --adopt takes it over ← rust.package.rust-version @ loqui
+Cargo.toml#package.rust-version: conflict, set outside gens; --adopt takes it over ← cargo.package.rust-version @ loqui
 ```
 
 ```scrut
-$ project versioned 'rust.package.rust-version = "1.96"' && gens_sync versioned >/dev/null && gens_sync versioned --check && grep '^rust-version' versioned/Cargo.toml
+$ project versioned 'cargo.package.rust-version = "1.96"' && gens_sync versioned >/dev/null && gens_sync versioned --check && grep '^rust-version' versioned/Cargo.toml
 rust-version = "1.96"
 ```
 
@@ -237,7 +237,7 @@ A crate naming another license conflicts until `gens.ncl` declares it.
 
 ```scrut
 $ crate licensed && printf 'license = "Apache-2.0"\n' >>licensed/Cargo.toml && project licensed && gens_sync licensed | grep 'package.license'
-Cargo.toml#package.license: conflict, set outside gens; --adopt takes it over ← rust.package.license @ loqui
+Cargo.toml#package.license: conflict, set outside gens; --adopt takes it over ← cargo.package.license @ loqui
 ```
 
 A proprietary crate grants no license: its `LICENSE` reserves every right, and Cargo carries
@@ -245,7 +245,7 @@ A proprietary crate grants no license: its `LICENSE` reserves every right, and C
 crate's own license. cargo-dist builds a crate Cargo keeps unpublished only with `dist = true`.
 
 ```scrut
-$ crate closed && echo 'fn main() {}' >closed/src/main.rs && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.terms = \047Proprietary { holder = "Okafor Instruments GmbH", year = "2026" }, rust.package.repository = "https://github.com/okafor/closed" }\n' >closed/gens.ncl && gens_sync closed >/dev/null && grep -E '^(license|publish) ' closed/Cargo.toml && grep '^dist = ' closed/dist-workspace.toml && cat closed/LICENSE && gens_sync closed --check && echo clean
+$ crate closed && echo 'fn main() {}' >closed/src/main.rs && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.terms = \047Proprietary { holder = "Okafor Instruments GmbH", year = "2026" }, cargo.package.repository = "https://github.com/okafor/closed" }\n' >closed/gens.ncl && gens_sync closed >/dev/null && grep -E '^(license|publish) ' closed/Cargo.toml && grep '^dist = ' closed/dist-workspace.toml && cat closed/LICENSE && gens_sync closed --check && echo clean
 license = "LicenseRef-Proprietary"
 publish = false
 dist = true
@@ -261,7 +261,7 @@ A proprietary crate published to a private registry names it in `gens.ncl`, and 
 builds it without `dist = true`.
 
 ```scrut
-$ printf '& { rust.package.publish = ["okafor"] }\n' >>closed/gens.ncl && gens_sync closed >/dev/null && grep '^publish ' closed/Cargo.toml && grep -c '^dist = ' closed/dist-workspace.toml
+$ printf '& { cargo.package.publish = ["okafor"] }\n' >>closed/gens.ncl && gens_sync closed >/dev/null && grep '^publish ' closed/Cargo.toml && grep -c '^dist = ' closed/dist-workspace.toml
 publish = ["okafor"]
 0
 [1]
@@ -270,9 +270,17 @@ publish = ["okafor"]
 A project extends the cargo-deny policy in `gens.ncl`.
 
 ```scrut
-$ crate denied && project denied '  rust.deny.sources.allow-git = ["https://github.com/srnnkls/markdown-it-rs"],' && gens_sync denied | grep allow-git && grep allow-git denied/deny.toml
-deny.toml#sources.allow-git[="https://github.com/srnnkls/markdown-it-rs"]: created ← rust.deny.sources.allow-git @ loqui, set in gens.ncl
+$ crate denied && project denied '  deny.sources.allow-git = ["https://github.com/srnnkls/markdown-it-rs"],' && gens_sync denied | grep allow-git && grep allow-git denied/deny.toml
+deny.toml#sources.allow-git[="https://github.com/srnnkls/markdown-it-rs"]: created ← deny.sources.allow-git @ loqui, set in gens.ncl
 allow-git = ["https://github.com/srnnkls/markdown-it-rs"]
+```
+
+A list it extends reads the package's own at the same path.
+
+```scrut
+$ project denied '  deny.licenses.allow = loqui.rust.deny.licenses.allow @ ["BSL-1.0"],' && gens_sync denied | grep 'licenses.allow' && grep '^allow = ' denied/deny.toml
+deny.toml#licenses.allow[="BSL-1.0"]: created ← deny.licenses.allow @ loqui, set in gens.ncl
+allow = ["Apache-2.0", "Apache-2.0 WITH LLVM-exception", "MIT", "Unicode-3.0", "BSL-1.0"]
 ```
 
 ## A crate with configuration of its own
@@ -282,8 +290,8 @@ none of its files.
 
 ```scrut
 $ crate owned && project owned && printf '\n[lints.clippy]\ntodo = "warn"\nprint_stdout = "deny"\n' >>owned/Cargo.toml && printf 'max_width = 120\nhard_tabs = false\n' >owned/rustfmt.toml && (set -o pipefail; gens_sync owned | grep -v created)
-Cargo.toml#lints.clippy.todo: conflict, set outside gens; --adopt takes it over ← rust.lints.clippy.todo @ loqui
-rustfmt.toml#max_width: conflict, set outside gens; --adopt takes it over ← rust.format.max_width @ loqui
+Cargo.toml#lints.clippy.todo: conflict, set outside gens; --adopt takes it over ← cargo.lints.clippy.todo @ loqui
+rustfmt.toml#max_width: conflict, set outside gens; --adopt takes it over ← rustfmt.max_width @ loqui
 [1]
 ```
 
@@ -300,8 +308,8 @@ src
 
 ```scrut
 $ gens_sync owned --adopt | grep -v created
-Cargo.toml#lints.clippy.todo: replaced ← rust.lints.clippy.todo @ loqui
-rustfmt.toml#max_width: replaced ← rust.format.max_width @ loqui
+Cargo.toml#lints.clippy.todo: replaced ← cargo.lints.clippy.todo @ loqui
+rustfmt.toml#max_width: replaced ← rustfmt.max_width @ loqui
 ```
 
 ```scrut
@@ -416,7 +424,7 @@ $ cat >ws/gens.ncl <<'NCL'
 > let loqui = import loqui in
 > { registries.loqui.git = "https://github.com/srnnkls/loqui" }
 > & loqui.common & loqui.rust
-> & { license.terms = 'Mit { holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }
+> & { license.terms = 'Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }
 > & { layouts."Cargo.toml".lints = 'package }
 > NCL
 ```
@@ -450,33 +458,33 @@ Cargo refuses `lints.workspace = true` beside a member's own lints, so the sync 
 
 ```scrut
 $ crate own && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>own/Cargo.toml && crate own/crates/gamma && printf '\n[lints.clippy]\nprint_stdout = "deny"\n' >>own/crates/gamma/Cargo.toml && project own && (set -o pipefail; gens_sync own | grep gamma)
-crates/gamma/Cargo.toml#package.edition: created ← rust.package.edition @ loqui
-crates/gamma/Cargo.toml#package.license: created ← rust.package.license @ loqui
-crates/gamma/Cargo.toml#package.repository: created ← rust.package.repository @ loqui
-crates/gamma/Cargo.toml#package.rust-version: created ← rust.package.rust-version @ loqui
-crates/gamma/Cargo.toml#lints.workspace: conflict, the member sets lints of its own, which Cargo refuses beside inherited ones; move them to gens.ncl or use #[expect] ← rust.lints @ loqui
+crates/gamma/Cargo.toml#package.edition: created ← cargo.package.edition @ loqui
+crates/gamma/Cargo.toml#package.license: created ← cargo.package.license @ loqui
+crates/gamma/Cargo.toml#package.repository: created ← cargo.package.repository @ loqui
+crates/gamma/Cargo.toml#package.rust-version: created ← cargo.package.rust-version @ loqui
+crates/gamma/Cargo.toml#lints.workspace: conflict, the member sets lints of its own, which Cargo refuses beside inherited ones; move them to gens.ncl or use #[expect] ← cargo.lints @ loqui
 [1]
 ```
 
 ```scrut
 $ (set -o pipefail; gens_sync own --adopt | grep gamma)
-crates/gamma/Cargo.toml#package.edition: created ← rust.package.edition @ loqui
-crates/gamma/Cargo.toml#package.license: created ← rust.package.license @ loqui
-crates/gamma/Cargo.toml#package.repository: created ← rust.package.repository @ loqui
-crates/gamma/Cargo.toml#package.rust-version: created ← rust.package.rust-version @ loqui
-crates/gamma/Cargo.toml#lints.workspace: conflict, the member sets lints of its own, which Cargo refuses beside inherited ones; move them to gens.ncl or use #[expect] ← rust.lints @ loqui
+crates/gamma/Cargo.toml#package.edition: created ← cargo.package.edition @ loqui
+crates/gamma/Cargo.toml#package.license: created ← cargo.package.license @ loqui
+crates/gamma/Cargo.toml#package.repository: created ← cargo.package.repository @ loqui
+crates/gamma/Cargo.toml#package.rust-version: created ← cargo.package.rust-version @ loqui
+crates/gamma/Cargo.toml#lints.workspace: conflict, the member sets lints of its own, which Cargo refuses beside inherited ones; move them to gens.ncl or use #[expect] ← cargo.lints @ loqui
 [1]
 ```
 
 Once its lints move to `gens.ncl`, the member inherits the table.
 
 ```scrut
-$ project own '  rust.lints.clippy.print_stdout = "deny",' && printf '[package]\nname = "gamma"\nversion = "0.1.0"\n' >own/crates/gamma/Cargo.toml && gens_sync own | grep gamma && cat own/crates/gamma/Cargo.toml && gens_sync own --check && echo clean
-crates/gamma/Cargo.toml#lints.workspace: created ← rust.lints @ loqui
-crates/gamma/Cargo.toml#package.edition: created ← rust.package.edition @ loqui
-crates/gamma/Cargo.toml#package.license: created ← rust.package.license @ loqui
-crates/gamma/Cargo.toml#package.repository: created ← rust.package.repository @ loqui
-crates/gamma/Cargo.toml#package.rust-version: created ← rust.package.rust-version @ loqui
+$ project own '  cargo.lints.clippy.print_stdout = "deny",' && printf '[package]\nname = "gamma"\nversion = "0.1.0"\n' >own/crates/gamma/Cargo.toml && gens_sync own | grep gamma && cat own/crates/gamma/Cargo.toml && gens_sync own --check && echo clean
+crates/gamma/Cargo.toml#lints.workspace: created ← cargo.lints @ loqui
+crates/gamma/Cargo.toml#package.edition: created ← cargo.package.edition @ loqui
+crates/gamma/Cargo.toml#package.license: created ← cargo.package.license @ loqui
+crates/gamma/Cargo.toml#package.repository: created ← cargo.package.repository @ loqui
+crates/gamma/Cargo.toml#package.rust-version: created ← cargo.package.rust-version @ loqui
 [package]
 name = "gamma"
 version = "0.1.0"
@@ -503,7 +511,7 @@ clean
 A project names the loqui repository; gens pins the commit in `gens.lock`.
 
 ```scrut
-$ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, rust.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
+$ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
    9 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
@@ -543,7 +551,7 @@ $ commits <fetched/gens.lock | normalize
 
 ```scrut
 $ run gens -C "$PWD/fetched" sync --check && run gens -C "$PWD/fetched" explain 'rustfmt.toml#max_width' | commits
-rustfmt.toml#max_width ← rust.format.max_width @ loqui <head> (as written)
+rustfmt.toml#max_width ← rustfmt.max_width @ loqui <head> (as written)
 ```
 
 ## gens init
@@ -552,24 +560,24 @@ rustfmt.toml#max_width ← rust.format.max_width @ loqui <head> (as written)
 holder and year, from git and the date, are written into `gens.ncl` at init.
 
 ```scrut
-$ crate started && git -C started init -q && git -C started config user.name "Kim Oyelaran" && git -C started remote add origin git@github.com:kimo/started.git && SOURCE_DATE_EPOCH=1767225600 run gens -C "$PWD/started" init --path "$registry" common rust | grep -E '^(license|rust\.package)|LICENSE'
-rust.package.repository = "https://github.com/kimo/started": set in gens.ncl from gens.host.git.repository
+$ crate started && git -C started init -q && git -C started config user.name "Kim Oyelaran" && git -C started remote add origin git@github.com:kimo/started.git && SOURCE_DATE_EPOCH=1767225600 run gens -C "$PWD/started" init --path "$registry" common rust | grep -E '^(license|cargo\.package)|LICENSE'
+cargo.package.repository = "https://github.com/kimo/started": set in gens.ncl from gens.host.git.repository
 license.terms = 'MitOrApache2 { holder = "Kim Oyelaran", year = "2026" }: set in gens.ncl from 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year }
 LICENSE-APACHE: created ← license.outputs.LICENSE-APACHE @ loqui
 LICENSE-MIT: created ← license.outputs.LICENSE-MIT @ loqui
 ```
 
 ```scrut
-$ sed -n '/license = {/,$p' started/gens.ncl && sed -n 3p started/LICENSE-MIT && grep '^license' started/Cargo.toml && gens_sync started --check && echo clean
+$ sed -n '/cargo = {/,$p' started/gens.ncl && sed -n 3p started/LICENSE-MIT && grep '^license' started/Cargo.toml && gens_sync started --check && echo clean
+  cargo = {
+    package = {
+      repository = "https://github.com/kimo/started",
+    },
+  },
   license = {
     terms = 'MitOrApache2 {
       holder = "Kim Oyelaran",
       year = "2026",
-    },
-  },
-  rust = {
-    package = {
-      repository = "https://github.com/kimo/started",
     },
   },
 }
@@ -583,7 +591,7 @@ A sync never reads git or the date: a project leaving them out fails, naming eac
 ```scrut
 $ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n' >unnamed/gens.ncl && gens_sync unnamed
 error: gens.ncl leaves values to set:
-  rust.package.repository: The repository's https URL, which cargo-dist and crates.io link to; `gens init` fills it with gens.host.git.repository
+  cargo.package.repository: The repository's https URL, which cargo-dist and crates.io link to; `gens init` fills it with gens.host.git.repository
   license.terms: The license and its notice; `gens init` fills it with 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year }
 [1]
 ```

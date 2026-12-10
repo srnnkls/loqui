@@ -113,13 +113,13 @@ A `postinstall` hook of the project's own conflicts with the gate's, and `gens.n
 
 ```scrut
 $ mkdir -p hooked && printf '[hooks]\npostinstall = "npm ci"\n' >hooked/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '' >hooked/gens.ncl && (set -o pipefail; gens_sync hooked | grep -v created)
-mise.toml#hooks.postinstall: conflict, set outside gens; --adopt takes it over ← common.mise.hooks.postinstall @ loqui
+mise.toml#hooks.postinstall: conflict, set outside gens; --adopt takes it over ← mise.hooks.postinstall @ loqui
 [1]
 ```
 
 ```scrut
-$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '& { common.mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --adopt | grep postinstall && gens_sync hooked --check && echo clean
-mise.toml#hooks.postinstall: replaced ← common.mise.hooks.postinstall @ loqui, set in gens.ncl
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '& { mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --adopt | grep postinstall && gens_sync hooked --check && echo clean
+mise.toml#hooks.postinstall: replaced ← mise.hooks.postinstall @ loqui, set in gens.ncl
 clean
 ```
 

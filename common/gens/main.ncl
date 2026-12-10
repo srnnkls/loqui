@@ -1,16 +1,11 @@
 let gens = import gens in
 {
-  common =
-    gens.defaults {
-      gate = import "gate.pkl" as 'Text,
-      mise = import "mise.toml",
-      check-pins = import "check-pins.py" as 'Text,
-    }
+  mise =
+    gens.defaults (import "mise.toml")
     & {
-      outputs = {
-        ".loqui/hk/gate.pkl" = common.gate,
-        ".loqui/check-pins.py" = common.check-pins,
-        "mise.toml" = common.mise,
+      outputs | not_exported = {
+        "mise.toml" = mise,
+        ".loqui/check-pins.py" = import "check-pins.py" as 'Text,
       },
     },
 
@@ -58,6 +53,8 @@ let gens = import gens in
     }
     in
     {
+      gate | default = import "gate.pkl" as 'Text,
+
       layers
         | doc m%"
           The hk steps each language package adds: fast and heavy run in the gate, fixers in `hk fix`,
@@ -83,6 +80,7 @@ let gens = import gens in
         )
         |> std.record.from_array
         & {
+          ".loqui/hk/gate.pkl" = hk.gate,
           ".loqui/hk/languages.pkl" = import "languages.pkl" as 'Text,
           "hk.pkl" | gens.Seed = import "project-hk.pkl" as 'Text,
         },

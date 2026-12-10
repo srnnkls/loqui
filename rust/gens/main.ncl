@@ -5,24 +5,18 @@ let seeded = fun record =>
   |> std.array.fold_left (fun marked { field, value } => marked & { "%{field}" | gens.Seed = value }) {}
 in
 let dist_workspace = import "dist/dist-workspace.toml" in
+let pins = import "mise.toml" in
 {
-  rust =
+  cargo =
     gens.defaults {
       lints = import "lints.toml",
-      format = import "rustfmt.toml",
-      clippy = import "clippy.toml",
-      deny = import "deny.toml",
-      tools = (import "mise.toml").tools,
       package.edition = "2024",
-      resolver = "3",
-      dist = { inherits = "release", lto = "thin" },
-      changelog = import "cliff.toml" as 'Text,
-      workflows.release = import "release-plz.yml" as 'Text,
+      workspace.resolver = "3",
+      profile.dist = { inherits = "release", lto = "thin" },
     }
     & {
-      tasks | default = (import "mise.toml").tasks,
       package.rust-version | default =
-        rust.tools.rust.version |> std.string.split "." |> std.array.slice 0 2 |> std.string.join ".",
+        mise.tools.rust.version |> std.string.split "." |> std.array.slice 0 2 |> std.string.join ".",
       package.repository
         | doc "The repository's https URL, which cargo-dist and crates.io link to"
         | String
@@ -30,40 +24,53 @@ let dist_workspace = import "dist/dist-workspace.toml" in
         | default
         = gens.host.git.repository,
       package.license | default = license.spdx,
-      dist-workspace | default =
-        if gens.facts.cargo.binaries != [] then
-          {
-            workspace = seeded dist_workspace.workspace,
-            dist =
-              seeded dist_workspace.dist
-              & { cargo-dist-version = rust.tools.cargo-dist }
-              # cargo-dist builds a package Cargo keeps unpublished only when told to.
-              & (if std.record.get_or "publish" true rust.outputs."Cargo.toml".package == false then { dist = true } else {}),
-          }
-        else
-          {},
-
       outputs = {
         "Cargo.toml" =
-          {
-            lints = rust.lints,
-            package = rust.package,
-            workspace.resolver = rust.resolver,
-            profile.dist = rust.dist,
-          }
+          { lints = cargo.lints, package = cargo.package, workspace = cargo.workspace, profile = cargo.profile }
           # A license granting none keeps the crates off every registry, unless the project names one.
           & (if license.private then { package.publish | default = false } else {}),
-        "rustfmt.toml" = rust.format,
-        "clippy.toml" = rust.clippy,
-        "deny.toml" = rust.deny,
-        "release-plz.toml" | gens.Seed = import "release-plz.toml",
-        "rust-toolchain.toml" = { toolchain = { channel = rust.tools.rust.version, components = rust.tools.rust.components } },
-        "mise.toml" = { tools = rust.tools, tasks = rust.tasks },
-        ".loqui/rust/cliff.toml" = rust.changelog,
-        ".github/workflows/release-plz.yml" = rust.workflows.release,
-        "dist-workspace.toml" = rust.dist-workspace,
+        "rust-toolchain.toml" = { toolchain = { channel = mise.tools.rust.version, components = mise.tools.rust.components } },
       },
     },
+
+  rustfmt = gens.defaults (import "rustfmt.toml") & { outputs | not_exported = { "rustfmt.toml" = rustfmt } },
+
+  clippy = gens.defaults (import "clippy.toml") & { outputs | not_exported = { "clippy.toml" = clippy } },
+
+  deny = gens.defaults (import "deny.toml") & { outputs | not_exported = { "deny.toml" = deny } },
+
+  release-plz =
+    gens.defaults {
+      changelog = import "cliff.toml" as 'Text,
+      workflow = import "release-plz.yml" as 'Text,
+    }
+    & {
+      outputs = {
+        "release-plz.toml" | gens.Seed = import "release-plz.toml",
+        ".loqui/rust/cliff.toml" = release-plz.changelog,
+        ".github/workflows/release-plz.yml" = release-plz.workflow,
+      },
+    },
+
+  cargo-dist =
+    (
+      if gens.facts.cargo.binaries != [] then
+        {
+          workspace | default = seeded dist_workspace.workspace,
+          dist
+            | default
+            =
+              seeded dist_workspace.dist
+              & { cargo-dist-version = mise.tools.cargo-dist }
+              # cargo-dist builds a package Cargo keeps unpublished only when told to.
+              & (if std.record.get_or "publish" true cargo.outputs."Cargo.toml".package == false then { dist = true } else {}),
+        }
+      else
+        {}
+    )
+    & { outputs | not_exported = { "dist-workspace.toml" = cargo-dist } },
+
+  mise = gens.defaults { tools = pins.tools } & { tasks."test:cargo" | default = pins.tasks."test:cargo" },
 
   license.spdx | String,
   license.private | Bool,
