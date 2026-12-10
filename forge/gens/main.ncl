@@ -47,6 +47,6 @@ let gens = import gens in
 
   hk.layers.forge =
     gens.defaults {
-      fast.github-gate-job = { glob = [".github/workflows/**", ".github/rulesets/**"], check = "mise run loqui:gate-job" },
+      fast.github-gate-job = { glob = [".github/workflows/**", ".github/rulesets/**"], check = "uv run --quiet --script .loqui/forge/github.py check .github/rulesets/loqui-gate.json" },
     },
 }

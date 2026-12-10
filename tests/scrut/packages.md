@@ -24,7 +24,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
-  36 mise.toml created
+  22 mise.toml created
    1 ruff.toml created
    1 ty.toml created
 ```
@@ -97,13 +97,7 @@ rust = "1.98.1"
 shfmt = "3.14.1"
 [tasks.build]
 run = "cargo build"
-[tasks."loqui:check"]
-[tasks."loqui:check-pins"]
-[tasks."loqui:ci"]
-[tasks."loqui:fix"]
 [tasks."loqui:gens"]
-[tasks."loqui:update"]
-[tasks."loqui:verify"]
 [tasks.test]
 [hooks]
 [settings]
