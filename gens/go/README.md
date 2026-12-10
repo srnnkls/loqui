@@ -4,16 +4,16 @@ The `go` package, `gens/go/main.ncl`, writes into the project:
 
 | File | What | Owner after the first write |
 |---|---|---|
-| `.golangci.yml` | golangci-lint's linters and formatters, with the module path from `go.mod`, or `go.module` in `gens.ncl` | gens |
+| `.golangci.yml` | golangci-lint's linters and formatters, with the module path from `go.mod`, or `golangci.module` in `gens.ncl` | gens |
 | `mise.toml` | `[tools]` pins for Go, golangci-lint and GoReleaser, and the `test:go` task | gens, per value; the project's own entries stay beside them |
 | `.loqui/hk/layers/go.json` | the Go gate steps, `hk.layers.go` | gens, per value |
 | `.github/workflows/release-please.yml` | the release workflow | gens |
 | `release-please-config.json`, `.release-please-manifest.json` | release settings and the released version | seeded, then the project's |
 | `.goreleaser.yaml`, for a CLI | GoReleaser's builds and archives | seeded, then the project's |
 
-Every package value is a default: a project overrides it in `gens.ncl` with a plain field at the package's path, as `go.tools.golangci-lint = "2.15.1"`.
+The package keeps each tool's values under the tool's name: `golangci` for `.golangci.yml`, `release-please` and `goreleaser` for the release; its pins and the `test:go` task join common's `mise`. Every value is a default: a project overrides it in `gens.ncl` with a plain field at its path, as `mise.tools.golangci-lint = "2.15.1"`.
 
-mise's `go` pin, `go.tools.go`, is the version `go.mod` asks for: its `toolchain` directive, else its `go` directive, with a bare minor version such as `go 1.27` taken as `1.27.0`. go.mod stays the one source: `go mod edit -toolchain=go1.27.2` moves the pin at the next sync, and the release jobs, which read `go.mod`, build with the same Go. A module without `go.mod` sets `go.tools.go` in `gens.ncl`, as it sets `go.module`; a project whose own `go = "…"` line differs resolves it as [common](../../gens/common/README.md#update-a-project) describes.
+mise's `go` pin, `mise.tools.go`, is the version `go.mod` asks for: its `toolchain` directive, else its `go` directive, with a bare minor version such as `go 1.27` taken as `1.27.0`. go.mod stays the one source: `go mod edit -toolchain=go1.27.2` moves the pin at the next sync, and the release jobs, which read `go.mod`, build with the same Go. A module without `go.mod` sets `mise.tools.go` in `gens.ncl`, as it sets `golangci.module`; a project whose own `go = "…"` line differs resolves it as [common](../../gens/common/README.md#update-a-project) describes.
 
 Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
@@ -27,9 +27,9 @@ The `go` package releases a Go module with [release-please](https://github.com/g
 
 release-please keeps the release PR for a Go module that release-plz keeps for a Cargo workspace; GoReleaser builds and publishes but keeps no release PR, and semantic-release releases on every push without one.
 
-`go.release` in `gens.ncl` names what a release builds and the version the module was last released at:
+`release-please.release` in `gens.ncl` names what a release builds and the version the module was last released at:
 
-| `go.release` | Release |
+| `release-please.release` | Release |
 |---|---|
 | `'Library { version = "…" }` | the release PR, the tag and the GitHub Release |
 | `'Cli { version = "…" }` | the same, and the `goreleaser` job: GoReleaser, at mise's `goreleaser` pin, builds Linux, macOS and Windows binaries for amd64 and arm64 into the release, per the seeded `.goreleaser.yaml` |
@@ -39,7 +39,7 @@ release-please keeps the release PR for a Go module that release-plz keeps for a
 `version` seeds `.release-please-manifest.json`: the version of the module's latest `v*` tag, or `0.1.0` before its first, which release-please then releases as is. A sync reads no git tags, so `gens.ncl` holds it; `gens init` writes `'Library { version = "0.1.0" }`, and a module with tags sets its latest:
 
 ```nickel
-& { go.release = 'GhExtension { version = "0.5.0" } }
+& { release-please.release = 'GhExtension { version = "0.5.0" } }
 ```
 
 release-please moves the manifest's version with every release; `version` only seeds it. The seeded `release-please-config.json` tags `v<version>`, groups the changelog like the rust package's, and, before 1.0.0, bumps the minor version for a breaking change. A CLI whose `main` package is not at the module root sets `main` in `.goreleaser.yaml`, as `./cmd/<name>`; the `go-release` gate step runs `goreleaser check` on it. Both jobs build with the Go version `go.mod` names.

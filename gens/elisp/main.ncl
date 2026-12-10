@@ -1,17 +1,11 @@
 let gens = import gens in
+let pins = import "mise.toml" in
 {
-  elisp =
-    gens.defaults {
-      tools = (import "mise.toml").tools,
-      strict = import "strict.el" as 'Text,
-    }
-    & {
-      tasks | default = (import "mise.toml").tasks,
-      outputs = {
-        ".loqui/elisp/strict.el" = elisp.strict,
-        "mise.toml" = { tools = elisp.tools, tasks = elisp.tasks },
-      },
-    },
+  eask =
+    gens.defaults { strict = import "strict.el" as 'Text }
+    & { outputs = { ".loqui/elisp/strict.el" = eask.strict } },
+
+  mise = gens.defaults { tools = pins.tools } & { tasks."test:eask" | default = pins.tasks."test:eask" },
 
   hk.layers.elisp =
     let elisp_glob = ["**/*.el", "Eask"] in

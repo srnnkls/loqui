@@ -1,16 +1,10 @@
 let gens = import gens in
 {
-  bash =
-    gens.defaults {
-      tools = (import "mise.toml").tools,
-      shellcheck = import "shellcheckrc" as 'Text,
-    }
-    & {
-      outputs = {
-        ".shellcheckrc" = bash.shellcheck,
-        "mise.toml" = { tools = bash.tools },
-      },
-    },
+  shellcheck =
+    gens.defaults { config = import "shellcheckrc" as 'Text }
+    & { outputs = { ".shellcheckrc" = shellcheck.config } },
+
+  mise = gens.defaults { tools = (import "mise.toml").tools },
 
   hk.layers.bash =
     let shell_glob = ["**/*.sh", "**/*.bash"] in

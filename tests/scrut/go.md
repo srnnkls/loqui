@@ -15,8 +15,8 @@ The package pins Go in mise's `go`, at the version `go.mod` asks for: its `toolc
 directive, else its `go` directive, a bare minor version taken as that minor's first release.
 
 ```scrut
-$ go_project toolchain 'go.release = '"'"'Off' && gens_sync toolchain | grep 'tools.go:' && yq -r '.tools.go' toolchain/mise.toml
-mise.toml#tools.go: created ← go.tools.go @ loqui
+$ go_project toolchain 'release-please.release = '"'"'Off' && gens_sync toolchain | grep 'tools.go:' && yq -r '.tools.go' toolchain/mise.toml
+mise.toml#tools.go: created ← mise.tools.go @ loqui
 1.27.0
 ```
 
@@ -27,43 +27,43 @@ mise.toml#tools.go: replaced
 ```
 
 A `go = "…"` line of the project's own that differs conflicts; `--adopt` replaces it, and
-`go.tools.go` in `gens.ncl` keeps the project's version.
+`mise.tools.go` in `gens.ncl` keeps the project's version.
 
 ```scrut
-$ go_project own-go 'go.release = '"'"'Off' && printf '[tools]\ngo = "1.26.4"\n' >own-go/mise.toml && (set -o pipefail; gens_sync own-go | grep 'tools.go:')
-mise.toml#tools.go: conflict, set outside gens; --adopt takes it over ← go.tools.go @ loqui
+$ go_project own-go 'release-please.release = '"'"'Off' && printf '[tools]\ngo = "1.26.4"\n' >own-go/mise.toml && (set -o pipefail; gens_sync own-go | grep 'tools.go:')
+mise.toml#tools.go: conflict, set outside gens; --adopt takes it over ← mise.tools.go @ loqui
 [1]
 ```
 
 ```scrut
-$ go_project own-go 'go.release = '"'"'Off, go.tools.go = "1.26.4",' && gens_sync own-go >/dev/null && yq -r '.tools.go' own-go/mise.toml && gens_sync own-go --check && echo clean
+$ go_project own-go 'release-please.release = '"'"'Off, mise.tools.go = "1.26.4",' && gens_sync own-go >/dev/null && yq -r '.tools.go' own-go/mise.toml && gens_sync own-go --check && echo clean
 1.26.4
 clean
 ```
 
 ## The release a module declares
 
-`go.release` names what a release builds and the version it counts from; a sync never reads git
+`release-please.release` names what a release builds and the version it counts from; a sync never reads git
 tags, so a module leaving it out fails, and `gens init` fills it.
 
 ```scrut
 $ go_project unset && gens_sync unset
 error: gens.ncl leaves values to set:
-  go.release: What a release builds beside its tag, and the version it counts from; 'Off writes no release workflow; `gens init` fills it with 'Library { version = "0.1.0" }
+  release-please.release: What a release builds beside its tag, and the version it counts from; 'Off writes no release workflow; `gens init` fills it with 'Library { version = "0.1.0" }
 [1]
 ```
 
 ```scrut
 $ mkdir -p started && printf 'module example.com/started\n\ngo 1.27\n' >started/go.mod && git -C started init -q && git -C started config user.name "Kim Oyelaran" && run gens -C "$PWD/started" init --path "$registry" common go | grep -E '^go\.release|release-please'
-go.release = 'Library { version = "0.1.0" }: set in gens.ncl from 'Library { version = "0.1.0" }
-.github/workflows/release-please.yml: created ← go.outputs.".github/workflows/release-please.yml" @ loqui
-.release-please-manifest.json#".": created ← go.outputs.".release-please-manifest.json"."." @ loqui
-release-please-config.json#"$schema": created ← go.outputs."release-please-config.json"."$schema" @ loqui
-release-please-config.json#bump-minor-pre-major: created ← go.outputs."release-please-config.json".bump-minor-pre-major @ loqui
-release-please-config.json#changelog-sections: created ← go.outputs."release-please-config.json".changelog-sections @ loqui
-release-please-config.json#include-component-in-tag: created ← go.outputs."release-please-config.json".include-component-in-tag @ loqui
-release-please-config.json#initial-version: created ← go.outputs."release-please-config.json".initial-version @ loqui
-release-please-config.json#packages.".".release-type: created ← go.outputs."release-please-config.json".packages.".".release-type @ loqui
+release-please.release = 'Library { version = "0.1.0" }: set in gens.ncl from 'Library { version = "0.1.0" }
+.github/workflows/release-please.yml: created ← release-please.outputs.".github/workflows/release-please.yml" @ loqui
+.release-please-manifest.json#".": created ← release-please.outputs.".release-please-manifest.json"."." @ loqui
+release-please-config.json#"$schema": created ← release-please.outputs."release-please-config.json"."$schema" @ loqui
+release-please-config.json#bump-minor-pre-major: created ← release-please.outputs."release-please-config.json".bump-minor-pre-major @ loqui
+release-please-config.json#changelog-sections: created ← release-please.outputs."release-please-config.json".changelog-sections @ loqui
+release-please-config.json#include-component-in-tag: created ← release-please.outputs."release-please-config.json".include-component-in-tag @ loqui
+release-please-config.json#initial-version: created ← release-please.outputs."release-please-config.json".initial-version @ loqui
+release-please-config.json#packages.".".release-type: created ← release-please.outputs."release-please-config.json".packages.".".release-type @ loqui
 ```
 
 ## A library
@@ -71,7 +71,7 @@ release-please-config.json#packages.".".release-type: created ← go.outputs."re
 A library's release is its tag: the workflow holds release-please's job alone.
 
 ```scrut
-$ go_project library 'go.release = '"'"'Library { version = "0.1.0" }' && gens_sync library | outcomes | grep -E 'release|goreleaser'
+$ go_project library 'release-please.release = '"'"'Library { version = "0.1.0" }' && gens_sync library | outcomes | grep -E 'release|goreleaser'
    1 .github/workflows/release-please.yml created
    1 .release-please-manifest.json created
    6 release-please-config.json created
@@ -104,7 +104,7 @@ A module released before seeds the manifest with its latest tag's version, so re
 counts from it.
 
 ```scrut
-$ go_project tagged 'go.release = '"'"'Library { version = "0.5.0" }' && gens_sync tagged >/dev/null && jq -r '."."' tagged/.release-please-manifest.json
+$ go_project tagged 'release-please.release = '"'"'Library { version = "0.5.0" }' && gens_sync tagged >/dev/null && jq -r '."."' tagged/.release-please-manifest.json
 0.5.0
 ```
 
@@ -114,7 +114,7 @@ $ go_project tagged 'go.release = '"'"'Library { version = "0.5.0" }' && gens_sy
 created it, and seeds `.goreleaser.yaml`. The job runs GoReleaser at the package's pin.
 
 ```scrut
-$ go_project cli 'go.release = '"'"'Cli { version = "0.1.0" }' && gens_sync cli | outcomes | grep -E 'release|goreleaser'
+$ go_project cli 'release-please.release = '"'"'Cli { version = "0.1.0" }' && gens_sync cli | outcomes | grep -E 'release|goreleaser'
    1 .github/workflows/release-please.yml created
    6 .goreleaser.yaml created
    1 .release-please-manifest.json created
@@ -145,7 +145,7 @@ clean
 A GoReleaser pin set in `gens.ncl` moves the workflow's too.
 
 ```scrut
-$ go_project cli 'go.release = '"'"'Cli { version = "0.1.0" }, go.tools.goreleaser = "2.20.4",' && gens_sync cli | sed 's/ ← .*//' && grep -c 'version: v2.20.4$' cli/.github/workflows/release-please.yml
+$ go_project cli 'release-please.release = '"'"'Cli { version = "0.1.0" }, mise.tools.goreleaser = "2.20.4",' && gens_sync cli | sed 's/ ← .*//' && grep -c 'version: v2.20.4$' cli/.github/workflows/release-please.yml
 .github/workflows/release-please.yml: replaced
 mise.toml#tools.goreleaser: replaced
 1
@@ -158,7 +158,7 @@ names the assets `gh-<name>-<os>-<arch>`, as `gh extension install` expects; it 
 `.goreleaser.yaml`.
 
 ```scrut
-$ go_project gh-demo 'go.release = '"'"'GhExtension { version = "0.5.0" }' && gens_sync gh-demo >/dev/null && yq -r '.jobs | keys | .[]' gh-demo/.github/workflows/release-please.yml && yq -r '.jobs.gh-extension.steps[1].with.release_tag' gh-demo/.github/workflows/release-please.yml && test ! -e gh-demo/.goreleaser.yaml && echo none
+$ go_project gh-demo 'release-please.release = '"'"'GhExtension { version = "0.5.0" }' && gens_sync gh-demo >/dev/null && yq -r '.jobs | keys | .[]' gh-demo/.github/workflows/release-please.yml && yq -r '.jobs.gh-extension.steps[1].with.release_tag' gh-demo/.github/workflows/release-please.yml && test ! -e gh-demo/.goreleaser.yaml && echo none
 release-please
 gh-extension
 ${{ needs.release-please.outputs.tag_name }}
@@ -171,7 +171,7 @@ none
 and manifest stay the module's.
 
 ```scrut
-$ go_project library 'go.release = '"'"'Off' && gens_sync library | sed 's/ ← .*//' && ls -A library
+$ go_project library 'release-please.release = '"'"'Off' && gens_sync library | sed 's/ ← .*//' && ls -A library
 .github/workflows/release-please.yml: removed
 .release-please-manifest.json#".": released
 release-please-config.json#"$schema": released

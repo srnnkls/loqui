@@ -17,7 +17,7 @@ let loqui = import loqui in
 & loqui.python
 & {
   license.terms = 'Mit { holder = "Sören Nikolaus", year = "2025" },
-  python.tasks = {},
+  mise.tasks."test:pytest" = {},
   # The guides carry Python examples.
   hk.layers.python.fast =
     let fast = loqui.python.hk.layers.python.fast in

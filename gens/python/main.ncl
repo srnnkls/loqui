@@ -1,20 +1,18 @@
 let gens = import gens in
+let pins = import "mise.toml" in
 {
-  python =
-    gens.defaults {
-      tools = (import "mise.toml").tools,
-      ruff = import "ruff.toml" as 'Text,
-      ty = import "ty.toml",
-    }
+  ruff =
+    gens.defaults { base = import "ruff.toml" as 'Text }
     & {
-      tasks | default = (import "mise.toml").tasks,
       outputs = {
-        ".loqui/python/ruff.toml" = python.ruff,
-        "ty.toml" = python.ty,
+        ".loqui/python/ruff.toml" = ruff.base,
         "ruff.toml" | gens.Seed = import "project-ruff.toml" as 'Text,
-        "mise.toml" = { tools = python.tools, tasks = python.tasks },
       },
     },
+
+  ty = gens.defaults (import "ty.toml") & { outputs | not_exported = { "ty.toml" = ty } },
+
+  mise = gens.defaults { tools = pins.tools } & { tasks."test:pytest" | default = pins.tasks."test:pytest" },
 
   hk.layers.python =
     let python_glob = ["**/*.py", "**/*.pyi", "pyproject.toml", "ruff.toml", "ty.toml", ".loqui/python/ruff.toml"] in

@@ -1,11 +1,11 @@
 let gens = import gens in
 {
+  mise = gens.defaults (import "mise.toml"),
+
   github =
     gens.defaults {
       rulesets = { loqui-gate = import "ruleset.yaml" },
       actions = { default_workflow_permissions = "read", can_approve_pull_request_reviews = true },
-      tools = (import "mise.toml").tools,
-      tasks = (import "mise.toml").tasks,
       script = import "github.py" as 'Text,
       job = import "gate-job.yaml",
     }
@@ -37,7 +37,6 @@ let gens = import gens in
             steps = gens.freeze github.job.steps,
           },
         },
-        "mise.toml" = { tools = github.tools, tasks = github.tasks },
       },
     },
 

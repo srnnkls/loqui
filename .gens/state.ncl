@@ -268,13 +268,13 @@
   },
   ".loqui/python/ruff.toml" = {
     registries = {
-      python = {
+      ruff = {
         registry = "loqui",
       },
     },
     text = {
       hash = "ecd1ef41434d6c39d0b5c0ff1e563164548c06cb314618802c54efa4f5c6ad20",
-      origin = "python/python.ruff",
+      origin = "ruff/ruff.base",
       source = 'registry,
     },
   },
@@ -325,16 +325,13 @@
       "tasks.test.description" = "mise/mise.tasks.test.description",
       "tools.hk" = "mise/mise.tools.hk",
       "tools.jactionlint" = "mise/mise.tools.jactionlint",
-      "tools.ruff" = "python/python.tools.ruff",
+      "tools.ruff" = "mise/mise.tools.ruff",
       "tools.shellcheck" = "mise/mise.tools.shellcheck",
-      "tools.ty" = "python/python.tools.ty",
+      "tools.ty" = "mise/mise.tools.ty",
       "tools.uv" = "mise/mise.tools.uv",
     },
     registries = {
       mise = {
-        registry = "loqui",
-      },
-      python = {
         registry = "loqui",
       },
     },
@@ -349,6 +346,7 @@
       "tasks.\"loqui:gens\"" = 'Members,
       "tasks.\"loqui:update\"" = 'Members,
       "tasks.\"loqui:verify\"" = 'Members,
+      "tasks.\"test:pytest\"" = 'Members,
       "tasks.test" = 'Members,
       "tasks.test.depends" = 'Set,
       tools = 'Members,
@@ -362,10 +360,10 @@
       },
     },
     origins = {
-      "rules.all" = "python/python.ty.rules.all",
+      "rules.all" = "ty/ty.rules.all",
     },
     registries = {
-      python = {
+      ty = {
         registry = "loqui",
       },
     },

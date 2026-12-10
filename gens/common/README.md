@@ -13,7 +13,7 @@ gens init --git github:srnnkls/loqui common   # the gate alone
 
 `gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `test` task and the `loqui:gens` task CI runs, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI's `mise run loqui:gens` installs the release `gens.lock` pins for the gens registry, which `gens update` moves with the core library. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
 
-The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { go.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `go.release` in `gens.ncl` says, from the version of its latest tag; see [gens/go](../../gens/go/README.md#go-release). The elisp and zig packages each need one line in the project's build:
+The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { golangci.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `release-please.release` in `gens.ncl` says, from the version of its latest tag; see [gens/go](../../gens/go/README.md#go-release). The elisp and zig packages each need one line in the project's build:
 
 | Package | Line |
 |---|---|
@@ -84,11 +84,22 @@ Since loqui 9f6aa31 the rust package pins the compiler: one `mise.tools.rust.ver
 
 Since loqui 6ea324c common writes `.github/workflows/ci.yml` as values, where it wrote the whole file before. gens 0.1.14 releases the whole file on the next sync, and `gens sync --adopt` once takes over its values, keeping the project's own jobs.
 
-The go package pins Go: mise's `go` is the version of `go.mod`'s `toolchain` directive, else of its `go` directive, `go 1.27` as `1.27.0`, so CI installs Go on a runner that lacks it. A project's `go = "…"` line that differs conflicts; `gens sync --adopt` replaces it, and a `toolchain` directive in `go.mod`, `go mod edit -toolchain=go<version>`, or `go.tools.go` in `gens.ncl` keeps the project's version. A project without `go.mod` sets `go.tools.go`.
+The go package pins Go: mise's `go` is the version of `go.mod`'s `toolchain` directive, else of its `go` directive, `go 1.27` as `1.27.0`, so CI installs Go on a runner that lacks it. A project's `go = "…"` line that differs conflicts; `gens sync --adopt` replaces it, and a `toolchain` directive in `go.mod`, `go mod edit -toolchain=go<version>`, or `mise.tools.go` in `gens.ncl` keeps the project's version. A project without `go.mod` sets `mise.tools.go`.
 
-The go package releases the module and fails a sync until `gens.ncl` sets `go.release`: `gens init loqui.go` writes `'Library { version = "0.1.0" }`; a module with `v*` tags sets the latest one's version, picks `'Cli` or `'GhExtension` to build binaries, or sets `'Off`; see [gens/go](../../gens/go/README.md#go-release).
+The go package releases the module and fails a sync until `gens.ncl` sets `release-please.release`: `gens init loqui.go` writes `'Library { version = "0.1.0" }`; a module with `v*` tags sets the latest one's version, picks `'Cli` or `'GhExtension` to build binaries, or sets `'Off`; see [gens/go](../../gens/go/README.md#go-release).
 
-rust and common keep each tool's values under the tool's name instead of the package's. A project's `gens.ncl` moves `rust.lints`, `rust.package`, `rust.resolver` and `rust.dist` to `cargo.lints`, `cargo.package`, `cargo.workspace.resolver` and `cargo.profile.dist`; `rust.format` to `rustfmt`, `rust.clippy` to `clippy`, `rust.deny` to `deny`, `rust.dist-workspace` to `cargo-dist`, `rust.changelog` and `rust.workflows.release` to `release-plz.changelog` and `release-plz.workflow`; `rust.tools` and `rust.tasks` to `mise.tools` and `mise.tasks`, and `common.mise` to `mise`. A value read from the package loses its repeated name: `loqui.rust.rust.deny.licenses.allow` becomes `loqui.rust.deny.licenses.allow`. `rust.dist-workspace = {}` becomes `cargo-dist = { workspace = {}, dist = {} }`, and `rust.tasks = {}` becomes `mise.tasks."test:cargo" = {}`.
+The packages keep each tool's values under the tool's name instead of the package's. Every package's `tools` and `tasks` move to `mise.tools` and `mise.tasks`, and `common.mise` to `mise`. A project's `gens.ncl` also moves:
+
+| Package | From | To |
+|---|---|---|
+| rust | `rust.lints`, `rust.package`, `rust.resolver`, `rust.dist` | `cargo.lints`, `cargo.package`, `cargo.workspace.resolver`, `cargo.profile.dist` |
+| rust | `rust.format`, `rust.clippy`, `rust.deny`, `rust.dist-workspace` | `rustfmt`, `clippy`, `deny`, `cargo-dist` |
+| rust | `rust.changelog`, `rust.workflows.release` | `release-plz.changelog`, `release-plz.workflow` |
+| python | `python.ruff`, `python.ty` | `ruff.base`, `ty` |
+| go | `go.module`, `go.release`, `go.release-please`, `go.goreleaser` | `golangci.module`, `release-please.release`, `release-please.config`, `goreleaser.config` |
+| zig, elisp, bash | `zig.check`, `elisp.strict`, `bash.shellcheck` | `zig-build.check`, `eask.strict`, `shellcheck.config` |
+
+A value read from the package loses its repeated name: `loqui.rust.rust.deny.licenses.allow` becomes `loqui.rust.deny.licenses.allow`. `rust.dist-workspace = {}` becomes `cargo-dist = { workspace = {}, dist = {} }`, and a dropped runner, as `python.tasks = {}`, becomes `mise.tasks."test:pytest" = {}`.
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
@@ -125,7 +136,7 @@ After that, the project runs:
 | zig | `test:zig` | `zig build test` |
 | elisp | `test:eask` | `eask run script test` |
 
-A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `mise.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with an empty record, `mise.tasks."test:cargo" = {}` or `python.tasks = {}`, together with the step in `hk.pkl` that runs it. With no `test:*` task, `mise run test` fails.
+A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `mise.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with an empty record, as `mise.tasks."test:pytest" = {}`, together with the step in `hk.pkl` that runs it. With no `test:*` task, `mise run test` fails.
 
 ## Hooks and CI
 

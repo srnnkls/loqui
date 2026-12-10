@@ -1,16 +1,11 @@
 let gens = import gens in
+let pins = import "mise.toml" in
 {
-  zig =
-    gens.defaults {
-      check = import "check.zig" as 'Text,
-    }
-    & {
-      tasks | default = (import "mise.toml").tasks,
-      outputs = {
-        ".loqui/zig/check.zig" = zig.check,
-        "mise.toml" = { tasks = zig.tasks },
-      },
-    },
+  zig-build =
+    gens.defaults { check = import "check.zig" as 'Text }
+    & { outputs = { ".loqui/zig/check.zig" = zig-build.check } },
+
+  mise.tasks."test:zig" | default = pins.tasks."test:zig",
 
   hk.layers.zig =
     let zig_glob = ["**/*.zig", "build.zig.zon"] in
