@@ -1,7 +1,7 @@
 # The rust package of the loqui gens registry
 
 The loqui repository is a gens registry: `gens.ncl` names its packages, and
-`rust/gens/main.ncl` writes the Rust blueprint into a project: Cargo's lint table and
+`gens/rust/main.ncl` writes the Rust blueprint into a project: Cargo's lint table and
 package defaults, `rustfmt.toml`, `clippy.toml`, `deny.toml`, the hk module, mise pins, and the
 release and CI setup. A project consumes it as
 `registries.loqui.git = "https://github.com/srnnkls/loqui"`; here `--registry` stands this
@@ -78,7 +78,7 @@ lto = "thin"
 ```
 
 ```scrut
-$ diff <(sort single/rustfmt.toml) <(sort "$registry/rust/gens/rustfmt.toml") && diff <(sort single/clippy.toml) <(sort "$registry/rust/gens/clippy.toml") && echo same
+$ diff <(sort single/rustfmt.toml) <(sort "$registry/gens/rust/rustfmt.toml") && diff <(sort single/clippy.toml) <(sort "$registry/gens/rust/clippy.toml") && echo same
 same
 ```
 
@@ -138,7 +138,7 @@ Cargo.toml#lints.clippy.todo ← rust.lints.clippy.todo @ loqui, set in gens.ncl
 The changelog format and the release workflow are written whole and stay managed.
 
 ```scrut
-$ cmp single/.loqui/rust/cliff.toml "$registry/rust/gens/cliff.toml" && cmp single/.github/workflows/release-plz.yml "$registry/rust/gens/release-plz.yml" && echo same
+$ cmp single/.loqui/rust/cliff.toml "$registry/gens/rust/cliff.toml" && cmp single/.github/workflows/release-plz.yml "$registry/gens/rust/release-plz.yml" && echo same
 same
 ```
 

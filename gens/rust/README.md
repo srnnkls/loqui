@@ -1,10 +1,10 @@
 # The rust package
 
-The `rust` package, `rust/gens/main.ncl`, writes into the project:
+The `rust` package, `gens/rust/main.ncl`, writes into the project:
 
 | File | What | Owner after the first write |
 |---|---|---|
-| `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../common/gens/README.md#license), `package.repository`, `package.publish = false` under a license granting none, `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is the minor version of the `rust` pin unless `gens.ncl` sets an older one |
+| `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../gens/common/README.md#license), `package.repository`, `package.publish = false` under a license granting none, `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is the minor version of the `rust` pin unless `gens.ncl` sets an older one |
 | `rustfmt.toml`, `clippy.toml`, `deny.toml` | format, clippy and cargo-deny policy | gens |
 | `mise.toml` | `[tools]` pins for rust with its clippy and rustfmt components, cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
 | `.loqui/hk/layers/rust.json` | the Rust gate steps, `hk.layers.rust` | gens, per value |
@@ -20,7 +20,7 @@ gens edits these files in place and keeps every key it did not write. In a works
 
 Every package value is a default: a project overrides or extends it in `gens.ncl` with a plain field at the package's path, as in `rust.lints.clippy.todo = "warn"` or `rust.deny.sources.allow-git = ["https://github.com/you/fork"]`. The heavy `rust-deny` gate step runs `cargo deny --all-features check`.
 
-Setup, updates, hooks and CI follow [common](../../common/gens/README.md).
+Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
 ## Rust release
 

@@ -65,10 +65,7 @@ loqui_repo() {
 	loqui_git="$PWD/loqui-git"
 	mkdir -p "$loqui_git"
 	cp "$registry/gens.ncl" "$loqui_git/"
-	for package in common bash elisp forge go python rust zig; do
-		mkdir -p "$loqui_git/$package"
-		cp -R "$registry/$package/gens" "$loqui_git/$package/gens"
-	done
+	cp -R "$registry/gens" "$loqui_git/gens"
 	git -C "$loqui_git" init -q -b main
 	git -C "$loqui_git" add .
 	git -C "$loqui_git" commit -qm "loqui"
@@ -85,10 +82,10 @@ commits() {
 loqui_package() {
 	loqui_pkg="$PWD/loqui-pkg"
 	mkdir -p "$loqui_pkg"
-	git -C "$registry" ls-files --cached --others --exclude-standard -- skills common bash elisp go python rust zig henia.toml |
+	git -C "$registry" ls-files --cached --others --exclude-standard -- skills gens guides henia.toml |
 		rsync -a --files-from=- "$registry/" "$loqui_pkg/"
 	git -C "$loqui_pkg" init -q -b main
-	git -C "$loqui_pkg" add skills common bash elisp go python rust zig henia.toml
+	git -C "$loqui_pkg" add skills gens guides henia.toml
 	git -C "$loqui_pkg" commit -qm "loqui"
 	# henia keeps a project's packages under its data directory; this one stays in the test's.
 	export XDG_DATA_HOME="$PWD/.data"

@@ -1,6 +1,6 @@
 # loqui packages
 
-Strict lint, format, type-check, and hook configuration for projects that follow the loqui guides, distributed as [gens](https://github.com/srnnkls/gens) packages. The loqui repository is a gens registry: the root `gens.ncl` names it, the gens it needs, and one package per language, each in `<language>/gens/main.ncl`, plus `common`, the gate every project gets.
+Strict lint, format, type-check, and hook configuration for projects that follow the loqui guides, distributed as [gens](https://github.com/srnnkls/gens) packages. The loqui repository is a gens registry: the root `gens.ncl` names it, the gens it needs, and one package per language, each in `gens/<language>/main.ncl`, plus `common`, the gate every project gets.
 
 ## Start a project
 
@@ -13,7 +13,7 @@ gens init --git github:srnnkls/loqui common   # the gate alone
 
 `gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `test` task and the `loqui:gens` task CI runs, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI's `mise run loqui:gens` installs the release `gens.lock` pins for the gens registry, which `gens update` moves with the core library. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
 
-The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { go.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `go.release` in `gens.ncl` says, from the version of its latest tag; see [go/gens](../../go/gens/README.md#go-release). The elisp and zig packages each need one line in the project's build:
+The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { go.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `go.release` in `gens.ncl` says, from the version of its latest tag; see [gens/go](../../gens/go/README.md#go-release). The elisp and zig packages each need one line in the project's build:
 
 | Package | Line |
 |---|---|
@@ -48,7 +48,7 @@ and changes a language's step in `gens.ncl`, at `hk.layers.<language>`; the chan
 
 `terms` is `'Mit`, `'Apache2`, `'MitOrApache2` or `'Proprietary`, each carrying the holder and year the notices name. Its tag picks the files, `LICENSE` or `LICENSE-MIT` and `LICENSE-APACHE`, seeded from loqui's texts, and the SPDX expression manifests carry, `license.spdx`, as Cargo's `package.license`. `gens init` writes `terms` into `gens.ncl`: `'MitOrApache2` unless `--set "license.terms:='Mit { holder = …, year = … }"` names another, `holder` from git's `user.name` and `year` from the current year. A sync reads them from `gens.ncl` only, so a later change of loqui's default never relicenses a project.
 
-`'Proprietary` grants no license. Its seeded `LICENSE` reserves every right to the holder, as the text behind its SPDX value, `LicenseRef-Proprietary`, and takes the project's own terms in its place. It sets `license.private`, which keeps the packages off public registries: rust writes `publish = false`, see [rust/gens](../../rust/gens/README.md#rust-release). The other language packages write no manifest; a Python project's `pyproject.toml` carries `license = "LicenseRef-Proprietary"`, `license-files = ["LICENSE"]` and the classifier `Private :: Do Not Upload`, which PyPI refuses, and a Go module has `LICENSE` alone.
+`'Proprietary` grants no license. Its seeded `LICENSE` reserves every right to the holder, as the text behind its SPDX value, `LicenseRef-Proprietary`, and takes the project's own terms in its place. It sets `license.private`, which keeps the packages off public registries: rust writes `publish = false`, see [gens/rust](../../gens/rust/README.md#rust-release). The other language packages write no manifest; a Python project's `pyproject.toml` carries `license = "LicenseRef-Proprietary"`, `license-files = ["LICENSE"]` and the classifier `Private :: Do Not Upload`, which PyPI refuses, and a Go module has `LICENSE` alone.
 
 A sync seeds each license file once, so a change of terms leaves the files of the earlier ones to the project: it deletes `LICENSE-MIT` and `LICENSE-APACHE`, and rewrites a `LICENSE` the earlier terms seeded; a `LICENSE` they never seeded comes from the new terms.
 
@@ -84,7 +84,7 @@ Since loqui 6ea324c common writes `.github/workflows/ci.yml` as values, where it
 
 The go package pins Go: mise's `go` is the version of `go.mod`'s `toolchain` directive, else of its `go` directive, `go 1.27` as `1.27.0`, so CI installs Go on a runner that lacks it. A project's `go = "…"` line that differs conflicts; `gens sync --adopt` replaces it, and a `toolchain` directive in `go.mod`, `go mod edit -toolchain=go<version>`, or `go.tools.go` in `gens.ncl` keeps the project's version. A project without `go.mod` sets `go.tools.go`.
 
-The go package releases the module and fails a sync until `gens.ncl` sets `go.release`: `gens init loqui.go` writes `'Library { version = "0.1.0" }`; a module with `v*` tags sets the latest one's version, picks `'Cli` or `'GhExtension` to build binaries, or sets `'Off`; see [go/gens](../../go/gens/README.md#go-release).
+The go package releases the module and fails a sync until `gens.ncl` sets `go.release`: `gens init loqui.go` writes `'Library { version = "0.1.0" }`; a module with `v*` tags sets the latest one's version, picks `'Cli` or `'GhExtension` to build binaries, or sets `'Off`; see [gens/go](../../gens/go/README.md#go-release).
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
@@ -149,16 +149,16 @@ A project whose `ci.yml` predates the package takes it over with `gens sync --ad
 
 ## Ownership
 
-Each `<language>/gens/` holds a package's files under plain names; `outputs` in its `main.ncl` maps each one to its path in the project. gens edits structured files in place and keeps every key it did not write; files written whole are replaced while they hold what gens wrote, and an edit is a conflict. A value marked `gens.Seed` is written once and then belongs to the project.
+Each `gens/<language>/` holds a package's files under plain names; `outputs` in its `main.ncl` maps each one to its path in the project. gens edits structured files in place and keeps every key it did not write; files written whole are replaced while they hold what gens wrote, and an edit is a conflict. A value marked `gens.Seed` is written once and then belongs to the project.
 
 A project never edits managed values; it overrides a package value in `gens.ncl` at the package's path, or adds exceptions in source, one rule at a time with a reason, per [Fix lint causes](../../skills/loqui/SKILL.md#fix-lint-causes):
 
 | Package | Managed | Project-owned extension point |
 |---|---|---|
 | common | `.loqui/hk/gate.pkl`, `.loqui/hk/languages.pkl`, `.loqui/hk/layers/*.json`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `hk.pkl` and `LICENSE` files seeded | `hk.pkl` adds steps; `gens.ncl` changes a language's steps at `hk.layers`; `ci.yml` keeps the project's own jobs |
-| rust | see [rust/gens](../../rust/gens/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
+| rust | see [gens/rust](../../gens/rust/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, `.loqui/python/ruff.toml`; `ruff.toml` seeded | `ruff.toml` extends the base; `ignore` and `extend-per-file-ignores` only, never `select` |
-| go | see [go/gens](../../go/gens/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |
+| go | see [gens/go](../../gens/go/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |
 | elisp | `.loqui/elisp/strict.el` | `Eask` loads it |
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |

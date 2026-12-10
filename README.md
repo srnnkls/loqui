@@ -19,16 +19,16 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 
 | Path | Holds |
 | --- | --- |
-| `<language>/guides/` | the language guide, starting at `README.md`, and its reference snapshots in `resources/` |
-| `<language>/gens/` | the language's [gens](https://github.com/srnnkls/gens) package: strict lint, format and gate configuration for projects |
-| `common/gens/` | the gate every project gets, and the [setup guide](common/gens/README.md) |
-| `forge/gens/` | the forge packages: `github` holds the default branch to the CI gate job |
+| `guides/<language>/` | the language guide, starting at `README.md`, and its reference snapshots in `resources/` |
+| `gens/<language>/` | the language's [gens](https://github.com/srnnkls/gens) package: strict lint, format and gate configuration for projects |
+| `gens/common/` | the gate every project gets, and the [setup guide](gens/common/README.md) |
+| `gens/forge/` | the forge packages: `github` holds the default branch to the CI gate job |
 | `gens.ncl` | the gens registry's name and package directories, and loqui's own gate as a gens project |
 | `skills/loqui/` | the agent skill serving the guides and packages |
 
 ## Resources
 
-[Phora](https://github.com/srnnkls/phora) manages reference snapshots under each language's `guides/resources/`, declared in `phora.toml` and pinned in `phora.lock`. [mise.toml](mise.toml) pins the Phora version. Git mirrors live in Phora's cache; URL sources are integrity-pinned by digest. Git bindings disable template rendering and use per-file snapshots to preserve source files and names:
+[Phora](https://github.com/srnnkls/phora) manages reference snapshots under `guides/<language>/resources/`, declared in `phora.toml` and pinned in `phora.lock`. [mise.toml](mise.toml) pins the Phora version. Git mirrors live in Phora's cache; URL sources are integrity-pinned by digest. Git bindings disable template rendering and use per-file snapshots to preserve source files and names:
 
 ```sh
 mise install github:srnnkls/phora
@@ -37,7 +37,7 @@ mise exec -- phora sync --frozen
 
 Advance every source with `mise exec -- phora update`, or one source with `mise exec -- phora update <source>`.
 
-The Rust collection in `rust/guides/resources/` includes API Guidelines, Rust Design Patterns, Idiomatic Rust, and these language and implementation references:
+The Rust collection in `guides/rust/resources/` includes API Guidelines, Rust Design Patterns, Idiomatic Rust, and these language and implementation references:
 
 | Source | Local directory | Useful for studying |
 | --- | --- | --- |
@@ -49,16 +49,16 @@ The Rust collection in `rust/guides/resources/` includes API Guidelines, Rust De
 
 Use these implementations as contextual examples when assessing the guides; their choices reflect different API and performance requirements. The manifest excludes upstream symlink aliases in Patterns, ripgrep, and Serde while retaining their target files. These snapshots are intended for source review; building upstream packages may require restoring those aliases.
 
-`mise exec -- phora verify` checks deployed contents against the recorded digests. The `*/guides/resources/` trees are Git-ignored; commit manifest and lock changes to make additions reproducible.
+`mise exec -- phora verify` checks deployed contents against the recorded digests. The `guides/*/resources/` trees are Git-ignored; commit manifest and lock changes to make additions reproducible.
 
 ## Languages
 
-- *[Python](python/guides/)* — Types first, composition over inheritance, feature-based organization
-- *[Go](go/guides/)* — Interfaces for abstraction, packages for namespacing, errors as values
-- *[Rust](rust/guides/)* — Ownership, domain types, explicit errors, trait-based composition
-- *[Zig](zig/guides/)* — Bounded state transitions, explicit ownership, executable invariants
-- *[Bash](bash/guides/)* — Command patterns, shell scripting, explicit error handling
-- *[Emacs Lisp](elisp/guides/)* — Functional core, explicit editor effects, lexical binding
+- *[Python](guides/python/)* — Types first, composition over inheritance, feature-based organization
+- *[Go](guides/go/)* — Interfaces for abstraction, packages for namespacing, errors as values
+- *[Rust](guides/rust/)* — Ownership, domain types, explicit errors, trait-based composition
+- *[Zig](guides/zig/)* — Bounded state transitions, explicit ownership, executable invariants
+- *[Bash](guides/bash/)* — Command patterns, shell scripting, explicit error handling
+- *[Emacs Lisp](guides/elisp/)* — Functional core, explicit editor effects, lexical binding
 
 ## Principles
 
