@@ -3,14 +3,14 @@ let loqui = import loqui in
   name = "loqui",
   gens = "0.1",
   packages = {
-    common = "common/gens",
-    bash = "bash/gens",
-    elisp = "elisp/gens",
-    forge = "forge/gens",
-    go = "go/gens",
-    python = "python/gens",
-    rust = "rust/gens",
-    zig = "zig/gens",
+    common = "gens/common",
+    bash = "gens/bash",
+    elisp = "gens/elisp",
+    forge = "gens/forge",
+    go = "gens/go",
+    python = "gens/python",
+    rust = "gens/rust",
+    zig = "gens/zig",
   },
 }
 & loqui.common

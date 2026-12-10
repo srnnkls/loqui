@@ -1,6 +1,6 @@
 # The go package's release
 
-`go/gens/main.ncl` releases a Go module with release-please: a workflow keeping a release PR
+`gens/go/main.ncl` releases a Go module with release-please: a workflow keeping a release PR
 open, release-please's config and manifest, and, for a module shipping binaries, the job that
 builds them. Here `--registry` stands this checkout in for the loqui repository.
 
@@ -78,7 +78,7 @@ $ go_project library 'go.release = '"'"'Library { version = "0.1.0" }' && gens_s
 ```
 
 ```scrut
-$ cmp library/.github/workflows/release-please.yml "$registry/go/gens/release-please.yml" && test ! -e library/.goreleaser.yaml && echo same
+$ cmp library/.github/workflows/release-please.yml "$registry/gens/go/release-please.yml" && test ! -e library/.goreleaser.yaml && echo same
 same
 ```
 

@@ -15,10 +15,10 @@ $ henia_show loqui | head -n 1
 # Loqui
 ```
 
-Every language guide resolves under `<language>/guides/`.
+Every language guide resolves under `guides/<language>/`.
 
 ```scrut
-$ for language in bash elisp go python rust zig; do henia_show "loqui/$language/guides/README.md" | head -n 1; done
+$ for language in bash elisp go python rust zig; do henia_show "loqui/guides/$language/README.md" | head -n 1; done
 # Bash Guide
 # Emacs Lisp Style Guide
 # Go Style Guide
@@ -27,10 +27,10 @@ $ for language in bash elisp go python rust zig; do henia_show "loqui/$language/
 # Zig Style Guide
 ```
 
-The package docs resolve under `<language>/gens/`.
+The package docs resolve under `gens/<package>/`.
 
 ```scrut
-$ henia_show loqui/common/gens/README.md | head -n 1 && henia_show loqui/rust/gens/README.md | head -n 1
+$ henia_show loqui/gens/common/README.md | head -n 1 && henia_show loqui/gens/rust/README.md | head -n 1
 # loqui packages
 # The rust package
 ```
@@ -38,7 +38,7 @@ $ henia_show loqui/common/gens/README.md | head -n 1 && henia_show loqui/rust/ge
 A guide's topic files resolve beside its README.
 
 ```scrut
-$ henia_show loqui/rust/guides/errors.md | head -n 1 && henia_show loqui/bash/guides/reference/scripts.md | head -n 1
+$ henia_show loqui/guides/rust/errors.md | head -n 1 && henia_show loqui/guides/bash/reference/scripts.md | head -n 1
 # Rust Errors
 # Bash Shell Scripts
 ```

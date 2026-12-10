@@ -32,7 +32,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
 Whole files hold the package's files as written.
 
 ```scrut
-$ cmp every/.loqui/hk/gate.pkl "$registry/common/gens/gate.pkl" && cmp every/.loqui/python/ruff.toml "$registry/python/gens/ruff.toml" && cmp every/.shellcheckrc "$registry/bash/gens/shellcheckrc" && echo same
+$ cmp every/.loqui/hk/gate.pkl "$registry/gens/common/gate.pkl" && cmp every/.loqui/python/ruff.toml "$registry/gens/python/ruff.toml" && cmp every/.shellcheckrc "$registry/gens/bash/shellcheckrc" && echo same
 same
 ```
 
@@ -40,7 +40,7 @@ Each merged language writes its gate steps as data to `.loqui/hk/layers/<languag
 `.loqui/hk/languages.pkl` reads every layer, and the seeded `hk.pkl` hands them to the gate.
 
 ```scrut
-$ ls every/.loqui/hk/layers && cmp every/.loqui/hk/languages.pkl "$registry/common/gens/languages.pkl" && cmp every/hk.pkl "$registry/common/gens/project-hk.pkl" && echo same
+$ ls every/.loqui/hk/layers && cmp every/.loqui/hk/languages.pkl "$registry/gens/common/languages.pkl" && cmp every/hk.pkl "$registry/gens/common/project-hk.pkl" && echo same
 bash.json
 elisp.json
 python.json

@@ -74,14 +74,14 @@ git = "https://github.com/rust-lang/book.git"
 branch = "main"
 
 [targets.python-resources]
-path = "python/guides/resources"
+path = "guides/python/resources"
 layout = "by-source"
 
 [targets.python-resources.sources]
 python-testing-with-pytest = { template = false, collapse = false }
 
 [targets.rust-resources]
-path = "rust/guides/resources"
+path = "guides/rust/resources"
 layout = "by-source"
 
 [targets.rust-resources.sources]
@@ -95,7 +95,7 @@ serde = { template = false, collapse = false }
 rust-book = { template = false, collapse = false }
 
 [targets.elisp-resources]
-path = "elisp/guides/resources"
+path = "guides/elisp/resources"
 layout = "by-source"
 
 [targets.elisp-resources.sources]
