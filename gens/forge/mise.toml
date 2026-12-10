@@ -1,6 +1,7 @@
 [tools]
+"github:noirbizarre/gh-settings" = "0.3.0"
 yq = "4.54.3"
 
 [tasks."loqui:protect"]
-description = "Create or update the repository ruleset that requires the loqui-gate check, and let workflows open pull requests"
-run = "uv run --quiet --script .loqui/forge/github.py apply .github/rulesets/loqui-gate.json"
+description = "Apply .github/settings.yml to the repository: the ruleset requiring the loqui-gate check, and workflows allowed to open pull requests"
+run = "gh-settings sync"

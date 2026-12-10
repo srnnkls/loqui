@@ -1,26 +1,28 @@
 # The forge package
 
-`forge` holds `github`: the repository ruleset that requires the workflow job `loqui-gate` on the
-default branch, that job in the CI workflow, the task applying the ruleset, and the gate step
-holding the workflows to it.
+`forge` holds `github`: the repository settings, for gh-settings, whose ruleset requires the
+workflow job `loqui-gate` on the default branch, that job in the CI workflow, the task applying the
+settings, and the gate step holding the workflows to it.
 
 ```scrut
-$ source "$TESTDIR"/_setup.sh && forge() { (cd forged && PATH="$OLDPWD/bin:$PATH" GH_RULESETS="$OLDPWD/rulesets.tsv" uv run --quiet --script .loqui/forge/github.py "$1" .github/rulesets/loqui-gate.json "${@:2}" 2>&1); } && echo ready
+$ source "$TESTDIR"/_setup.sh && forge() { (cd forged && uv run --quiet --script .loqui/forge/github.py "$1" .github/settings.yml "${@:2}" 2>&1); } && echo ready
 ready
 ```
 
 ```scrut
-$ mkdir -p forged && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.forge\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >forged/gens.ncl && gens_sync forged | outcomes | grep -E 'rulesets|forge'
-   6 .github/rulesets/loqui-gate.json created
+$ mkdir -p forged && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.forge\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >forged/gens.ncl && gens_sync forged | outcomes | grep -E 'settings|forge'
+   4 .github/settings.yml created
    1 .loqui/forge/github.py created
    3 .loqui/hk/layers/forge.json created
 ```
 
-The ruleset is the request body of GitHub's ruleset API: one required check, from GitHub Actions,
-on the default branch, with nobody to bypass it.
+The ruleset requires one check, from GitHub Actions, on the default branch, with nobody to bypass
+it; the workflow token reads by default and may open and approve pull requests, which release-plz
+and release-please need.
 
 ```scrut
-$ yq -o json '{"bypass": .bypass_actors, "branch": .conditions.ref_name.include, "checks": .rules[0].parameters.required_status_checks}' forged/.github/rulesets/loqui-gate.json
+$ yq -o json -I0 '.actions' forged/.github/settings.yml && yq -o json '.rulesets[0] | {"bypass": .bypass_actors, "branch": .conditions.ref_name.include, "checks": .rules[0].parameters.required_status_checks}' forged/.github/settings.yml
+{"can_approve_pull_request_reviews":true,"default_workflow_permissions":"read"}
 {
   "bypass": [],
   "branch": [
@@ -33,6 +35,15 @@ $ yq -o json '{"bypass": .bypass_actors, "branch": .conditions.ref_name.include,
     }
   ]
 }
+```
+
+A project adds rulesets of its own in `gens.ncl`, keyed by name beside forge's `loqui-gate`, and
+settings of its own to the file, which gens keeps; `gh-settings validate` checks the file offline.
+
+```scrut
+$ printf '& { github.rulesets.signed = { name = "signed", target = "branch", enforcement = "active", conditions.ref_name = { include = ["~ALL"], exclude = [] }, rules = [{ type = "required_signatures" }] } }\n' >>forged/gens.ncl && gens_sync forged >/dev/null && yq -i '.repository.has_wiki = false' forged/.github/settings.yml && gens_sync forged --check && yq -o json -I0 '[.rulesets[].name]' forged/.github/settings.yml && gh-settings validate --strict --config forged/.github/settings.yml | grep -c 'is valid'
+["loqui gate","signed"]
+1
 ```
 
 ## The gate job
@@ -103,26 +114,8 @@ mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 clean
 ```
 
-## Applying the ruleset
+## Applying the settings
 
-`mise run loqui:protect` creates the ruleset, or updates the repository's one of the same name,
-then sets the workflow token; here a stand-in `gh` answers the lookups and `--dry-run` prints the
-requests.
-
-```scrut
-$ mkdir -p bin && printf '#!/bin/sh\ncase "$1" in\n  repo) echo adavos/demo ;;\n  api) cat "$GH_RULESETS" ;;\nesac\n' >bin/gh && chmod +x bin/gh && : >rulesets.tsv && forge apply --dry-run
-POST repos/adavos/demo/rulesets < .github/rulesets/loqui-gate.json
-PUT repos/adavos/demo/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
-```
-
-```scrut
-$ printf '7\tother\n42\tloqui gate\n' >rulesets.tsv && forge apply --dry-run
-PUT repos/adavos/demo/rulesets/42 < .github/rulesets/loqui-gate.json
-PUT repos/adavos/demo/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
-```
-
-```scrut
-$ printf '42\tloqui gate\n43\tloqui gate\n' >rulesets.tsv && forge apply --dry-run
-apply: adavos/demo has 2 rulesets named 'loqui gate'; remove all but one
-[1]
-```
+`mise run loqui:protect` runs `gh-settings sync`, which shows the changes to the repository and
+applies them once confirmed; `gh-settings plan` shows them alone. Rulesets on a private repository
+need GitHub Pro or higher: on a free account the API answers 403.

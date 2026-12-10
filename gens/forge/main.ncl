@@ -2,7 +2,8 @@ let gens = import gens in
 {
   github =
     gens.defaults {
-      ruleset = import "ruleset.yaml",
+      rulesets = { loqui-gate = import "ruleset.yaml" },
+      actions = { default_workflow_permissions = "read", can_approve_pull_request_reviews = true },
       tools = (import "mise.toml").tools,
       tasks = (import "mise.toml").tasks,
       script = import "github.py" as 'Text,
@@ -21,13 +22,10 @@ let gens = import gens in
           |> std.array.sort std.string.compare
           |> std.array.fold_left (fun kept job => if std.array.elem job kept then kept else kept @ [job]) [],
       outputs = {
-        ".github/rulesets/loqui-gate.json" = {
-          name = github.ruleset.name,
-          target = github.ruleset.target,
-          enforcement = github.ruleset.enforcement,
-          bypass_actors = gens.freeze github.ruleset.bypass_actors,
-          conditions = gens.freeze github.ruleset.conditions,
-          rules = gens.freeze github.ruleset.rules,
+        ".github/settings.yml" = {
+          version = 1,
+          rulesets = gens.freeze (std.record.values github.rulesets),
+          actions = github.actions,
         },
         ".loqui/forge/github.py" = github.script,
         ".github/workflows/ci.yml" = {
@@ -47,6 +45,6 @@ let gens = import gens in
 
   hk.layers.forge =
     gens.defaults {
-      fast.github-gate-job = { glob = [".github/workflows/**", ".github/rulesets/**"], check = "uv run --quiet --script .loqui/forge/github.py check .github/rulesets/loqui-gate.json" },
+      fast.github-gate-job = { glob = [".github/workflows/**", ".github/settings.yml"], check = "uv run --quiet --script .loqui/forge/github.py check .github/settings.yml" },
     },
 }

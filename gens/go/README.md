@@ -44,7 +44,7 @@ release-please keeps the release PR for a Go module that release-plz keeps for a
 
 release-please moves the manifest's version with every release; `version` only seeds it. The seeded `release-please-config.json` tags `v<version>`, groups the changelog like the rust package's, and, before 1.0.0, bumps the minor version for a breaking change. A CLI whose `main` package is not at the module root sets `main` in `.goreleaser.yaml`, as `./cmd/<name>`; the `go-release` gate step runs `goreleaser check` on it. Both jobs build with the Go version `go.mod` names.
 
-The repository needs `mise run loqui:protect` from forge, which lets the workflow open the release PR, and, once:
+The repository needs forge's `.github/settings.yml` applied with `mise run loqui:protect`, which lets the workflow open the release PR, and, once:
 
 | Setting | Why |
 |---|---|

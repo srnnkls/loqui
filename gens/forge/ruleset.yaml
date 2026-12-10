@@ -1,4 +1,4 @@
-# The request body of GitHub's ruleset REST API; integration 15368 is the GitHub Actions app.
+# GitHub's ruleset REST API body; integration 15368 is the GitHub Actions app.
 name: loqui gate
 target: branch
 enforcement: active
