@@ -32,7 +32,7 @@ The `rust` package releases a Cargo workspace with [release-plz](https://release
 
 gens seeds `release-plz.toml` and writes `[profile.dist]` into `Cargo.toml`. When a package of the workspace builds a binary, gens also seeds `dist-workspace.toml` and keeps its `[dist] cargo-dist-version` on the pinned cargo-dist; the `rust-dist` gate step runs `dist generate` after the `gens` step and fails when `release.yml` drifts from `dist-workspace.toml`. A library-only workspace gets no `dist-workspace.toml` and stops at step 2; the first sync after a binary appears adds it.
 
-The repository needs `mise run loqui:protect` from forge, which lets `release-pr` open the release PR, and, once:
+The repository needs forge's `.github/settings.yml` applied with `mise run loqui:protect`, which lets `release-pr` open the release PR, and, once:
 
 | Setting | Why |
 |---|---|

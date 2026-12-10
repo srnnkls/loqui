@@ -61,9 +61,11 @@ gens init forge
 mise run loqui:protect
 ```
 
-It writes `.github/rulesets/loqui-gate.json`, a repository ruleset requiring one check, `loqui-gate`, from GitHub Actions, with no bypass. `mise run loqui:protect` creates that ruleset on the repository through `gh api`, or updates the one of the same name, and sets the workflow token to read by default and allowed to create and approve pull requests, which release-plz and release-please need to open their release PRs; `-- --dry-run` prints the requests. It needs `gh` signed in as a repository administrator.
+It writes `.github/settings.yml`, the repository settings [gh-settings](https://github.com/noirbizarre/gh-settings) applies: a ruleset, `loqui gate`, requiring one check, `loqui-gate`, from GitHub Actions, with no bypass, and the workflow token set to read by default and allowed to create and approve pull requests, which release-plz and release-please need to open their release PRs. `mise run loqui:protect` runs `gh-settings sync`, which shows the changes and applies them once confirmed; `gh-settings plan` shows them alone. It needs `gh` signed in as a repository administrator. Rulesets on a private repository need GitHub Pro or higher; on a free account the API answers 403.
 
-forge also writes the check, the `loqui-gate` job, into the CI workflow `ci` writes. It needs every other job of the workflow, the ones packages declare and the ones the project adds, runs `always()` and fails unless every job it needs succeeded: GitHub counts a skipped check as passed, and skips a job whose needed job failed. A job the project adds joins `needs` at the next `gens sync`; until then the gate's `gens` step fails. The gate's `github-gate-job` step, `uv run --script .loqui/forge/github.py check .github/rulesets/loqui-gate.json`, fails unless exactly one job reports each check the ruleset requires, its workflow runs on every pull request without a paths filter, and the job runs always, needs every other job of its workflow and reads their results.
+A project adds rulesets of its own in `gens.ncl`, keyed by name beside forge's, as `github.rulesets.signed = { name = "signed", … }`, and changes forge's at `github.rulesets.loqui-gate`; gens writes `rulesets` whole, so an edit to it in the file is a conflict. Other settings, such as `repository` or `labels`, go into the file, which gens keeps.
+
+forge also writes the check, the `loqui-gate` job, into the CI workflow `ci` writes. It needs every other job of the workflow, the ones packages declare and the ones the project adds, runs `always()` and fails unless every job it needs succeeded: GitHub counts a skipped check as passed, and skips a job whose needed job failed. A job the project adds joins `needs` at the next `gens sync`; until then the gate's `gens` step fails. The gate's `github-gate-job` step, `uv run --script .loqui/forge/github.py check .github/settings.yml`, fails unless exactly one job reports each GitHub Actions check the file's rulesets require, its workflow runs on every pull request without a paths filter, and the job runs always, needs every other job of its workflow and reads their results.
 
 ## Update a project
 
@@ -105,7 +107,7 @@ After that, the project runs:
 | `gens sync --check` | fails on drifted managed files |
 | `gens update` | moves the loqui registry pin and syncs what changed |
 | `uv run --script .loqui/check-pins.py` | fails on a tool request without an exact version |
-| `mise run loqui:protect` | with `forge`: creates or updates the repository ruleset requiring `loqui-gate` and lets workflows open pull requests |
+| `mise run loqui:protect` | with `forge`: applies `.github/settings.yml`, the ruleset requiring `loqui-gate` and workflows allowed to open pull requests |
 | `mise run test` | every `test:*` task |
 | `mise run test:<suite>` | one test suite |
 
@@ -130,7 +132,7 @@ The gate defines one step set and runs it in three places:
 | Where | Runs |
 |---|---|
 | `pre-commit` | the fast steps on staged files, fixing what they can |
-| `pre-push` | `hk check --all`, when the push updates the remote's default branch or the project has no `forge` ruleset; with one, a feature branch's pull request runs CI instead |
+| `pre-push` | `hk check --all`, when the push updates the remote's default branch or the project has no `forge`; with one, a feature branch's pull request runs CI instead |
 | CI | `hk check --all`: every gate step on every file |
 
 A remote added after the clone needs `git remote set-head <remote> --auto` before `pre-push` recognizes its default branch.
