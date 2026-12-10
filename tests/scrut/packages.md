@@ -185,7 +185,7 @@ release `gens.lock` pins for the gens registry.
 
 ```scrut
 $ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/ci.yml && grep -c 'srnnkls/gens' gate/mise.toml && yq -p toml '.tasks."loqui:gens".run' gate/mise.toml | sed 's/^mise use -g/echo/' | (cd gate && sh)
-["mise run loqui:gens","mise run loqui:check"]
+["mise run loqui:gens","hk check --all"]
 1
 github:srnnkls/gens@\d+\.\d+\.\d+ (regex)
 ```
