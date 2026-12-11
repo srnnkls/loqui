@@ -20,6 +20,6 @@ let pins = import "mise.toml" in
         },
         elisp-compile = { glob = elisp_glob, check = "eask compile --clean --strict" },
       },
-      heavy.elisp-test = { glob = elisp_glob, check = "mise run test:eask" },
-    },
+    }
+    & (if mise.tasks."test:eask" == {} then {} else gens.defaults { heavy.elisp-test = { glob = elisp_glob, check = "mise run test:eask" } }),
 }

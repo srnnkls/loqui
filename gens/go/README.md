@@ -6,7 +6,7 @@ The `go` package, `gens/go/main.ncl`, writes into the project:
 |---|---|---|
 | `.golangci.yml` | golangci-lint's linters and formatters, with the module path from `go.mod`, or `golangci-lint.module` in `gens.ncl` | gens |
 | `mise.toml` | `[tools]` pins for Go, golangci-lint and GoReleaser, and the `test:go` task | gens, per value; the project's own entries stay beside them |
-| `.loqui/hk/layers/go.json` | the Go gate steps, `hk.layers.go` | gens, per value |
+| `hk.pkl` | the Go gate steps, `hk.layers.go` | gens, through common's gate |
 | `.github/workflows/release-please.yml` | the release workflow | gens |
 | `release-please-config.json`, `.release-please-manifest.json` | release settings and the released version | seeded, then the project's |
 | `.goreleaser.yaml`, for a CLI | GoReleaser's builds and archives | seeded, then the project's |

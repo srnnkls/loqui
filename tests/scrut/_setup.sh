@@ -29,6 +29,11 @@ run() {
 	return "${PIPESTATUS[0]}"
 }
 
+# The gate steps a project's hk.pkl embeds, as JSON.
+layers() {
+	sed -e '1,/^local data = ###"""$/d' -e '/^"""###$/,$d' "$1/hk.pkl"
+}
+
 # Counts a sync's outcomes per file.
 outcomes() {
 	awk -F'[#:] ' '{ split($1, unit, "#"); split($2, outcome, " "); print unit[1], outcome[1] }' | sort | uniq -c

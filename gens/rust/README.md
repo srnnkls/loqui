@@ -7,8 +7,8 @@ The `rust` package, `gens/rust/main.ncl`, writes into the project:
 | `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../gens/common/README.md#license), `package.repository`, `package.publish = false` under a license granting none, `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is the minor version of the `rust` pin unless `gens.ncl` sets an older one |
 | `rustfmt.toml`, `clippy.toml`, `deny.toml` | format, clippy and cargo-deny policy | gens |
 | `mise.toml` | `[tools]` pins for rust with its clippy and rustfmt components, cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
-| `.loqui/hk/layers/rust.json` | the Rust gate steps, `hk.layers.rust` | gens, per value |
-| `.loqui/rust/cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
+| `hk.pkl` | the Rust gate steps, `hk.layers.rust` | gens, through common's gate |
+| `cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
 | `release-plz.toml` | release settings | seeded, then the project's |
 | `.github/workflows/ci.yml` | `Swatinem/rust-cache` in the gate job, as `ci.setup.rust-cache` | gens, through common's `ci` package |
 | `rust-toolchain.toml` | `channel` and `components` from mise's `rust` pin, so rustup builds the release on a runner without mise | gens, per value; the project's own components and `targets` stay beside them |
@@ -26,7 +26,7 @@ Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
 The `rust` package releases a Cargo workspace with [release-plz](https://release-plz.dev), and its binaries with [cargo-dist](https://axodotdev.github.io/cargo-dist/):
 
-1. Every push to `main` runs `release-pr`, which opens or updates a release PR with the version bumps and changelogs (git-cliff, `.loqui/rust/cliff.toml`).
+1. Every push to `main` runs `release-pr`, which opens or updates a release PR with the version bumps and changelogs (git-cliff, `cliff.toml`).
 2. Merging it runs `release`; with `release_always = false` nothing releases before a release PR merges. release-plz pushes the `v<version>` tag. With the seeded `git_only = true` it versions the crates from their git tags and publishes nothing; a workspace that drops it publishes its unpublished crates to crates.io through trusted publishing.
 3. When the workspace ships a binary, the `release` job dispatches cargo-dist's `release.yml` for that tag, which builds the binaries, attests them, and creates the GitHub Release.
 

@@ -22,12 +22,9 @@ $ crate single && project single && gens_sync single | outcomes
    9 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
-   1 .loqui/hk/gate.pkl created
-   1 .loqui/hk/languages.pkl created
-  34 .loqui/hk/layers/rust.json created
-   1 .loqui/rust/cliff.toml created
   25 Cargo.toml created
    1 LICENSE created
+   1 cliff.toml created
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
@@ -98,8 +95,8 @@ clippy.toml#allow-unwrap-in-tests ← clippy.allow-unwrap-in-tests @ loqui (as w
 ```
 
 ```scrut
-$ gens_explain single '.loqui/hk/layers/rust.json#fast.rust-clippy.check'
-.loqui/hk/layers/rust.json#fast.rust-clippy.check ← hk.outputs.".loqui/hk/layers/rust.json".fast.rust-clippy.check @ loqui (as written)
+$ gens_explain single 'hk.pkl'
+hk.pkl ← hk.outputs."hk.pkl" @ loqui (as written)
 ```
 
 A hand edit to a managed value stops the next sync.
@@ -138,7 +135,7 @@ Cargo.toml#lints.clippy.todo ← cargo.lints.clippy.todo @ loqui, set in gens.nc
 The changelog format and the release workflow are written whole and stay managed.
 
 ```scrut
-$ cmp single/.loqui/rust/cliff.toml "$registry/gens/rust/cliff.toml" && cmp single/.github/workflows/release-plz.yml "$registry/gens/rust/release-plz.yml" && echo same
+$ cmp single/cliff.toml "$registry/gens/rust/cliff.toml" && cmp single/.github/workflows/release-plz.yml "$registry/gens/rust/release-plz.yml" && echo same
 same
 ```
 
@@ -148,7 +145,7 @@ same
 ```scrut
 $ cat single/release-plz.toml
 [workspace]
-changelog_config = ".loqui/rust/cliff.toml"
+changelog_config = "cliff.toml"
 git_only = true
 git_release_enable = false
 git_tag_name = "v{{ version }}"
@@ -334,6 +331,7 @@ $ crate dotted && project dotted && echo 'edition = "2024"' >dotted/.rustfmt.tom
 .rustfmt.toml
 Cargo.toml
 LICENSE
+cliff.toml
 clippy.toml
 deny.toml
 gens.lock
@@ -355,12 +353,9 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    9 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
-   1 .loqui/hk/gate.pkl created
-   1 .loqui/hk/languages.pkl created
-  34 .loqui/hk/layers/rust.json created
-   1 .loqui/rust/cliff.toml created
   31 Cargo.toml created
    1 LICENSE created
+   1 cliff.toml created
    4 clippy.toml created
    5 crates/alpha/Cargo.toml created
    5 crates/beta/Cargo.toml created
@@ -515,12 +510,9 @@ $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registri
    9 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
-   1 .loqui/hk/gate.pkl created
-   1 .loqui/hk/languages.pkl created
-  34 .loqui/hk/layers/rust.json created
-   1 .loqui/rust/cliff.toml created
   25 Cargo.toml created
    1 LICENSE created
+   1 cliff.toml created
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created

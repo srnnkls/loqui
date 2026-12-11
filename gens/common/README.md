@@ -11,7 +11,7 @@ gens init python                       # add a language to a bound project
 gens init --git github:srnnkls/loqui common   # the gate alone
 ```
 
-`gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `test` task and the `loqui:gens` task CI runs, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI's `mise run loqui:gens` installs the release `gens.lock` pins for the gens registry, which `gens update` moves with the core library. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps in `hk.pkl`, and adds the language once those lints pass.
+`gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `test` task and the `loqui:gens` task CI runs, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI's `mise run loqui:gens` installs the release `gens.lock` pins for the gens registry, which `gens update` moves with the core library. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps at `hk.layers.<name>` in `gens.ncl`, and adds the language once those lints pass.
 
 The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { golangci-lint.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `release-please.release` in `gens.ncl` says, from the version of its latest tag; see [gens/go](../../gens/go/README.md#go-release). The elisp and zig packages each need one line in the project's build:
 
@@ -20,17 +20,15 @@ The go package reads the module path from `go.mod` for `.golangci.yml`; a projec
 | elisp | in `Eask`: `(load (expand-file-name ".loqui/elisp/strict.el" (file-name-directory load-file-name)) nil t)` |
 | zig | in `build.zig`: `@import(".loqui/zig/check.zig").addChecks(b, root_module);` |
 
-`hk.pkl` is seeded: it hands the gate the steps of every merged language through the managed `.loqui/hk/languages.pkl`, which reads each language's steps from `.loqui/hk/layers/<language>.json`, so a language added later joins the gate without touching it. A step carries any field of hk's `Step`; `fixers` holds every fast step with a `fix`, without its `check`. A project adds its own steps by amending those maps:
+gens writes `hk.pkl` whole: the gate, then the steps of every entry in `hk.layers`, so a language added later joins the gate. A step carries any field of hk's `Step`; `fixers` holds every fast step with a `fix`, without its `check`. A project adds its own steps in `gens.ncl` under a name of its own:
 
-```pkl
-hooks = gate.standard(
-  (languages.fast) { ["docs"] { glob = List("docs/**"); check = "mdbook build" } },
-  languages.heavy,
-  languages.fixers
-)
+```nickel
+& {
+  hk.layers.docs.fast.mdbook = { glob = ["docs/**"], check = "mdbook build" },
+}
 ```
 
-and changes a language's step in `gens.ncl`, at `hk.layers.<language>`; the change reaches its fixer too:
+and changes a language's step at `hk.layers.<language>`; the change reaches its fixer too:
 
 ```nickel
 & {
@@ -95,11 +93,13 @@ The packages keep each tool's values under the tool's own name, as `cargo-deny` 
 | rust | `rust.lints`, `rust.package`, `rust.resolver`, `rust.dist` | `cargo.lints`, `cargo.package`, `cargo.workspace.resolver`, `cargo.profile.dist` |
 | rust | `rust.format`, `rust.clippy`, `rust.deny`, `rust.dist-workspace` | `rustfmt`, `clippy`, `cargo-deny`, `cargo-dist` |
 | rust | `rust.changelog`, `rust.workflows.release` | `release-plz.changelog`, `release-plz.workflow` |
-| python | `python.ruff`, `python.ty` | `ruff.base`, `ty` |
+| python | `python.ruff`, `python.ty` | `ruff`, `ty` |
 | go | `go.module`, `go.release`, `go.release-please`, `go.goreleaser` | `golangci-lint.module`, `release-please.release`, `release-please.config`, `goreleaser.config` |
 | zig, elisp, bash | `zig.check`, `elisp.strict`, `bash.shellcheck` | `zig-build.check`, `eask.strict`, `shellcheck.config` |
 
 A value read from the package loses its repeated name: `loqui.rust.rust.deny.licenses.allow` becomes `loqui.rust.cargo-deny.licenses.allow`. `rust.dist-workspace = {}` becomes `cargo-dist = { workspace = {}, dist = {} }`, and a dropped runner, as `python.tasks = {}`, becomes `mise.tasks."test:pytest" = {}`.
+
+Managed files move to the paths their tools read by default. gens writes ruff's base into `ruff.toml` value by value in place of `.loqui/python/ruff.toml`: a project deletes the seeded `extend = ".loqui/python/ruff.toml"` line and its empty `ignore`, and moves any other ignores to `ruff.lint.ignore` in `gens.ncl`. The changelog format moves from `.loqui/rust/cliff.toml` to `cliff.toml`: a project sets `changelog_config = "cliff.toml"` in its `release-plz.toml`. hk's gate moves from `.loqui/hk/` into `hk.pkl`, which gens now writes whole: a project moves the steps its `hk.pkl` added to `hk.layers.<name>` in `gens.ncl`, deletes `.loqui/hk/gate.pkl` and runs `gens sync --adopt` once. A dropped test task, as `mise.tasks."test:pytest" = {}`, drops its gate step. A sync removes the old files.
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
@@ -136,7 +136,7 @@ After that, the project runs:
 | zig | `test:zig` | `zig build test` |
 | elisp | `test:eask` | `eask run script test` |
 
-A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `mise.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with an empty record, as `mise.tasks."test:pytest" = {}`, together with the step in `hk.pkl` that runs it. With no `test:*` task, `mise run test` fails.
+A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `mise.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with an empty record, as `mise.tasks."test:pytest" = {}`, which drops the gate step that runs it. With no `test:*` task, `mise run test` fails.
 
 ## Hooks and CI
 
@@ -158,7 +158,7 @@ The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on t
 
 Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `uv run --script .loqui/check-pins.py`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `mise.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
 
-common's `ci` package writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.setup.<name>`, as common adds gens, `mise run loqui:gens`, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.workflow`, as `ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in `hk.pkl`, so a push runs them before CI does.
+common's `ci` package writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.setup.<name>`, as common adds gens, `mise run loqui:gens`, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.workflow`, as `ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.layers` in `gens.ncl`, so a push runs them before CI does.
 
 A project whose `ci.yml` predates the package takes it over with `gens sync --adopt`, which keeps the project's own jobs and comments.
 
@@ -170,9 +170,9 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 
 | Package | Managed | Project-owned extension point |
 |---|---|---|
-| common | `.loqui/hk/gate.pkl`, `.loqui/hk/languages.pkl`, `.loqui/hk/layers/*.json`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `hk.pkl` and `LICENSE` files seeded | `hk.pkl` adds steps; `gens.ncl` changes a language's steps at `hk.layers`; `ci.yml` keeps the project's own jobs |
+| common | `hk.pkl`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `LICENSE` files seeded | `gens.ncl` adds steps and changes a language's at `hk.layers`; `ci.yml` keeps the project's own jobs |
 | rust | see [gens/rust](../../gens/rust/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
-| python | `ty.toml`, `.loqui/python/ruff.toml`; `ruff.toml` seeded | `ruff.toml` extends the base; `ignore` and `extend-per-file-ignores` only, never `select` |
+| python | `ty.toml`, its values in `ruff.toml` | `gens.ncl` at `ruff`; `ruff.toml` keeps the project's own entries, `extend-per-file-ignores` among them, never `select` |
 | go | see [gens/go](../../gens/go/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |
 | elisp | `.loqui/elisp/strict.el` | `Eask` loads it |
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |

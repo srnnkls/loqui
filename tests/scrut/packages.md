@@ -13,67 +13,71 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    9 .github/workflows/ci.yml created
    1 .loqui/check-pins.py created
    1 .loqui/elisp/strict.el created
-   1 .loqui/hk/gate.pkl created
-   1 .loqui/hk/languages.pkl created
-  10 .loqui/hk/layers/bash.json created
-   9 .loqui/hk/layers/elisp.json created
-  44 .loqui/hk/layers/python.json created
-  13 .loqui/hk/layers/zig.json created
-   1 .loqui/python/ruff.toml created
    1 .loqui/zig/check.zig created
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
   22 mise.toml created
-   1 ruff.toml created
+  17 ruff.toml created
    1 ty.toml created
 ```
 
 Whole files hold the package's files as written.
 
 ```scrut
-$ cmp every/.loqui/hk/gate.pkl "$registry/gens/common/gate.pkl" && cmp every/.loqui/python/ruff.toml "$registry/gens/python/ruff.toml" && cmp every/.shellcheckrc "$registry/gens/bash/shellcheckrc" && echo same
+$ head -n "$(wc -l <"$registry/gens/common/gate.pkl")" every/hk.pkl | cmp - "$registry/gens/common/gate.pkl" && cmp every/.shellcheckrc "$registry/gens/bash/shellcheckrc" && echo same
 same
 ```
 
-Each merged language writes its gate steps as data to `.loqui/hk/layers/<language>.json`;
-`.loqui/hk/languages.pkl` reads every layer, and the seeded `hk.pkl` hands them to the gate.
+gens writes `hk.pkl` whole: the gate, then every merged language's gate steps as data.
 
 ```scrut
-$ ls every/.loqui/hk/layers && cmp every/.loqui/hk/languages.pkl "$registry/gens/common/languages.pkl" && cmp every/hk.pkl "$registry/gens/common/project-hk.pkl" && echo same
-bash.json
-elisp.json
-python.json
-zig.json
-same
+$ layers every | jq -r '.fast | keys[]'
+bash-fmt
+bash-shellcheck
+elisp-compile
+elisp-lint
+python-format
+python-ruff
+python-ty
+zig-check
+zig-fmt
 ```
 
 A fixer joins `fixers` for every fast step with a fix, without its check.
 
 ```scrut
-$ jq -c '.fixers' every/.loqui/hk/layers/bash.json
+$ layers every | jq -c '.fixers | with_entries(select(.key | startswith("bash")))'
 {"bash-fmt":{"fix":"shfmt --indent 2 --case-indent --binary-next-line --simplify --write {{ files }}","glob":["**/*.sh","**/*.bash"]}}
 ```
 
-A language merged later adds its layer; the project's own steps in `hk.pkl` stay.
+The project adds its own steps under a name of its own in `hk.layers`; a language merged later
+joins them.
 
 ```scrut
-$ mkdir -p gate && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && ls gate/.loqui/hk
-gate.pkl
-languages.pkl
+$ mkdir -p gate && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.layers.docs.fast.mdbook = { glob = ["docs/**"], check = "mdbook build" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -r '.fast | keys[]'
+mdbook
 ```
 
 ```scrut
-$ echo '// mine' >>gate/hk.pkl && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && ls gate/.loqui/hk/layers && tail -n 1 gate/hk.pkl
-bash.json
-// mine
+$ sed -i.bak 's/& loqui.common$/\& loqui.common \& loqui.bash/' gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -r '.fast | keys[]'
+bash-fmt
+bash-shellcheck
+mdbook
 ```
 
-The project's `ruff.toml` is seeded: it extends the managed base and is the project's from then on.
+A test task the project drops takes its gate step with it.
 
 ```scrut
-$ head -n 1 every/ruff.toml && printf '[lint.extend-per-file-ignores]\n"scripts/*" = ["T201"]\n' >>every/ruff.toml && gens_sync every --check && echo clean
-extend = ".loqui/python/ruff.toml"
+$ mkdir -p untested && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, mise.tasks."test:pytest" = {} }\n' >untested/gens.ncl && gens_sync untested >/dev/null && layers untested | jq -c '.heavy'
+{}
+```
+
+gens writes the base into `ruff.toml` value by value; the project's own entries stay beside them.
+
+```scrut
+$ grep '^select' every/ruff.toml && printf '[lint.extend-per-file-ignores]\n"scripts/*" = ["T201"]\n' >>every/ruff.toml && gens_sync every --check && echo clean
+select = ["ALL"]
 clean
 ```
 

@@ -13,7 +13,6 @@ ready
 $ mkdir -p forged && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.forge\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >forged/gens.ncl && gens_sync forged | outcomes | grep -E 'settings|forge'
    4 .github/settings.yml created
    1 .loqui/forge/github.py created
-   3 .loqui/hk/layers/forge.json created
 ```
 
 The ruleset requires one check, from GitHub Actions, on the default branch, with nobody to bypass

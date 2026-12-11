@@ -130,7 +130,7 @@ needs.release-please.outputs.release_created == 'true'
 ```
 
 ```scrut
-$ yq -r '.version, .release.mode, .changelog.disable' cli/.goreleaser.yaml && jq -r '.fast."go-release".check' cli/.loqui/hk/layers/go.json
+$ yq -r '.version, .release.mode, .changelog.disable' cli/.goreleaser.yaml && layers cli | jq -r '.fast."go-release".check'
 2
 keep-existing
 true

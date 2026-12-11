@@ -47,7 +47,7 @@ let pins = import "mise.toml" in
     & {
       outputs = {
         "release-plz.toml" | gens.Seed = import "release-plz.toml",
-        ".loqui/rust/cliff.toml" = release-plz.changelog,
+        "cliff.toml" = release-plz.changelog,
         ".github/workflows/release-plz.yml" = release-plz.workflow,
       },
     },
@@ -89,11 +89,9 @@ let pins = import "mise.toml" in
           fix = "test ! -f dist-workspace.toml || dist generate",
         },
       },
-      heavy = {
-        rust-test = { glob = rust_glob, check = "mise run test:cargo" },
-        rust-deny = { glob = ["**/Cargo.toml", "Cargo.lock", "deny.toml"], check = "cargo deny --all-features check" },
-      },
-    },
+      heavy.rust-deny = { glob = ["**/Cargo.toml", "Cargo.lock", "deny.toml"], check = "cargo deny --all-features check" },
+    }
+    & (if mise.tasks."test:cargo" == {} then {} else gens.defaults { heavy.rust-test = { glob = rust_glob, check = "mise run test:cargo" } }),
 
   ci.setup.rust-cache | default = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0" },
 }

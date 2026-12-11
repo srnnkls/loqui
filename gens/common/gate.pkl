@@ -1,15 +1,13 @@
-// Hook layout shared by every loqui package.
-//
-// A project's `hk.pkl` passes the merged step maps of its languages:
-//
-//     hooks = gate.standard(languages.fast, languages.heavy, languages.fixers)
-import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+// Written by gens: the gate of the loqui common package, with the steps of every `hk.layers`
+// entry in `gens.ncl`.
+amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
 
-typealias Steps = Mapping<String, Config.Step>
+import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+import "pkl:json"
 
 // Steps every project runs: managed files as gens wrote them, one toolchain locally and in CI,
 // and sound workflows.
-local pins: Steps = new {
+local pins: Mapping<String, Config.Step> = new {
   ["gens"] {
     check = "gens sync --check"
     fix = "gens sync"
@@ -42,7 +40,18 @@ local ruled = "exec_ok('test -f .loqui/forge/github.py')"
 local pushesUnguarded =
   #"!\#(ruled) || exec_ok('git rev-parse -q --verify ' + \#(remoteHead)) && hook_stdin contains (' refs/heads/' + trim(exec('git rev-parse --abbrev-ref ' + \#(remoteHead)))[len(\#(remote)) + 1:] + ' ')"#
 
-function standard(fast: Steps, heavy: Steps, fixers: Steps): Mapping<String, Config.Hook> = let (quick = new Mapping<String, Config.Step> { ...pins; ...fast }) let (all = new Mapping<String, Config.Step> { ...quick; ...heavy }) new {
+local parser = new json.Parser { converters { [Listing] = (it) -> it.toList() } }
+local layers = parser.parse(data).toMap()
+
+local function group(name: String): Mapping<String, Config.Step> = new {
+  for (step, value in layers[name].toMap()) {
+    [step] { ...value }
+  }
+}
+
+local quick = new Mapping<String, Config.Step> { ...pins; ...group("fast") }
+
+hooks {
   ["pre-commit"] {
     fix = true
     stage = true
@@ -60,24 +69,10 @@ function standard(fast: Steps, heavy: Steps, fixers: Steps): Mapping<String, Con
     }
   }
   ["check"] {
-    steps = all
+    steps = new Mapping<String, Config.Step> { ...quick; ...group("heavy") }
   }
   ["fix"] {
     fix = true
-    steps = new Mapping<String, Config.Step> { ["gens"] = pins["gens"]; ...fixers }
-  }
-}
-
-// Applies `.worktreeinclude` links in fresh worktrees; merge into `hooks` where used.
-postCheckout: Mapping<String, Config.Hook> = new {
-  ["post-checkout"] {
-    env {
-      ["MISE_CONFIG_DIR"] = "{{ root }}"
-    }
-    steps {
-      ["worktreeinclude"] {
-        check = "git worktreeinclude apply --quiet"
-      }
-    }
+    steps = new Mapping<String, Config.Step> { ["gens"] = pins["gens"]; ...group("fixers") }
   }
 }

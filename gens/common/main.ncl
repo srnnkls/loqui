@@ -57,33 +57,30 @@ let gens = import gens in
 
       layers
         | doc m%"
-          The hk steps each language package adds: fast and heavy run in the gate, fixers in `hk fix`,
-          joined by every fast step with a fix, without its check
+          The hk steps each package, or the project under a name of its own, adds to the gate: fast
+          and heavy run in the gate, fixers in `hk fix`, joined by every fast step with a fix, without
+          its check
         "%
         | { _ | Layer }
         | default
         = {},
 
       outputs =
-        hk.layers
-        |> std.record.to_array
-        |> std.array.map (fun { field = name, value = layer } =>
-          let fixing = layer.fast |> std.record.filter (fun _ step => std.record.has_field "fix" step) in
-          {
-            field = ".loqui/hk/layers/%{name}.json",
-            value = {
+        let built =
+          hk.layers
+          |> std.record.values
+          |> std.array.map (fun layer =>
+            let fixing = layer.fast |> std.record.filter (fun _ step => std.record.has_field "fix" step) in
+            {
               fast = layer.fast,
               heavy = layer.heavy,
               fixers = (fixing |> std.record.map (fun _ step => std.record.remove "check" step)) & layer.fixers,
-            },
-          }
-        )
-        |> std.record.from_array
-        & {
-          ".loqui/hk/gate.pkl" = hk.gate,
-          ".loqui/hk/languages.pkl" = import "languages.pkl" as 'Text,
-          "hk.pkl" | gens.Seed = import "project-hk.pkl" as 'Text,
-        },
+            }
+          )
+        in
+        let group = fun name => built |> std.array.fold_left (fun steps layer => steps & layer."%{name}") {} in
+        let data = std.serialize 'Json { fast = group "fast", heavy = group "heavy", fixers = group "fixers" } in
+        { "hk.pkl" = "%{hk.gate}\nlocal data = ###\"\"\"\n%{data}\n\"\"\"###\n" },
     },
 
   license =

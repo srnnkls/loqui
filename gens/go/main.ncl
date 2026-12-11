@@ -99,10 +99,8 @@ in
         go-lint = { glob = go_glob, check = "golangci-lint run" },
         go-release = { glob = [".goreleaser.yaml"], check = "goreleaser check" },
       },
-      heavy = {
-        go-build = { glob = go_glob, check = "go build ./..." },
-        go-test = { glob = go_glob, check = "mise run test:go" },
-      },
+      heavy.go-build = { glob = go_glob, check = "go build ./..." },
       fixers.go-fix = { glob = go_glob, fix = "go fix ./..." },
-    },
+    }
+    & (if mise.tasks."test:go" == {} then {} else gens.defaults { heavy.go-test = { glob = go_glob, check = "mise run test:go" } }),
 }
