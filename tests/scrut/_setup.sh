@@ -5,6 +5,25 @@ gens_src=$(cd "${GENS_SRC:-$TESTDIR/../../../gens}" && pwd -P)
 registry=$(cd "$TESTDIR/../.." && pwd -P)
 version=$(gens --version | sed 's/^gens //')
 
+# mise's shims keep resolving the installed tools while the XDG directories below move.
+export MISE_DATA_DIR="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}"
+export MISE_CACHE_DIR="${MISE_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mise}"
+
+# mise reads only the test project's config, from directories of the test's own: the user's global
+# config, tools and shims never resolve, install or run, so a tool missing here stays missing.
+mise() {
+	local path empty="$PWD/.mise/empty.toml"
+	path=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vE '/mise/(shims|command-wrappers)' | paste -sd: -)
+	mkdir -p "$PWD/.mise" && : >"$empty"
+	env PATH="$path" \
+		MISE_GLOBAL_CONFIG_FILE="$empty" MISE_SYSTEM_CONFIG_FILE="$empty" \
+		MISE_CONFIG_DIR="$PWD/.mise/config" MISE_DATA_DIR="$PWD/.mise/data" \
+		MISE_CACHE_DIR="$PWD/.mise/cache" MISE_STATE_DIR="$PWD/.mise/state" \
+		MISE_AUTO_INSTALL=false MISE_EXEC_AUTO_INSTALL=false MISE_NOT_FOUND_AUTO_INSTALL=false \
+		MISE_TASK_RUN_AUTO_INSTALL=false \
+		mise "$@"
+}
+
 # phora's git mirrors and gens' store of registries stay inside the test directory.
 export XDG_CACHE_HOME="$PWD/.cache"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
