@@ -43,9 +43,22 @@ local pushesUnguarded =
 local parser = new json.Parser { converters { [Listing] = (it) -> it.toList() } }
 local layers = parser.parse(data).toMap()
 
-local function group(name: String): Mapping<String, Config.Step> = new {
-  for (step, value in layers[name].toMap()) {
+local function stepsOf(of: Dynamic): Mapping<String, Config.Step> = new {
+  for (step, value in of.toMap()) {
     [step] { ...value }
+  }
+}
+
+local function group(name: String): Mapping<String, Config.Step> = stepsOf(layers[name])
+
+local own: Mapping<String, Config.Hook> = new {
+  for (name, hook in layers["hooks"].toMap()) {
+    [name] {
+      ...hook.toMap().remove("steps").toDynamic()
+      when (hook.toMap().containsKey("steps")) {
+        steps = stepsOf(hook.steps)
+      }
+    }
   }
 }
 
@@ -75,4 +88,5 @@ hooks {
     fix = true
     steps = new Mapping<String, Config.Step> { ["gens"] = pins["gens"]; ...group("fixers") }
   }
+  ...own
 }

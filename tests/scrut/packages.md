@@ -66,6 +66,13 @@ bash-shellcheck
 mdbook
 ```
 
+A hook of the project's own joins the gate's hooks from `hk.hooks`.
+
+```scrut
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.hooks.post-checkout.steps.worktreeinclude = { check = "git worktreeinclude apply --quiet" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -c '.hooks'
+{"post-checkout":{"steps":{"worktreeinclude":{"check":"git worktreeinclude apply --quiet"}}}}
+```
+
 A test task the project drops takes its gate step with it.
 
 ```scrut

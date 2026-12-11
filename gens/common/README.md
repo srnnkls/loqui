@@ -28,7 +28,7 @@ gens writes `hk.pkl` whole: the gate, then the steps of every entry in `hk.layer
 }
 ```
 
-and changes a language's step at `hk.layers.<language>`; the change reaches its fixer too:
+adds hooks beside the gate's at `hk.hooks`, by hk's hook name, as `hk.hooks.post-checkout.steps.worktreeinclude = { check = "git worktreeinclude apply --quiet" }`, and changes a language's step at `hk.layers.<language>`; the change reaches its fixer too:
 
 ```nickel
 & {
@@ -99,7 +99,7 @@ The packages keep each tool's values under the tool's own name, as `cargo-deny` 
 
 A value read from the package loses its repeated name: `loqui.rust.rust.deny.licenses.allow` becomes `loqui.rust.cargo-deny.licenses.allow`. `rust.dist-workspace = {}` becomes `cargo-dist = { workspace = {}, dist = {} }`, and a dropped runner, as `python.tasks = {}`, becomes `mise.tasks."test:pytest" = {}`.
 
-Managed files move to the paths their tools read by default. gens writes ruff's base into `ruff.toml` value by value in place of `.loqui/python/ruff.toml`: a project deletes the seeded `extend = ".loqui/python/ruff.toml"` line and its empty `ignore`, and moves any other ignores to `ruff.lint.ignore` in `gens.ncl`. The changelog format moves from `.loqui/rust/cliff.toml` to `cliff.toml`: a project sets `changelog_config = "cliff.toml"` in its `release-plz.toml`. hk's gate moves from `.loqui/hk/` into `hk.pkl`, which gens now writes whole: a project moves the steps its `hk.pkl` added to `hk.layers.<name>` in `gens.ncl`, deletes `.loqui/hk/gate.pkl` and runs `gens sync --adopt` once. A dropped test task, as `mise.tasks."test:pytest" = {}`, drops its gate step. A sync removes the old files.
+Managed files move to the paths their tools read by default. gens writes ruff's base into `ruff.toml` value by value in place of `.loqui/python/ruff.toml`: a project deletes the seeded `extend = ".loqui/python/ruff.toml"` line and its empty `ignore`, and moves any other ignores to `ruff.lint.ignore` in `gens.ncl`. The changelog format moves from `.loqui/rust/cliff.toml` to `cliff.toml`: a project sets `changelog_config = "cliff.toml"` in its `release-plz.toml`. hk's gate moves from `.loqui/hk/` into `hk.pkl`, which gens now writes whole: a project moves the steps its `hk.pkl` added to `hk.layers.<name>` in `gens.ncl` and its own hooks to `hk.hooks`, deletes `.loqui/hk/gate.pkl` and runs `gens sync --adopt` once. A dropped test task, as `mise.tasks."test:pytest" = {}`, drops its gate step. A sync removes the old files.
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
@@ -170,7 +170,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 
 | Package | Managed | Project-owned extension point |
 |---|---|---|
-| common | `hk.pkl`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `LICENSE` files seeded | `gens.ncl` adds steps and changes a language's at `hk.layers`; `ci.yml` keeps the project's own jobs |
+| common | `hk.pkl`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `LICENSE` files seeded | `gens.ncl` adds steps and changes a language's at `hk.layers`, and hooks at `hk.hooks`; `ci.yml` keeps the project's own jobs |
 | rust | see [gens/rust](../../gens/rust/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, its values in `ruff.toml` | `gens.ncl` at `ruff`; `ruff.toml` keeps the project's own entries, `extend-per-file-ignores` among them, never `select` |
 | go | see [gens/go](../../gens/go/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |

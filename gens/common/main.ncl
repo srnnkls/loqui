@@ -65,6 +65,15 @@ let gens = import gens in
         | default
         = {},
 
+      hooks
+        | doc m%"
+          Hooks beside the gate's, by hk's hook name, each an hk `Hook` whose `steps` are hk `Step`s:
+          `hk.hooks.post-checkout.steps.worktreeinclude = { check = "git worktreeinclude apply --quiet" }`
+        "%
+        | { _ | { steps | Steps | optional, .. } }
+        | default
+        = {},
+
       outputs =
         let built =
           hk.layers
@@ -79,7 +88,7 @@ let gens = import gens in
           )
         in
         let group = fun name => built |> std.array.fold_left (fun steps layer => steps & layer."%{name}") {} in
-        let data = std.serialize 'Json { fast = group "fast", heavy = group "heavy", fixers = group "fixers" } in
+        let data = std.serialize 'Json { fast = group "fast", heavy = group "heavy", fixers = group "fixers", hooks = hk.hooks } in
         { "hk.pkl" = "%{hk.gate}\nlocal data = ###\"\"\"\n%{data}\n\"\"\"###\n" },
     },
 
