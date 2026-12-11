@@ -270,16 +270,16 @@ publish = ["okafor"]
 A project extends the cargo-deny policy in `gens.ncl`.
 
 ```scrut
-$ crate denied && project denied '  deny.sources.allow-git = ["https://github.com/srnnkls/markdown-it-rs"],' && gens_sync denied | grep allow-git && grep allow-git denied/deny.toml
-deny.toml#sources.allow-git[="https://github.com/srnnkls/markdown-it-rs"]: created ← deny.sources.allow-git @ loqui, set in gens.ncl
+$ crate denied && project denied '  cargo-deny.sources.allow-git = ["https://github.com/srnnkls/markdown-it-rs"],' && gens_sync denied | grep allow-git && grep allow-git denied/deny.toml
+deny.toml#sources.allow-git[="https://github.com/srnnkls/markdown-it-rs"]: created ← cargo-deny.sources.allow-git @ loqui, set in gens.ncl
 allow-git = ["https://github.com/srnnkls/markdown-it-rs"]
 ```
 
 A list it extends reads the package's own at the same path.
 
 ```scrut
-$ project denied '  deny.licenses.allow = loqui.rust.deny.licenses.allow @ ["BSL-1.0"],' && gens_sync denied | grep 'licenses.allow' && grep '^allow = ' denied/deny.toml
-deny.toml#licenses.allow[="BSL-1.0"]: created ← deny.licenses.allow @ loqui, set in gens.ncl
+$ project denied '  cargo-deny.licenses.allow = loqui.rust.cargo-deny.licenses.allow @ ["BSL-1.0"],' && gens_sync denied | grep 'licenses.allow' && grep '^allow = ' denied/deny.toml
+deny.toml#licenses.allow[="BSL-1.0"]: created ← cargo-deny.licenses.allow @ loqui, set in gens.ncl
 allow = ["Apache-2.0", "Apache-2.0 WITH LLVM-exception", "MIT", "Unicode-3.0", "BSL-1.0"]
 ```
 

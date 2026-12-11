@@ -28,7 +28,7 @@ in
       tools.go | doc "The Go version mise installs, from go.mod's toolchain or go directive" | String | default = go_version,
     },
 
-  golangci = {
+  golangci-lint = {
     module
       | doc "The Go module path, as go.mod declares it"
       | String
@@ -37,9 +37,9 @@ in
         if std.string.is_match "(?m)^module\\s" go_mod then
           gens.facts.go.module
         else
-          std.fail_with "golangci.module: the project has no go.mod declaring a module; set golangci.module in gens.ncl",
+          std.fail_with "golangci-lint.module: the project has no go.mod declaring a module; set golangci-lint.module in gens.ncl",
     outputs = {
-      ".golangci.yml" = (import "golangci.yml" as 'Template) { module = golangci.module },
+      ".golangci.yml" = (import "golangci.yml" as 'Template) { module = golangci-lint.module },
     },
   },
 

@@ -37,7 +37,7 @@ let pins = import "mise.toml" in
 
   clippy = gens.defaults (import "clippy.toml") & { outputs | not_exported = { "clippy.toml" = clippy } },
 
-  deny = gens.defaults (import "deny.toml") & { outputs | not_exported = { "deny.toml" = deny } },
+  cargo-deny = gens.defaults (import "deny.toml") & { outputs | not_exported = { "deny.toml" = cargo-deny } },
 
   release-plz =
     gens.defaults {

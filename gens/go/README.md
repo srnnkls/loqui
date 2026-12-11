@@ -4,16 +4,16 @@ The `go` package, `gens/go/main.ncl`, writes into the project:
 
 | File | What | Owner after the first write |
 |---|---|---|
-| `.golangci.yml` | golangci-lint's linters and formatters, with the module path from `go.mod`, or `golangci.module` in `gens.ncl` | gens |
+| `.golangci.yml` | golangci-lint's linters and formatters, with the module path from `go.mod`, or `golangci-lint.module` in `gens.ncl` | gens |
 | `mise.toml` | `[tools]` pins for Go, golangci-lint and GoReleaser, and the `test:go` task | gens, per value; the project's own entries stay beside them |
 | `.loqui/hk/layers/go.json` | the Go gate steps, `hk.layers.go` | gens, per value |
 | `.github/workflows/release-please.yml` | the release workflow | gens |
 | `release-please-config.json`, `.release-please-manifest.json` | release settings and the released version | seeded, then the project's |
 | `.goreleaser.yaml`, for a CLI | GoReleaser's builds and archives | seeded, then the project's |
 
-The package keeps each tool's values under the tool's name: `golangci` for `.golangci.yml`, `release-please` and `goreleaser` for the release; its pins and the `test:go` task join common's `mise`. Every value is a default: a project overrides it in `gens.ncl` with a plain field at its path, as `mise.tools.golangci-lint = "2.15.1"`.
+The package keeps each tool's values under the tool's name: `golangci-lint` for `.golangci.yml`, `release-please` and `goreleaser` for the release; its pins and the `test:go` task join common's `mise`. Every value is a default: a project overrides it in `gens.ncl` with a plain field at its path, as `mise.tools.golangci-lint = "2.15.1"`.
 
-mise's `go` pin, `mise.tools.go`, is the version `go.mod` asks for: its `toolchain` directive, else its `go` directive, with a bare minor version such as `go 1.27` taken as `1.27.0`. go.mod stays the one source: `go mod edit -toolchain=go1.27.2` moves the pin at the next sync, and the release jobs, which read `go.mod`, build with the same Go. A module without `go.mod` sets `mise.tools.go` in `gens.ncl`, as it sets `golangci.module`; a project whose own `go = "…"` line differs resolves it as [common](../../gens/common/README.md#update-a-project) describes.
+mise's `go` pin, `mise.tools.go`, is the version `go.mod` asks for: its `toolchain` directive, else its `go` directive, with a bare minor version such as `go 1.27` taken as `1.27.0`. go.mod stays the one source: `go mod edit -toolchain=go1.27.2` moves the pin at the next sync, and the release jobs, which read `go.mod`, build with the same Go. A module without `go.mod` sets `mise.tools.go` in `gens.ncl`, as it sets `golangci-lint.module`; a project whose own `go = "…"` line differs resolves it as [common](../../gens/common/README.md#update-a-project) describes.
 
 Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
