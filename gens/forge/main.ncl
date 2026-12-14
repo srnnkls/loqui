@@ -6,35 +6,50 @@ let github_actions_integration_id = 15368 in
 
   github =
     gens.defaults {
-      # GitHub's ruleset REST API body.
       rulesets.ci =
         (import "ruleset.yaml")
         & {
-          rules = [
-            {
-              type = "required_status_checks",
-              parameters = {
-                strict_required_status_checks_policy = false,
-                do_not_enforce_on_create = false,
-                required_status_checks =
-                  ci.github.checks
-                  |> std.array.map (fun check =>
-                    { context = check, integration_id = github_actions_integration_id }
-                  ),
-              },
-            },
-          ],
+          rules.required_status_checks.parameters = {
+            strict_required_status_checks_policy = false,
+            do_not_enforce_on_create = false,
+          },
         },
       actions = { default_workflow_permissions = "read", can_approve_pull_request_reviews = true },
     }
     & {
-      outputs = {
-        ".github/settings.yml" = {
-          version = 1,
-          rulesets = gens.freeze (std.record.values github.rulesets),
-          actions = github.actions,
+      rulesets
+        | doc m%"
+          GitHub's rulesets by name, each a ruleset REST API body whose `rules` are keyed by rule
+          type: `github.rulesets.ci.rules.required_signatures = {}`
+        "%,
+      rulesets.ci.rules.required_status_checks.parameters.required_status_checks
+        | default
+        =
+          ci.github.checks
+          |> std.array.map (fun check =>
+            { context = check, integration_id = github_actions_integration_id }
+          ),
+      outputs =
+        let ruleset_body = fun key ruleset =>
+          let keyed = std.record.get_or "rules" {} ruleset in
+          let rules =
+            if !std.is_record keyed then
+              std.fail_with "github.rulesets.%{key}.rules: key the rules by type, as `rules.required_signatures = {}`"
+            else
+              keyed
+              |> std.record.to_array
+              |> std.array.map (fun { field, value } => { type = field } & value)
+          in
+          std.record.update "rules" rules ruleset
+        in
+        {
+          ".github/settings.yml" = {
+            version = 1,
+            rulesets =
+              gens.freeze (github.rulesets |> std.record.map ruleset_body |> std.record.values),
+            actions = github.actions,
+          },
         },
-      },
     },
 
   ci.github.checks | Array String,
