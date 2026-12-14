@@ -94,6 +94,16 @@ hooks {
 local data = ###"""
 {
   "fast": {
+    "nickel-format": {
+      "check": "nickel format --check {{ files }}",
+      "exclude": [
+        ".gens/**"
+      ],
+      "fix": "nickel format {{ files }}",
+      "glob": [
+        "**/*.ncl"
+      ]
+    },
     "python-format": {
       "check": "ruff format --check",
       "fix": "ruff format",
@@ -130,6 +140,15 @@ local data = ###"""
     }
   },
   "fixers": {
+    "nickel-format": {
+      "exclude": [
+        ".gens/**"
+      ],
+      "fix": "nickel format {{ files }}",
+      "glob": [
+        "**/*.ncl"
+      ]
+    },
     "python-format": {
       "fix": "ruff format",
       "glob": [

@@ -28,5 +28,11 @@ let loqui = import loqui in
       python-ruff.glob = fast.python-ruff.glob @ ["**/*.md"],
       python-format.glob = fast.python-format.glob @ ["**/*.md"],
     },
+  hk.layers.nickel.fast.nickel-format = {
+    glob = ["**/*.ncl"],
+    exclude = [".gens/**"],
+    check = "nickel format --check {{ files }}",
+    fix = "nickel format {{ files }}",
+  },
   ci.github.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
 }
