@@ -2,7 +2,9 @@ let gens = import gens in
 let seeded = fun record =>
   record
   |> std.record.to_array
-  |> std.array.fold_left (fun marked { field, value } => marked & { "%{field}" | gens.Seed = value }) {}
+  |> std.array.fold_left
+    (fun marked { field, value } => marked & { "%{field}" | gens.Seed = value })
+    {}
 in
 let dist_workspace = import "dist/dist-workspace.toml" in
 let pins = import "mise.toml" in
@@ -16,7 +18,10 @@ let pins = import "mise.toml" in
     }
     & {
       package.rust-version | default =
-        mise.tools.rust.version |> std.string.split "." |> std.array.slice 0 2 |> std.string.join ".",
+        mise.tools.rust.version
+        |> std.string.split "."
+        |> std.array.slice 0 2
+        |> std.string.join ".",
       package.repository
         | doc "The repository's https URL, which cargo-dist and crates.io link to"
         | String
@@ -26,18 +31,35 @@ let pins = import "mise.toml" in
       package.license | default = license.spdx,
       outputs = {
         "Cargo.toml" =
-          { lints = cargo.lints, package = cargo.package, workspace = cargo.workspace, profile = cargo.profile }
-          # A license granting none keeps the crates off every registry, unless the project names one.
+          {
+            lints = cargo.lints,
+            package = cargo.package,
+            workspace = cargo.workspace,
+            profile = cargo.profile,
+          }
+          # A license granting none keeps the crates off every registry, unless the project
+          # names one.
           & (if license.private then { package.publish | default = false } else {}),
-        "rust-toolchain.toml" = { toolchain = { channel = mise.tools.rust.version, components = mise.tools.rust.components } },
+        "rust-toolchain.toml" = {
+          toolchain = {
+            channel = mise.tools.rust.version,
+            components = mise.tools.rust.components,
+          },
+        },
       },
     },
 
-  rustfmt = gens.defaults (import "rustfmt.toml") & { outputs | not_exported = { "rustfmt.toml" = rustfmt } },
+  rustfmt =
+    gens.defaults (import "rustfmt.toml")
+    & { outputs | not_exported = { "rustfmt.toml" = rustfmt } },
 
-  clippy = gens.defaults (import "clippy.toml") & { outputs | not_exported = { "clippy.toml" = clippy } },
+  clippy =
+    gens.defaults (import "clippy.toml")
+    & { outputs | not_exported = { "clippy.toml" = clippy } },
 
-  cargo-deny = gens.defaults (import "deny.toml") & { outputs | not_exported = { "deny.toml" = cargo-deny } },
+  cargo-deny =
+    gens.defaults (import "deny.toml")
+    & { outputs | not_exported = { "deny.toml" = cargo-deny } },
 
   release-plz =
     gens.defaults {
@@ -63,14 +85,19 @@ let pins = import "mise.toml" in
               seeded dist_workspace.dist
               & { cargo-dist-version = mise.tools.cargo-dist }
               # cargo-dist builds a package Cargo keeps unpublished only when told to.
-              & (if std.record.get_or "publish" true cargo.outputs."Cargo.toml".package == false then { dist = true } else {}),
+              & (
+                let publish = std.record.get_or "publish" true cargo.outputs."Cargo.toml".package in
+                if publish == false then { dist = true } else {}
+              ),
         }
       else
         {}
     )
     & { outputs | not_exported = { "dist-workspace.toml" = cargo-dist } },
 
-  mise = gens.defaults { tools = pins.tools } & { tasks."test:cargo" | default = pins.tasks."test:cargo" },
+  mise =
+    gens.defaults { tools = pins.tools }
+    & { tasks."test:cargo" | default = pins.tasks."test:cargo" },
 
   license.spdx | String,
   license.private | Bool,
@@ -80,18 +107,36 @@ let pins = import "mise.toml" in
     gens.defaults {
       fast = {
         rust-fmt = { glob = rust_glob, check = "cargo fmt --all --check", fix = "cargo fmt --all" },
-        rust-clippy = { glob = rust_glob, check = "cargo clippy --workspace --all-targets -- -D warnings" },
+        rust-clippy = {
+          glob = rust_glob,
+          check = "cargo clippy --workspace --all-targets -- -D warnings",
+        },
         # A workspace without a binary has no dist-workspace.toml and no cargo-dist.
         rust-dist = {
-          glob = ["dist-workspace.toml", "**/Cargo.toml", ".github/workflows/release.yml", "mise.toml"],
+          glob = [
+            "dist-workspace.toml",
+            "**/Cargo.toml",
+            ".github/workflows/release.yml",
+            "mise.toml",
+          ],
           depends = "gens",
           check = "test ! -f dist-workspace.toml || dist generate --check",
           fix = "test ! -f dist-workspace.toml || dist generate",
         },
       },
-      heavy.rust-deny = { glob = ["**/Cargo.toml", "Cargo.lock", "deny.toml"], check = "cargo deny --all-features check" },
+      heavy.rust-deny = {
+        glob = ["**/Cargo.toml", "Cargo.lock", "deny.toml"],
+        check = "cargo deny --all-features check",
+      },
     }
-    & (if mise.tasks."test:cargo" == {} then {} else gens.defaults { heavy.rust-test = { glob = rust_glob, check = "mise run test:cargo" } }),
+    & (
+      if mise.tasks."test:cargo" == {} then
+        {}
+      else
+        gens.defaults { heavy.rust-test = { glob = rust_glob, check = "mise run test:cargo" } }
+    ),
 
-  ci.github.setup.rust-cache | default = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0" },
+  ci.github.setup.rust-cache
+    | default
+    = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0" },
 }

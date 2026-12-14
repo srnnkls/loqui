@@ -5,7 +5,9 @@ let pins = import "mise.toml" in
 
   ty = gens.defaults (import "ty.toml") & { outputs | not_exported = { "ty.toml" = ty } },
 
-  mise = gens.defaults { tools = pins.tools } & { tasks."test:pytest" | default = pins.tasks."test:pytest" },
+  mise =
+    gens.defaults { tools = pins.tools }
+    & { tasks."test:pytest" | default = pins.tasks."test:pytest" },
 
   hk.layers.python =
     let python_glob = ["**/*.py", "**/*.pyi", "pyproject.toml", "ruff.toml", "ty.toml"] in
@@ -16,5 +18,10 @@ let pins = import "mise.toml" in
         python-ty = { glob = python_glob, check = "ty check --error-on-warning" },
       },
     }
-    & (if mise.tasks."test:pytest" == {} then {} else gens.defaults { heavy.python-test = { glob = python_glob, check = "mise run test:pytest" } }),
+    & (
+      if mise.tasks."test:pytest" == {} then
+        {}
+      else
+        gens.defaults { heavy.python-test = { glob = python_glob, check = "mise run test:pytest" } }
+    ),
 }

@@ -23,9 +23,9 @@ let gens = import gens in
 
       layers
         | doc m%"
-          The hk steps each package, or the project under a name of its own, adds to the gate: fast
-          and heavy run in the gate, fixers in `hk fix`, joined by every fast step with a fix, without
-          its check
+          The hk steps each package, or the project under a name of its own, adds to the
+          gate: fast and heavy run in the gate, fixers in `hk fix`, joined by every fast
+          step with a fix, without its check
         "%
         | { _ | Layer }
         | default
@@ -33,7 +33,8 @@ let gens = import gens in
 
       hooks
         | doc m%"
-          Hooks beside the gate's, by hk's hook name, each an hk `Hook` whose `steps` are hk `Step`s:
+          Hooks beside the gate's, by hk's hook name, each an hk `Hook` whose `steps` are
+          hk `Step`s:
           `hk.hooks.post-checkout.steps.worktreeinclude = { check = "git worktreeinclude apply --quiet" }`
         "%
         | { _ | { steps | Steps | optional, .. } }
@@ -45,16 +46,31 @@ let gens = import gens in
           hk.layers
           |> std.record.values
           |> std.array.map (fun layer =>
-            let fixing = layer.fast |> std.record.filter (fun _ step => std.record.has_field "fix" step) in
+            let fixing =
+              layer.fast |> std.record.filter (fun _ step => std.record.has_field "fix" step)
+            in
             {
               fast = layer.fast,
               heavy = layer.heavy,
-              fixers = (fixing |> std.record.map (fun _ step => std.record.remove "check" step)) & layer.fixers,
+              fixers =
+                (fixing |> std.record.map (fun _ step => std.record.remove "check" step))
+                & layer.fixers,
             }
           )
         in
-        let group = fun name => built |> std.array.fold_left (fun steps layer => steps & layer."%{name}") {} in
-        let data = std.serialize 'Json { fast = group "fast", heavy = group "heavy", fixers = group "fixers", hooks = hk.hooks } in
+        let group = fun name =>
+          built |> std.array.fold_left (fun steps layer => steps & layer."%{name}") {}
+        in
+        let data =
+          std.serialize
+            'Json
+            {
+              fast = group "fast",
+              heavy = group "heavy",
+              fixers = group "fixers",
+              hooks = hk.hooks,
+            }
+        in
         { "hk.pkl" = "%{hk.gate}\nlocal data = ###\"\"\"\n%{data}\n\"\"\"###\n" },
     },
 
@@ -98,7 +114,11 @@ let gens = import gens in
         |> match {
           'Mit notice => { "LICENSE" | gens.Seed = mit notice },
           'Apache2 notice => { "LICENSE" | gens.Seed = apache notice },
-          'MitOrApache2 notice => { "LICENSE-MIT" | gens.Seed = mit notice, "LICENSE-APACHE" | gens.Seed = apache notice },
+          'MitOrApache2 notice =>
+            {
+              "LICENSE-MIT" | gens.Seed = mit notice,
+              "LICENSE-APACHE" | gens.Seed = apache notice,
+            },
           'Proprietary notice => { "LICENSE" | gens.Seed = proprietary notice },
         },
     },

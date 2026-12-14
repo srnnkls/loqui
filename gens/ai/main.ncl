@@ -37,7 +37,9 @@ let escape = fun path => std.string.replace "." "\\." path in
           let header = import "header.cue" as 'Text in
           let managed =
             ai.fas.managed
-            |> std.array.map (fun path => if std.string.is_match "/$" path then escape path else "%{escape path}$")
+            |> std.array.map (fun path =>
+              if std.string.is_match "/$" path then escape path else "%{escape path}$"
+            )
             |> std.string.join "|"
           in
           let guide = fun language entry =>
@@ -63,7 +65,12 @@ let escape = fun path => std.string.replace "." "\\." path in
             }
           "%
           in
-          let guide_rules = ai.fas.guides |> std.record.filter (fun language _ => std.record.has_field language hk.layers) |> std.record.to_array |> std.array.map (fun entry => guide entry.field entry.value) in
+          let guide_rules =
+            ai.fas.guides
+            |> std.record.filter (fun language _ => std.record.has_field language hk.layers)
+            |> std.record.to_array
+            |> std.array.map (fun entry => guide entry.field entry.value)
+          in
           std.string.join "\n\n" ([header, managed_rule] @ guide_rules) ++ "\n",
     },
 
@@ -72,12 +79,13 @@ let escape = fun path => std.string.replace "." "\\." path in
         let freeze_hooks = fun harness =>
           let config = std.record.get_or "config" {} harness in
           if std.record.has_field "hooks" config then
-            let hooks = config.hooks |> std.record.map (fun _event handlers => gens.freeze handlers) in
+            let hooks = config.hooks |> std.record.map (fun _event => gens.freeze) in
             std.record.update "config" (std.record.update "hooks" hooks config) harness
           else
             harness
         in
-        std.record.update "harness" (ai.henia.harness |> std.record.map (fun _name harness => freeze_hooks harness)) ai.henia,
+        let harness = ai.henia.harness |> std.record.map (fun _name => freeze_hooks) in
+        std.record.update "harness" harness ai.henia,
       ".fas/rules/loqui/loqui.cue" = ai.fas.rules,
     },
   },

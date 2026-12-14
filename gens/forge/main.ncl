@@ -17,7 +17,10 @@ let github_actions_integration_id = 15368 in
                 strict_required_status_checks_policy = false,
                 do_not_enforce_on_create = false,
                 required_status_checks =
-                  ci.github.checks |> std.array.map (fun check => { context = check, integration_id = github_actions_integration_id }),
+                  ci.github.checks
+                  |> std.array.map (fun check =>
+                    { context = check, integration_id = github_actions_integration_id }
+                  ),
               },
             },
           ],

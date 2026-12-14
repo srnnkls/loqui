@@ -1,4 +1,7 @@
 let gens = import gens in
+let product = fun combos values =>
+  combos |> std.array.flat_map (fun combo => values |> std.array.map (fun value => combo @ [value]))
+in
 {
   ci = {
     github =
@@ -30,22 +33,22 @@ let gens = import gens in
             else
               let combinations =
                 std.record.fields matrix
-                |> std.array.fold_left
-                  (fun combos axis =>
-                    combos
-                    |> std.array.flat_map (fun combo => matrix."%{axis}" |> std.array.map (fun value => combo @ [std.to_string value]))
-                  )
-                  [[]]
+                |> std.array.map (fun axis => std.array.map std.to_string matrix."%{axis}")
+                |> std.array.fold_left product [[]]
               in
               if std.record.is_empty matrix then
                 [name]
               else
-                combinations |> std.array.map (fun values => "%{name} (%{std.string.join ", " values})"),
+                combinations
+                |> std.array.map (fun values => "%{name} (%{std.string.join ", " values})"),
       },
     outputs =
       let workflow = ci.github.workflow in
       let gate_steps = workflow.jobs.gate.steps in
       let setup_steps = std.record.values ci.github.setup in
+      let steps_with_setup =
+        std.array.drop_last gate_steps @ setup_steps @ [std.array.last gate_steps]
+      in
       {
         ".github/workflows/ci.yml" = {
           name = workflow.name,
@@ -56,8 +59,7 @@ let gens = import gens in
             runs-on = workflow.jobs.gate.runs-on,
             timeout-minutes = workflow.jobs.gate.timeout-minutes,
             strategy = gens.freeze workflow.jobs.gate.strategy,
-            steps =
-              gens.freeze (std.array.drop_last gate_steps @ setup_steps @ [std.array.last gate_steps]),
+            steps = gens.freeze steps_with_setup,
           },
         },
       },
