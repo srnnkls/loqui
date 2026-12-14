@@ -1,6 +1,6 @@
-# The forge package
+# The git package
 
-`forge` holds `github`: the repository settings, for gh-settings, whose ruleset `ci` requires the
+`git` holds `git.forge.github`: the repository settings, for gh-settings, whose ruleset `ci` requires the
 checks of the CI workflow's gate job on the default branch, and the task applying them.
 
 ```scrut
@@ -9,7 +9,7 @@ ready
 ```
 
 ```scrut
-$ mkdir -p forged && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.forge\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >forged/gens.ncl && gens_sync forged | outcomes | grep -E 'settings|forge'
+$ mkdir -p forged && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.git\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >forged/gens.ncl && gens_sync forged | outcomes | grep -E 'settings|forge'
    4 .github/settings.yml created
 ```
 
@@ -61,17 +61,17 @@ $ printf '& { ci.github.checks = ["gate (31.1, ubuntu-latest)"] }\n' >>forged/ge
 
 ## Overriding the settings
 
-A project overrides any value of forge's in `gens.ncl` at its path: a ruleset's fields, a list
+A project overrides any value of the package's in `gens.ncl` at its path: a ruleset's fields, a list
 whole, and the workflow token's settings.
 
 ```scrut
-$ mkdir -p tuned && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.forge\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& { git.forge.github.rulesets.ci.enforcement = "evaluate", git.forge.github.rulesets.ci.conditions.ref_name.include = ["refs/heads/release"], git.forge.github.actions.can_approve_pull_request_reviews = false }\n' >tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '.rulesets[0] | [.enforcement, .conditions.ref_name]' tuned/.github/settings.yml && yq -o json -I0 '.actions' tuned/.github/settings.yml
+$ mkdir -p tuned && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.git\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& { git.forge.github.rulesets.ci.enforcement = "evaluate", git.forge.github.rulesets.ci.conditions.ref_name.include = ["refs/heads/release"], git.forge.github.actions.can_approve_pull_request_reviews = false }\n' >tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '.rulesets[0] | [.enforcement, .conditions.ref_name]' tuned/.github/settings.yml && yq -o json -I0 '.actions' tuned/.github/settings.yml
 ["evaluate",{"exclude":[],"include":["refs/heads/release"]}]
 {"can_approve_pull_request_reviews":false,"default_workflow_permissions":"read"}
 ```
 
 A ruleset's rules are keyed by type: a project changes one of a rule's parameters and keeps the
-rest, the checks among them, or adds a rule beside forge's.
+rest, the checks among them, or adds a rule beside the package's.
 
 ```scrut
 $ printf '& { git.forge.github.rulesets.ci.rules.required_status_checks.parameters.strict_required_status_checks_policy = true, git.forge.github.rulesets.ci.rules.required_linear_history = {} }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '[.rulesets[0].rules[] | .type]' tuned/.github/settings.yml && yq -o json -I0 '.rulesets[0].rules[1].parameters | [.strict_required_status_checks_policy, .do_not_enforce_on_create, [.required_status_checks[].context]]' tuned/.github/settings.yml
@@ -87,7 +87,7 @@ $ printf '& { git.forge.github.rulesets.ci.rules.required_status_checks.paramete
 ["gate (ubuntu-latest)","docs"]
 ```
 
-A project adds rulesets of its own, keyed by name beside forge's `ci`, and settings of its own to the file, which gens keeps; `gh-settings validate` checks the file offline.
+A project adds rulesets of its own, keyed by name beside the package's `ci`, and settings of its own to the file, which gens keeps; `gh-settings validate` checks the file offline.
 
 ```scrut
 $ printf '& { git.forge.github.rulesets.signed = { name = "signed", target = "branch", enforcement = "active", conditions.ref_name = { include = ["~ALL"], exclude = [] }, rules = { required_signatures = {}, non_fast_forward = {} } } }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -i '.repository.has_wiki = false' tuned/.github/settings.yml && gens_sync tuned --check && yq -o json -I0 '[.rulesets[] | {"name": .name, "rules": [.rules[].type]}]' tuned/.github/settings.yml && gh-settings validate --strict --config tuned/.github/settings.yml | grep -c 'is valid'
@@ -125,7 +125,7 @@ A project whose `ci.yml` predates the `ci` package takes it over with `--adopt`:
 and a step gens replaces takes its pin comment along.
 
 ```scrut
-$ crate seeded && mkdir -p seeded/.github/workflows && sed 's/mise-action@[0-9a-f]* # v5.4.0/mise-action@1111111111111111111111111111111111111111 # v5.3.0/' "$TESTDIR/fixtures/seeded-ci.yml" | yq '.jobs.docs = {"runs-on": "ubuntu-latest", "steps": [{"run": "mdbook build"}]}' >seeded/.github/workflows/ci.yml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.rust & loqui.forge\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' >seeded/gens.ncl && gens_sync seeded | grep ci.yml | sed 's/ ← .*//'
+$ crate seeded && mkdir -p seeded/.github/workflows && sed 's/mise-action@[0-9a-f]* # v5.4.0/mise-action@1111111111111111111111111111111111111111 # v5.3.0/' "$TESTDIR/fixtures/seeded-ci.yml" | yq '.jobs.docs = {"runs-on": "ubuntu-latest", "steps": [{"run": "mdbook build"}]}' >seeded/.github/workflows/ci.yml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.rust & loqui.git\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' >seeded/gens.ncl && gens_sync seeded | grep ci.yml | sed 's/ ← .*//'
 .github/workflows/ci.yml#jobs.gate.steps: conflict, set outside gens; --adopt takes it over
 ```
 
