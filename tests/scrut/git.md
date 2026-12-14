@@ -79,8 +79,16 @@ $ printf '& { gh-settings.rulesets.ci.rules.required_status_checks.parameters.st
 [true,false,["gate (ubuntu-latest)","gate (macos-latest)"]]
 ```
 
-The required checks are a value like any other: a project that requires a job of its own beside
-the gate sets them whole.
+A project that requires a job of its own beside the gate adds it to the checks the gate's matrix
+derives, restating none.
+
+```scrut
+$ printf '& { github-actions.checks = loqui.ci.github-actions.checks @ ["docs"] }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '[.rulesets[0].rules[1].parameters.required_status_checks[].context]' tuned/.github/settings.yml
+["gate (ubuntu-latest)","gate (macos-latest)","docs"]
+```
+
+The required checks are a value like any other: set whole, they name checks of any app by its
+`integration_id`.
 
 ```scrut
 $ printf '& { gh-settings.rulesets.ci.rules.required_status_checks.parameters.required_status_checks = [{ context = "gate (ubuntu-latest)", integration_id = 15368 }, { context = "docs", integration_id = 15368 }] }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '[.rulesets[0].rules[1].parameters.required_status_checks[].context]' tuned/.github/settings.yml

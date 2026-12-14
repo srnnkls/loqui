@@ -20,6 +20,18 @@ A project overrides a package's values in a record merged right after the packag
 & { github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }
 ```
 
+A list the project sets replaces the package's whole. The project adds to one with `@` on the package's value, and drops an item with `std.array.filter` on it, restating nothing:
+
+```nickel
+& loqui.rust
+& {
+  cargo-deny.licenses.allow =
+    loqui.rust.cargo-deny.licenses.allow
+    |> std.array.filter (fun id => id != "Apache-2.0 WITH LLVM-exception")
+    |> (fun ids => ids @ ["Zlib"]),
+}
+```
+
 The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { golangci-lint.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `release-please.release` in `gens.ncl` says, from the version of its latest tag; see [gens/go](../../gens/go/README.md#go-release). The elisp and zig packages each need one line in the project's build:
 
 | Package | Line |
@@ -70,7 +82,7 @@ It writes `.github/settings.yml`, the repository settings [gh-settings](https://
 
 A project adds rulesets of its own in `gens.ncl`, keyed by name beside the git package's, as `gh-settings.rulesets.signed = { name = "signed", … }`, and changes any value of the git package's at its path, as `gh-settings.rulesets.ci.enforcement = "evaluate"`. A ruleset's `rules` are keyed by rule type, the body of each its `parameters`: `gh-settings.rulesets.ci.rules.required_linear_history = {}` adds a rule beside git's, and `gh-settings.rulesets.ci.rules.required_status_checks.parameters.strict_required_status_checks_policy = true` changes one parameter and keeps the rest. gens writes `rulesets` whole, so an edit to it in the file is a conflict. Other settings, such as `repository` or `labels`, go into the file, which gens keeps.
 
-GitHub names a job's check after the job and, in a matrix, its values in key order: the gate job on Ubuntu and macOS reports `gate (ubuntu-latest)` and `gate (macos-latest)`. `github-actions.checks` derives them from the gate job's matrix, so a matrix a project changes in `gens.ncl` changes the ruleset at the next sync; a matrix with `include` or `exclude` fails the sync until `gens.ncl` sets `github-actions.checks`. A job the project adds to the workflow is not required; it joins the ruleset when `gens.ncl` sets `gh-settings.rulesets.ci.rules.required_status_checks.parameters.required_status_checks` whole, the gate's checks among them.
+GitHub names a job's check after the job and, in a matrix, its values in key order: the gate job on Ubuntu and macOS reports `gate (ubuntu-latest)` and `gate (macos-latest)`. `github-actions.checks` derives them from the gate job's matrix, so a matrix a project changes in `gens.ncl` changes the ruleset at the next sync; a matrix with `include` or `exclude` fails the sync until `gens.ncl` sets `github-actions.checks`. A job the project adds to the workflow is not required; it joins the ruleset beside the gate's checks with `github-actions.checks = loqui.ci.github-actions.checks @ ["docs"]` while the project keeps loqui's gate matrix. `loqui.ci.github-actions.checks` reads that matrix, so a project that changes it lists `github-actions.checks` whole. A check another app reports takes its own `integration_id`: `gens.ncl` then sets `gh-settings.rulesets.ci.rules.required_status_checks.parameters.required_status_checks` whole.
 
 ## Set up agents
 
