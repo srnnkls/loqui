@@ -1,3 +1,7 @@
+---
+shell: .loqui/scrut/shell
+---
+
 # The rust package of the loqui gens registry
 
 The loqui repository is a gens registry: `gens.ncl` names its packages, and

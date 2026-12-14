@@ -1,3 +1,7 @@
+---
+shell: .loqui/scrut/shell
+---
+
 # The go package's release
 
 `gens/go/main.ncl` releases a Go module with release-please: a workflow keeping a release PR

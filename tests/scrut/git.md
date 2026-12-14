@@ -1,3 +1,7 @@
+---
+shell: .loqui/scrut/shell
+---
+
 # The git package
 
 `git` holds `gh-settings`: the repository settings gh-settings applies, whose ruleset `ci` requires the

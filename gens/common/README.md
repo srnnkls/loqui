@@ -181,6 +181,25 @@ After that, the project runs:
 
 A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `mise.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with an empty record, as `mise.tasks."test:pytest" = {}`, which drops the gate step that runs it. With no `test:*` task, `mise run test` fails.
 
+## Keep scrut suites out of the hook's repository
+
+`cli` holds `scrut`, the shell for [scrut](https://github.com/facebookincubator/scrut) suites that call git. Git exports `GIT_DIR`, `GIT_INDEX_FILE` and more to its hooks, so a suite the gate runs creates its fixture repositories in the repository running the hook. scrut starts each block's bash from its own environment, which makes an `unset` in a setup block hold for that block alone; the shell starts every block without the variables `git rev-parse --local-env-vars` lists, `GIT_CEILING_DIRECTORIES` and `GIT_NAMESPACE`.
+
+```bash
+gens init loqui.cli
+chmod +x .loqui/scrut/shell
+```
+
+gens writes `.loqui/scrut/shell` without the executable bit scrut needs to start it: the project sets it once and commits the file, and git keeps the bit in every clone, gens on every sync. Only a document that calls git takes the shell, in its frontmatter:
+
+```markdown
+---
+shell: .loqui/scrut/shell
+---
+```
+
+scrut resolves the path from its working directory, so the suite runs from the repository root, as `scrut test tests/scrut`. A project sets a shell of its own at `scrut.shell` in `gens.ncl`.
+
 ## Hooks and CI
 
 The gate defines one step set and runs it in three places:
@@ -221,6 +240,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | elisp | `.loqui/elisp/strict.el` | `Eask` loads it |
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
+| cli | `.loqui/scrut/shell`, its executable bit the project's | a scrut document's frontmatter takes it, `shell: .loqui/scrut/shell` |
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `mise.hooks.postinstall` in `gens.ncl`.
 

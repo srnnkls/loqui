@@ -81,6 +81,18 @@
       source = 'registry,
     },
   },
+  ".loqui/scrut/shell" = {
+    registries = {
+      scrut = {
+        registry = "loqui",
+      },
+    },
+    text = {
+      hash = "020939f8d55718484f4c2c166c36f65c9d598a0bdb4a5190951a6f76a874a01e",
+      origin = "scrut/scrut.shell",
+      source = 'registry,
+    },
+  },
   LICENSE = {
     registries = {
       license = {

@@ -1,3 +1,7 @@
+---
+shell: .loqui/scrut/shell
+---
+
 # The language packages beside rust
 
 `common` is the gate every project merges; each language package adds its lint configuration,

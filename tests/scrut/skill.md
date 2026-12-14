@@ -1,3 +1,7 @@
+---
+shell: .loqui/scrut/shell
+---
+
 # The loqui skill as a project reads it
 
 A project depending on loqui reads the guides and package docs through `henia show`, and its
