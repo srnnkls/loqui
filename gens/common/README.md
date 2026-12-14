@@ -7,7 +7,7 @@ Strict lint, format, type-check, and hook configuration for projects that follow
 ```bash
 mise use -g github:srnnkls/gens        # once per machine
 gens init --git github:srnnkls/loqui common ci rust python
-gens init python                       # add a language to a bound project
+gens init loqui.python                 # add a language to a bound project
 gens init --git github:srnnkls/loqui common   # the gate alone
 ```
 
@@ -55,7 +55,7 @@ A sync seeds each license file once, so a change of terms leaves the files of th
 `forge` holds `github`, which needs `ci` and makes GitHub refuse a merge into the default branch until CI passes, for everyone, administrators included:
 
 ```bash
-gens init forge
+gens init loqui.forge
 gh-settings sync
 ```
 
@@ -70,7 +70,7 @@ GitHub names a job's check after the job and, in a matrix, its values in key ord
 `ai` holds `henia` and `fas`, which set up coding agents for the project:
 
 ```bash
-gens init ai
+gens init loqui.ai
 henia sync
 ```
 
@@ -123,7 +123,7 @@ Managed files move to the paths their tools read by default. gens writes ruff's 
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
-common's CI workflow moves into the package `ci`, under `ci.github`: a project that runs it adds the package, `gens init ci`, or a sync removes `.github/workflows/ci.yml`, and its `ci.workflow` and `ci.setup` in `gens.ncl` become `ci.github.workflow` and `ci.github.setup`. forge requires the gate job's own checks and drops the `loqui-gate` job: a sync removes the job from `ci.yml`, its `github-gate-job` step and `.loqui/forge/github.py`, and `.github/settings.yml` holds the ruleset `ci` in place of `loqui gate`. gh-settings keeps a ruleset the file no longer lists, and `loqui gate` requires a check no job reports any more: after `gh-settings sync` applies `ci`, delete `loqui gate` in the repository's rules settings. The `loqui:protect` task goes; `gh-settings sync` applies the settings.
+common's CI workflow moves into the package `ci`, under `ci.github`: a project that runs it adds the package, `gens init loqui.ci`, or a sync removes `.github/workflows/ci.yml`, and its `ci.workflow` and `ci.setup` in `gens.ncl` become `ci.github.workflow` and `ci.github.setup`. forge requires the gate job's own checks and drops the `loqui-gate` job: a sync removes the job from `ci.yml`, its `github-gate-job` step and `.loqui/forge/github.py`, and `.github/settings.yml` holds the ruleset `ci` in place of `loqui gate`. gh-settings keeps a ruleset the file no longer lists, and `loqui gate` requires a check no job reports any more: after `gh-settings sync` applies `ci`, delete `loqui gate` in the repository's rules settings. The `loqui:protect` task goes; `gh-settings sync` applies the settings.
 
 The language packages write their gate steps as data, `.loqui/hk/layers/<language>.json`, in place of `.loqui/hk/<language>.pkl`, and a sync moves them. A `hk.pkl` that amends a language's step, as `glob = super.glob + …`, sets it in `gens.ncl` at `hk.layers.<language>` instead: hk's Pkl evaluator resolves no `super` for steps read from the layers.
 
