@@ -4,6 +4,7 @@ let loqui = import loqui in
   gens = "0.1",
   packages = {
     common = "gens/common",
+    ai = "gens/ai",
     bash = "gens/bash",
     elisp = "gens/elisp",
     forge = "gens/forge",

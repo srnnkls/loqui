@@ -65,6 +65,26 @@ A project adds rulesets of its own in `gens.ncl`, keyed by name beside forge's, 
 
 GitHub names a job's check after the job and, in a matrix, its values in key order: the gate job on Ubuntu and macOS reports `gate (ubuntu-latest)` and `gate (macos-latest)`. `ci.github.checks` derives them from the gate job's matrix, so a matrix a project changes in `gens.ncl` changes the ruleset at the next sync; a matrix with `include` or `exclude` fails the sync until `gens.ncl` sets `ci.github.checks`. A job the project adds to the workflow is not required; it joins the ruleset as `github.rulesets.ci.rules` in `gens.ncl`.
 
+## Set up agents
+
+`ai` holds `henia` and `fas`, which set up coding agents for the project:
+
+```bash
+gens init ai
+mise run loqui:ai
+```
+
+`ai.henia` writes `henia.toml` value by value: a dependency on the loqui skill, and for Claude Code and Codex the hooks running `fas eval` on every event fas serves. `mise run loqui:ai` runs `henia sync`, which fetches the skill at the commit `henia.lock` pins, and `henia install`, which writes the skill into `.claude/` and `.codex/` and merges the hooks into `.claude/settings.json` and `.codex/config.toml`. A project adds a harness or a hook in `gens.ncl` at `ai.henia.harness`, and other henia settings to the file, which gens keeps.
+
+`ai.fas` writes `.fas/rules/loqui/loqui.cue`, the rules fas evaluates beside the user's own:
+
+| Rule | Does |
+|---|---|
+| `loqui-gens-managed` | denies an edit to a path gens writes whole, `ai.fas.managed`: `hk.pkl`, `gens.lock`, `.gens/` and `.loqui/` |
+| `loqui-guide-<language>` | points an agent editing the language's files to its loqui guide, once the project merges the language's package |
+
+A project adds paths at `ai.fas.managed`, as `ai.fas.managed = loqui.ai.ai.fas.managed @ ["ty.toml"]`, and changes a guide at `ai.fas.guides.<language>`; its own rules go into `.fas/rules/` beside `loqui/`. The gate's `fas-vet` step runs `fas vet` on the rules.
+
 ## Update a project
 
 `gens update` moves the loqui registry pin in `gens.lock` and syncs what changed; `hk check --all` then runs the full gate.

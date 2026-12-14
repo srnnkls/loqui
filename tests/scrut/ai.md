@@ -1,0 +1,53 @@
+# The ai package
+
+`ai` holds `henia`, the project's `henia.toml`: the loqui skill and the fas hooks of each harness,
+and `fas`, the rules fas evaluates in them, written into `.fas/rules/loqui/`.
+
+```scrut
+$ source "$TESTDIR"/_setup.sh && eval_edit() { printf '{"hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"%s","old_string":"a","new_string":"b"},"session_id":"s","cwd":"%s"}' "$PWD/agents/$1" "$PWD/agents" | fas eval --harness claude --config agents/.fas/rules --global-config "$PWD/no-global" | jq -c '.hookSpecificOutput | [.permissionDecision, (.additionalContext // "" | .[0:40])]'; } && echo ready
+ready
+```
+
+```scrut
+$ mkdir -p agents && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python & loqui.ai\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >agents/gens.ncl && gens_sync agents | outcomes | grep -E 'henia|fas'
+   1 .fas/rules/loqui/loqui.cue created
+  22 henia.toml created
+```
+
+`henia.toml` depends on the loqui skill and wires `fas eval` into every hook event fas serves, for
+Claude Code and Codex; `mise run loqui:ai` runs `henia sync` and `henia install`, which merges them
+into `.claude/settings.json` and `.codex/config.toml`.
+
+```scrut
+$ yq -p toml -o json -I0 '.dependencies' agents/henia.toml && yq -p toml -o json -I0 '[.harness | to_entries[] | {"harness": .key, "artifacts": .value.artifacts, "events": (.value.config.hooks | keys | length), "commands": ([.value.config.hooks[][].hooks[].command] | unique)}]' agents/henia.toml && yq -p toml '.tasks."loqui:ai".run' agents/mise.toml
+{"loqui":{"branch":"main","repo":"srnnkls/loqui","skills":["loqui"]}}
+[{"harness":"claude","artifacts":["skills","config"],"events":10,"commands":["fas eval --harness claude"]},{"harness":"codex","artifacts":["skills","config"],"events":5,"commands":["fas eval --harness codex"]}]
+henia sync && henia install
+```
+
+The rules deny an edit to a file gens writes whole, and point an agent editing a language's files to
+its loqui guide; each language package adds its guide.
+
+```scrut
+$ fas vet --config agents/.fas/rules --global-config "$PWD/no-global" 2>&1
+ok: 2 rules loaded (global: 0, project: 2)
+  project: loqui-gens-managed
+  project: loqui-guide-python
+```
+
+```scrut
+$ eval_edit hk.pkl && eval_edit .loqui/check-pins.py && eval_edit src/app.py && eval_edit src/main.rs
+["deny",""]
+["deny","Python: follow the loqui guide, `henia s"]
+["allow","Python: follow the loqui guide, `henia s"]
+["allow",""]
+```
+
+A project adds paths gens writes whole at `ai.fas.managed`, and the gate's `fas-vet` step checks the
+rules.
+
+```scrut
+$ printf '& { ai.fas.managed = loqui.ai.ai.fas.managed @ ["ty.toml"] }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && eval_edit ty.toml && layers agents | jq -c '.fast."fas-vet"'
+["deny",""]
+{"check":"fas vet --config .fas/rules","glob":[".fas/**"]}
+```

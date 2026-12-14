@@ -1,0 +1,7 @@
+[tools]
+"github:srnnkls/henia" = "0.1.1"
+"github:srnnkls/fas" = "0.1.0-alpha.15"
+
+[tasks."loqui:ai"]
+description = "Fetch the skill packages henia.toml declares and install them, with the fas hooks, into each harness"
+run = "henia sync && henia install"
