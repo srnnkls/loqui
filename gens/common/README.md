@@ -71,10 +71,10 @@ GitHub names a job's check after the job and, in a matrix, its values in key ord
 
 ```bash
 gens init ai
-mise run loqui:ai
+henia sync
 ```
 
-`ai.henia` writes `henia.toml` value by value: a dependency on the loqui skill, and for Claude Code and Codex the hooks running `fas eval` on every event fas serves. `mise run loqui:ai` runs `henia sync`, which fetches the skill at the commit `henia.lock` pins, and `henia install`, which writes the skill into `.claude/` and `.codex/` and merges the hooks into `.claude/settings.json` and `.codex/config.toml`. A project adds a harness or a hook in `gens.ncl` at `ai.henia.harness`, and other henia settings to the file, which gens keeps.
+`ai.henia` writes `henia.toml` value by value: a dependency on the loqui skill, and for Claude Code and Codex the hooks running `fas eval` on every event fas serves. `henia sync` fetches the skill at the commit `henia.lock` pins, then installs it into `.claude/` and `.codex/` and merges the hooks into `.claude/settings.json` and `.codex/config.toml`; `henia install` installs alone. hk runs `henia sync` after each checkout and merge, so a pulled `henia.lock` or `henia.toml` reaches the harnesses; once the lock is fetched it runs offline. A project adds a harness or a hook in `gens.ncl` at `ai.henia.harness`, and other henia settings to the file, which gens keeps.
 
 `ai.fas` writes `.fas/rules/loqui/loqui.cue`, the rules fas evaluates beside the user's own:
 

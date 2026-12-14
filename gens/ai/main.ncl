@@ -82,10 +82,16 @@ let escape = fun path => std.string.replace "." "\\." path in
     },
   },
 
-  mise = gens.defaults { tools = pins.tools, tasks = pins.tasks },
+  mise = gens.defaults { tools = pins.tools },
 
   hk.layers.ai =
     gens.defaults {
       fast.fas-vet = { glob = [".fas/**"], check = "fas vet --config .fas/rules" },
+    },
+
+  hk.hooks =
+    gens.defaults {
+      post-checkout.steps.henia = { check = "henia sync" },
+      post-merge.steps.henia = { check = "henia sync" },
     },
 }

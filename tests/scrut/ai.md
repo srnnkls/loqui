@@ -15,14 +15,14 @@ $ mkdir -p agents && printf 'let loqui = import loqui in\n{ registries.loqui.git
 ```
 
 `henia.toml` depends on the loqui skill and wires `fas eval` into every hook event fas serves, for
-Claude Code and Codex; `mise run loqui:ai` runs `henia sync` and `henia install`, which merges them
-into `.claude/settings.json` and `.codex/config.toml`.
+Claude Code and Codex; `henia sync` merges them into `.claude/settings.json` and
+`.codex/config.toml`, and hk runs it after each checkout and merge.
 
 ```scrut
-$ yq -p toml -o json -I0 '.dependencies' agents/henia.toml && yq -p toml -o json -I0 '[.harness | to_entries[] | {"harness": .key, "artifacts": .value.artifacts, "events": (.value.config.hooks | keys | length), "commands": ([.value.config.hooks[][].hooks[].command] | unique)}]' agents/henia.toml && yq -p toml '.tasks."loqui:ai".run' agents/mise.toml
+$ yq -p toml -o json -I0 '.dependencies' agents/henia.toml && yq -p toml -o json -I0 '[.harness | to_entries[] | {"harness": .key, "artifacts": .value.artifacts, "events": (.value.config.hooks | keys | length), "commands": ([.value.config.hooks[][].hooks[].command] | unique)}]' agents/henia.toml && layers agents | jq -c '.hooks'
 {"loqui":{"branch":"main","repo":"srnnkls/loqui","skills":["loqui"]}}
 [{"harness":"claude","artifacts":["skills","config"],"events":10,"commands":["fas eval --harness claude"]},{"harness":"codex","artifacts":["skills","config"],"events":5,"commands":["fas eval --harness codex"]}]
-henia sync && henia install
+{"post-checkout":{"steps":{"henia":{"check":"henia sync"}}},"post-merge":{"steps":{"henia":{"check":"henia sync"}}}}
 ```
 
 The rules deny an edit to a file gens writes whole, and point an agent editing a language's files to
