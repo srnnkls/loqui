@@ -81,18 +81,6 @@
       source = 'registry,
     },
   },
-  ".loqui/scrut/shell" = {
-    registries = {
-      scrut = {
-        registry = "loqui",
-      },
-    },
-    text = {
-      hash = "020939f8d55718484f4c2c166c36f65c9d598a0bdb4a5190951a6f76a874a01e",
-      origin = "scrut/scrut.shell",
-      source = 'registry,
-    },
-  },
   LICENSE = {
     registries = {
       license = {
@@ -245,6 +233,18 @@
       "lint.per-file-ignores.\"conftest.py\"" = 'Set,
       "lint.per-file-ignores.\"test_*.py\"" = 'Set,
       "lint.select" = 'Set,
+    },
+  },
+  "tests/scrut/fixture-shell" = {
+    registries = {
+      scrut = {
+        registry = "loqui",
+      },
+    },
+    text = {
+      hash = "a2e7e5b95ed88c9ee033f136dfc453661a2127bf5b64954acfdd9bcf116edb65",
+      origin = "scrut/scrut.outputs.\"tests/scrut/fixture-shell\"",
+      source = 'registry,
     },
   },
   "ty.toml" = {

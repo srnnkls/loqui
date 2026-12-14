@@ -1,5 +1,5 @@
 ---
-shell: .loqui/scrut/shell
+shell: tests/scrut/fixture-shell
 ---
 
 # The language packages beside rust

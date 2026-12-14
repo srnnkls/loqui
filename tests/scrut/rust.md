@@ -1,5 +1,5 @@
 ---
-shell: .loqui/scrut/shell
+shell: tests/scrut/fixture-shell
 ---
 
 # The rust package of the loqui gens registry

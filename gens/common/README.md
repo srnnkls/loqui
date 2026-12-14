@@ -187,18 +187,30 @@ A project adds its own suites to `mise.toml` under the same prefix, such as `[ta
 
 ```bash
 gens init loqui.cli
-chmod +x .loqui/scrut/shell
+chmod +x tests/scrut/fixture-shell
 ```
 
-gens writes `.loqui/scrut/shell` without the executable bit scrut needs to start it: the project sets it once and commits the file, and git keeps the bit in every clone, gens on every sync. Only a document that calls git takes the shell, in its frontmatter:
+gens writes `tests/scrut/fixture-shell` without the executable bit scrut needs to start it: the project sets it once and commits the file, and git keeps the bit in every clone, gens on every sync. Only a document that calls git takes the shell, in its frontmatter:
 
 ```markdown
 ---
-shell: .loqui/scrut/shell
+shell: tests/scrut/fixture-shell
 ---
 ```
 
-scrut resolves the path from its working directory, so the suite runs from the repository root, as `scrut test tests/scrut`. A project sets a shell of its own at `scrut.shell` in `gens.ncl`.
+scrut resolves the path from its working directory, so the suite runs from the repository root, as `scrut test tests/scrut`. The shell joins the suites at `scrut.dir`, `tests/scrut` unless `gens.ncl` names another directory.
+
+The shell replaces a setup file a document sources: before every block it exports `scrut.environment` and runs `scrut.fixtures`, both by name in name order. A fixture runs before each block, so it checks for what it builds:
+
+```nickel
+& loqui.cli
+& {
+  scrut.environment = { HOME = "$PWD/home", GIT_CONFIG_GLOBAL = "/dev/null" },
+  scrut.fixtures.core = "[ -d core ] || { git init -q core && git -C core commit -q --allow-empty -m core; }",
+}
+```
+
+A project sets a shell of its own at `scrut.shell`.
 
 ## Hooks and CI
 
@@ -240,7 +252,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | elisp | `.loqui/elisp/strict.el` | `Eask` loads it |
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
-| cli | `.loqui/scrut/shell`, its executable bit the project's | a scrut document's frontmatter takes it, `shell: .loqui/scrut/shell` |
+| cli | `tests/scrut/fixture-shell`, its executable bit the project's | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture-shell` |
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `mise.hooks.postinstall` in `gens.ncl`.
 

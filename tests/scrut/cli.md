@@ -1,12 +1,12 @@
 ---
-shell: .loqui/scrut/shell
+shell: tests/scrut/fixture-shell
 ---
 
 # The cli package
 
 `cli` holds `scrut`: the shell a scrut document names in its frontmatter, which starts each block
-without the variables git exports to its hooks, so a suite run from a hook builds its fixture
-repositories where it means to instead of in the repository running it.
+without the variables git exports to its hooks, then exports the suite's environment and builds
+its fixtures, so a suite run from a hook builds its fixture repositories where it means to.
 
 ```scrut
 $ source "$TESTDIR"/_setup.sh && echo ready
@@ -14,21 +14,21 @@ ready
 ```
 
 ```scrut
-$ mkdir -p suites && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.cli\n' >suites/gens.ncl && gens_sync suites | outcomes && cmp suites/.loqui/scrut/shell "$registry/gens/cli/shell.sh" && echo same
-   1 .loqui/scrut/shell created
-same
+$ mkdir -p suites && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.cli\n' >suites/gens.ncl && gens_sync suites | outcomes && tail -n 1 suites/tests/scrut/fixture-shell
+   1 tests/scrut/fixture-shell created
+exec /bin/bash "$@"
 ```
 
 gens writes the shell without the executable bit scrut needs to start it; the project sets the
 bit once and commits it, and git keeps it.
 
 ```scrut
-$ test -x suites/.loqui/scrut/shell || echo not executable
+$ test -x suites/tests/scrut/fixture-shell || echo not executable
 not executable
 ```
 
 ```scrut
-$ chmod +x suites/.loqui/scrut/shell && gens_sync suites --check && echo clean
+$ chmod +x suites/tests/scrut/fixture-shell && gens_sync suites --check && echo clean
 clean
 ```
 
@@ -38,7 +38,7 @@ Git points a hook at the repository it runs for, as `GIT_DIR`. A suite run there
 creates its fixture repository in its own directory in every block.
 
 ```scrut
-$ git init -q other && mkdir -p suites/tests && { printf -- '---\nshell: .loqui/scrut/shell\n---\n\n'; cat "$TESTDIR/fixtures/git-blocks.md.in"; } >suites/tests/opted-in.md && other="$PWD/other/.git" && (cd suites && GIT_DIR="$other" scrut test tests/opted-in.md >/dev/null) && run cat suites/tests/seen
+$ git init -q other && { printf -- '---\nshell: tests/scrut/fixture-shell\n---\n\n'; cat "$TESTDIR/fixtures/git-blocks.md.in"; } >suites/tests/scrut/opted-in.md && other="$PWD/other/.git" && (cd suites && GIT_DIR="$other" scrut test tests/scrut/opted-in.md >/dev/null) && run cat suites/tests/scrut/seen
 .git
 .git
 ```
@@ -52,13 +52,27 @@ $ mkdir -p bare/tests && cp "$TESTDIR/fixtures/git-blocks.md.in" bare/tests/inhe
 <ROOT>/other/.git
 ```
 
-## A shell of the project's own
+## The suite's environment and fixtures
 
-gens keeps the bit when a sync rewrites the shell, as when a project sets its own at
-`scrut.shell` in `gens.ncl`.
+The shell exports `scrut.environment` and runs `scrut.fixtures` before every block, so a value
+holds in each block and a fixture that checks for itself is built once.
 
 ```scrut
-$ printf '& { scrut.shell = "#!/bin/bash\\nexec /bin/bash \\"$@\\"\\n" }\n' >>suites/gens.ncl && gens_sync suites | outcomes && test -x suites/.loqui/scrut/shell && echo executable
-   1 .loqui/scrut/shell replaced
+$ printf '& { scrut.environment.GREETING = "hello from $PWD", scrut.fixtures.seed = "[ -f seeded ] || echo built >>seeded" }\n' >>suites/gens.ncl && gens_sync suites >/dev/null && printf -- '---\nshell: tests/scrut/fixture-shell\n---\n\n```scrut\n$ echo "$GREETING" | sed "s|$PWD|<dir>|"\nhello from <dir>\n```\n\n```scrut\n$ cat seeded\nbuilt\n```\n' >suites/tests/scrut/environment.md && (cd suites && scrut test tests/scrut/environment.md | tail -n 1)
+Result: 1 document(s) with 2 testcase(s): 2 succeeded, 0 failed and 0 skipped
+```
+
+## A suite of the project's own place
+
+The shell joins the suites at `scrut.dir`; gens keeps the bit when a sync rewrites it.
+
+```scrut
+$ test -x suites/tests/scrut/fixture-shell && echo executable
 executable
+```
+
+```scrut
+$ printf '& { scrut.dir = "spec" }\n' >>suites/gens.ncl && gens_sync suites | outcomes
+   1 spec/fixture-shell created
+   1 tests/scrut/fixture-shell removed
 ```
