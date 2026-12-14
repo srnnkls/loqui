@@ -13,6 +13,13 @@ gens init --git github:srnnkls/loqui common   # the gate alone
 
 `gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `test` task and the `loqui:gens` task CI runs, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI's `mise run loqui:gens` installs the release `gens.lock` pins for the gens registry, which `gens update` moves with the core library. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps at `hk.layers.<name>` in `gens.ncl`, and adds the language once those lints pass.
 
+A project overrides a package's values in a record merged right after the package, so the package and its overrides come and go together. The order decides nothing: the project's value beats the package's anywhere in the chain.
+
+```nickel
+& loqui.ci
+& { github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }
+```
+
 The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { golangci-lint.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `release-please.release` in `gens.ncl` says, from the version of its latest tag; see [gens/go](../../gens/go/README.md#go-release). The elisp and zig packages each need one line in the project's build:
 
 | Package | Line |
