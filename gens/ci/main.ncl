@@ -3,7 +3,7 @@ let product = fun combos values =>
   combos |> std.array.flat_map (fun combo => values |> std.array.map (fun value => combo @ [value]))
 in
 {
-  github =
+  github-actions =
     gens.defaults {
       workflow = import "ci.yml",
     }
@@ -24,11 +24,11 @@ in
         | Array String
         | default
         =
-          let gate = github.workflow.jobs.gate in
+          let gate = github-actions.workflow.jobs.gate in
           let name = std.record.get_or "name" "gate" gate in
           let matrix = std.record.get_or "matrix" {} (std.record.get_or "strategy" {} gate) in
           if std.record.has_field "include" matrix || std.record.has_field "exclude" matrix then
-            std.fail_with "github.checks: a matrix include or exclude changes the checks; set them in gens.ncl"
+            std.fail_with "github-actions.checks: a matrix include or exclude changes the checks; set them in gens.ncl"
           else
             let combinations =
               std.record.fields matrix
@@ -41,9 +41,9 @@ in
               combinations
               |> std.array.map (fun values => "%{name} (%{std.string.join ", " values})"),
       outputs =
-        let workflow = github.workflow in
+        let workflow = github-actions.workflow in
         let gate_steps = workflow.jobs.gate.steps in
-        let setup_steps = std.record.values github.setup in
+        let setup_steps = std.record.values github-actions.setup in
         let steps_with_setup =
           std.array.drop_last gate_steps @ setup_steps @ [std.array.last gate_steps]
         in

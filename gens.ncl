@@ -34,5 +34,5 @@ let loqui = import loqui in
     check = "nickel format --check {{ files }}",
     fix = "nickel format {{ files }}",
   },
-  github.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
+  github-actions.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
 }
