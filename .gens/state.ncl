@@ -42,18 +42,18 @@
       },
     },
     origins = {
-      "concurrency.cancel-in-progress" = "ci/ci.outputs.\".github/workflows/ci.yml\".concurrency.cancel-in-progress",
-      "concurrency.group" = "ci/ci.outputs.\".github/workflows/ci.yml\".concurrency.group",
-      "jobs.gate.runs-on" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.runs-on",
-      "jobs.gate.steps" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.steps",
-      "jobs.gate.strategy" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.strategy",
-      "jobs.gate.timeout-minutes" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.timeout-minutes",
-      name = "ci/ci.outputs.\".github/workflows/ci.yml\".name",
-      on = "ci/ci.outputs.\".github/workflows/ci.yml\".on",
-      "permissions.contents" = "ci/ci.outputs.\".github/workflows/ci.yml\".permissions.contents",
+      "concurrency.cancel-in-progress" = "github/github.outputs.\".github/workflows/ci.yml\".concurrency.cancel-in-progress",
+      "concurrency.group" = "github/github.outputs.\".github/workflows/ci.yml\".concurrency.group",
+      "jobs.gate.runs-on" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.runs-on",
+      "jobs.gate.steps" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.steps",
+      "jobs.gate.strategy" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.strategy",
+      "jobs.gate.timeout-minutes" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.timeout-minutes",
+      name = "github/github.outputs.\".github/workflows/ci.yml\".name",
+      on = "github/github.outputs.\".github/workflows/ci.yml\".on",
+      "permissions.contents" = "github/github.outputs.\".github/workflows/ci.yml\".permissions.contents",
     },
     registries = {
-      ci = {
+      github = {
         registry = "loqui",
       },
     },
@@ -71,13 +71,13 @@
   },
   ".loqui/check-pins.py" = {
     registries = {
-      mise = {
+      check-pins = {
         registry = "loqui",
       },
     },
     text = {
       hash = "480a2a784bb96e065e8f2ff06a92c99bc8c84e682a6010aff4eb955d80d99433",
-      origin = "mise/mise.outputs.\".loqui/check-pins.py\"",
+      origin = "check-pins/check-pins.script",
       source = 'registry,
     },
   },
@@ -101,7 +101,7 @@
       },
     },
     text = {
-      hash = "d6a5c97af969d792829956d284cf3686b5b2056c3211165062e861f06a582535",
+      hash = "721c2627ea03c9474aec21ce82bb5e79985b89b8a13815f7d6761b0a148eccbd",
       origin = "hk/hk.outputs.\"hk.pkl\"",
       source = 'project,
     },

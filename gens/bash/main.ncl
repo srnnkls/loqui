@@ -12,7 +12,11 @@ let gens = import gens in
     gens.defaults {
       fast = {
         bash-shellcheck = { glob = shell_glob, check = "shellcheck {{ files }}" },
-        bash-fmt = { glob = shell_glob, check = "%{shfmt} --diff {{ files }}", fix = "%{shfmt} --write {{ files }}" },
+        bash-fmt = {
+          glob = shell_glob,
+          check = "%{shfmt} --diff {{ files }}",
+          fix = "%{shfmt} --write {{ files }}",
+        },
       },
     },
 }

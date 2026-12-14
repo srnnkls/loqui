@@ -1,7 +1,9 @@
 let gens = import gens in
 let pins = import "mise.toml" in
 # Lists of tables have no identity gens could edit by; a seeded file is written once as it stands.
-let frozen = fun file => file |> std.record.map (fun _ value => if std.is_array value then gens.freeze value else value) in
+let frozen = fun file =>
+  file |> std.record.map (fun _ value => if std.is_array value then gens.freeze value else value)
+in
 let Release = {
   version
     | doc "The version of the latest `v*` tag, or 0.1.0 before the first, which seeds .release-please-manifest.json"
@@ -9,7 +11,8 @@ let Release = {
 }
 in
 let go_mod = std.record.get_or "go.mod" "" gens.files in
-# The Go version go.mod asks for: its `toolchain` directive, else its `go` directive, as mise pins it.
+# The Go version go.mod asks for: its `toolchain` directive, else its `go` directive, as mise
+# pins it.
 let go_version =
   let toolchain = std.string.find "(?m)^toolchain\\s+go(\\d+\\.\\d+(?:\\.\\d+)?)\\s*$" go_mod in
   let directive = std.string.find "(?m)^go\\s+(\\d+\\.\\d+(?:\\.\\d+)?)\\s*$" go_mod in
@@ -25,7 +28,11 @@ in
     gens.defaults { tools = pins.tools }
     & {
       tasks."test:go" | default = pins.tasks."test:go",
-      tools.go | doc "The Go version mise installs, from go.mod's toolchain or go directive" | String | default = go_version,
+      tools.go
+        | doc "The Go version mise installs, from go.mod's toolchain or go directive"
+        | String
+        | default
+        = go_version,
     },
 
   golangci-lint = {
@@ -43,10 +50,11 @@ in
     },
   },
 
-  goreleaser = gens.defaults {
-    config = import "goreleaser.yaml",
-    workflow = import "release-goreleaser.yml" as 'Template,
-  },
+  goreleaser =
+    gens.defaults {
+      config = import "goreleaser.yaml",
+      workflow = import "release-goreleaser.yml" as 'Template,
+    },
 
   release-please =
     gens.defaults {
@@ -82,9 +90,11 @@ in
             'Off => {},
             'Library { version } => files version "",
             'Cli { version } =>
-              files version (workflows.release-outputs ++ goreleaser.workflow { goreleaser = mise.tools.goreleaser })
+              let workflow = goreleaser.workflow { goreleaser = mise.tools.goreleaser } in
+              files version (workflows.release-outputs ++ workflow)
               & { ".goreleaser.yaml" | gens.Seed = frozen goreleaser.config },
-            'GhExtension { version } => files version (workflows.release-outputs ++ workflows.gh-extension),
+            'GhExtension { version } =>
+              files version (workflows.release-outputs ++ workflows.gh-extension),
           },
 
       outputs = release-please.released,
@@ -102,5 +112,10 @@ in
       heavy.go-build = { glob = go_glob, check = "go build ./..." },
       fixers.go-fix = { glob = go_glob, fix = "go fix ./..." },
     }
-    & (if mise.tasks."test:go" == {} then {} else gens.defaults { heavy.go-test = { glob = go_glob, check = "mise run test:go" } }),
+    & (
+      if mise.tasks."test:go" == {} then
+        {}
+      else
+        gens.defaults { heavy.go-test = { glob = go_glob, check = "mise run test:go" } }
+    ),
 }

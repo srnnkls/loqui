@@ -15,5 +15,10 @@ let pins = import "mise.toml" in
         zig-check = { glob = zig_glob, check = "zig build check" },
       },
     }
-    & (if mise.tasks."test:zig" == {} then {} else gens.defaults { heavy.zig-test = { glob = zig_glob, check = "mise run test:zig" } }),
+    & (
+      if mise.tasks."test:zig" == {} then
+        {}
+      else
+        gens.defaults { heavy.zig-test = { glob = zig_glob, check = "mise run test:zig" } }
+    ),
 }

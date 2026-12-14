@@ -8,7 +8,7 @@ let loqui = import loqui in
     ai = "gens/ai",
     bash = "gens/bash",
     elisp = "gens/elisp",
-    forge = "gens/forge",
+    git = "gens/git",
     go = "gens/go",
     python = "gens/python",
     rust = "gens/rust",
@@ -28,5 +28,11 @@ let loqui = import loqui in
       python-ruff.glob = fast.python-ruff.glob @ ["**/*.md"],
       python-format.glob = fast.python-format.glob @ ["**/*.md"],
     },
-  ci.github.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
+  hk.layers.nickel.fast.nickel-format = {
+    glob = ["**/*.ncl"],
+    exclude = [".gens/**"],
+    check = "nickel format --check {{ files }}",
+    fix = "nickel format {{ files }}",
+  },
+  github.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
 }

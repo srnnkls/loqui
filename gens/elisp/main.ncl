@@ -5,7 +5,9 @@ let pins = import "mise.toml" in
     gens.defaults { strict = import "strict.el" as 'Text }
     & { outputs = { ".loqui/elisp/strict.el" = eask.strict } },
 
-  mise = gens.defaults { tools = pins.tools } & { tasks."test:eask" | default = pins.tasks."test:eask" },
+  mise =
+    gens.defaults { tools = pins.tools }
+    & { tasks."test:eask" | default = pins.tasks."test:eask" },
 
   hk.layers.elisp =
     let elisp_glob = ["**/*.el", "Eask"] in
@@ -21,5 +23,10 @@ let pins = import "mise.toml" in
         elisp-compile = { glob = elisp_glob, check = "eask compile --clean --strict" },
       },
     }
-    & (if mise.tasks."test:eask" == {} then {} else gens.defaults { heavy.elisp-test = { glob = elisp_glob, check = "mise run test:eask" } }),
+    & (
+      if mise.tasks."test:eask" == {} then
+        {}
+      else
+        gens.defaults { heavy.elisp-test = { glob = elisp_glob, check = "mise run test:eask" } }
+    ),
 }

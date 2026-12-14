@@ -33,7 +33,7 @@ local pins: Mapping<String, Config.Step> = new {
 }
 
 // A push that updates the default branch `refs/remotes/<remote>/HEAD` names, or any push
-// without forge's settings, whose ruleset requires CI before a merge.
+// without the git package's settings, whose ruleset requires CI before a merge.
 local remote = "split(hook_args, ' ')[0]"
 local remoteHead = #"\#(remote) + '/HEAD'"#
 local ruled = "exec_ok('test -f .github/settings.yml')"

@@ -186,7 +186,7 @@ The `ci` package writes the workflow that runs the gate; a project overrides a v
 `gens.ncl`, as the operating systems the gate runs on.
 
 ```scrut
-$ printf '& { ci.github.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }\n' >>gate/gens.ncl && gens_sync gate | grep strategy | sed 's/ ← .*//' && yq -o json -I0 '.jobs.gate.strategy.matrix' gate/.github/workflows/ci.yml
+$ printf '& { github.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }\n' >>gate/gens.ncl && gens_sync gate | grep strategy | sed 's/ ← .*//' && yq -o json -I0 '.jobs.gate.strategy.matrix' gate/.github/workflows/ci.yml
 .github/workflows/ci.yml#jobs.gate.strategy: replaced
 {"os":["ubuntu-latest"]}
 ```

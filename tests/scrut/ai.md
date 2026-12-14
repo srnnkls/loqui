@@ -43,11 +43,11 @@ $ eval_edit hk.pkl && eval_edit .loqui/check-pins.py && eval_edit src/app.py && 
 ["allow",""]
 ```
 
-A project adds paths gens writes whole at `ai.fas.managed`, and the gate's `fas-vet` step checks the
+A project adds paths gens writes whole at `fas.managed`, and the gate's `fas-vet` step checks the
 rules.
 
 ```scrut
-$ printf '& { ai.fas.managed = loqui.ai.ai.fas.managed @ ["ty.toml"] }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && eval_edit ty.toml && layers agents | jq -c '.fast."fas-vet"'
+$ printf '& { fas.managed = loqui.ai.fas.managed @ ["ty.toml"] }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && eval_edit ty.toml && layers agents | jq -c '.fast."fas-vet"'
 ["deny",""]
 {"check":"fas vet --config .fas/rules","glob":[".fas/**"]}
 ```
