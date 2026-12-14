@@ -56,10 +56,10 @@ A sync seeds each license file once, so a change of terms leaves the files of th
 
 ```bash
 gens init forge
-mise run loqui:protect
+gh-settings sync
 ```
 
-It writes `.github/settings.yml`, the repository settings [gh-settings](https://github.com/noirbizarre/gh-settings) applies: a ruleset, `ci`, requiring the checks of CI's gate job, `ci.github.checks`, from GitHub Actions, with no bypass, and the workflow token set to read by default and allowed to create and approve pull requests, which release-plz and release-please need to open their release PRs. `mise run loqui:protect` runs `gh-settings sync`, which shows the changes and applies them once confirmed; `gh-settings plan` shows them alone. It needs `gh` signed in as a repository administrator. Rulesets on a private repository need GitHub Pro or higher; on a free account the API answers 403.
+It writes `.github/settings.yml`, the repository settings [gh-settings](https://github.com/noirbizarre/gh-settings) applies: a ruleset, `ci`, requiring the checks of CI's gate job, `ci.github.checks`, from GitHub Actions, with no bypass, and the workflow token set to read by default and allowed to create and approve pull requests, which release-plz and release-please need to open their release PRs. `gh-settings sync` shows the changes and applies them once confirmed; `gh-settings plan` shows them alone. It needs `gh` signed in as a repository administrator. Rulesets on a private repository need GitHub Pro or higher; on a free account the API answers 403.
 
 A project adds rulesets of its own in `gens.ncl`, keyed by name beside forge's, as `github.rulesets.signed = { name = "signed", … }`, and changes forge's at `github.rulesets.ci`; gens writes `rulesets` whole, so an edit to it in the file is a conflict. Other settings, such as `repository` or `labels`, go into the file, which gens keeps.
 
@@ -123,7 +123,7 @@ Managed files move to the paths their tools read by default. gens writes ruff's 
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
-common's CI workflow moves under `ci.github`: a project's `ci.workflow` and `ci.setup` in `gens.ncl` become `ci.github.workflow` and `ci.github.setup`. forge requires the gate job's own checks and drops the `loqui-gate` job: a sync removes the job from `ci.yml`, its `github-gate-job` step and `.loqui/forge/github.py`, and `.github/settings.yml` holds the ruleset `ci` in place of `loqui gate`. gh-settings keeps a ruleset the file no longer lists, and `loqui gate` requires a check no job reports any more: after `mise run loqui:protect` applies `ci`, delete `loqui gate` in the repository's rules settings.
+common's CI workflow moves under `ci.github`: a project's `ci.workflow` and `ci.setup` in `gens.ncl` become `ci.github.workflow` and `ci.github.setup`. forge requires the gate job's own checks and drops the `loqui-gate` job: a sync removes the job from `ci.yml`, its `github-gate-job` step and `.loqui/forge/github.py`, and `.github/settings.yml` holds the ruleset `ci` in place of `loqui gate`. gh-settings keeps a ruleset the file no longer lists, and `loqui gate` requires a check no job reports any more: after `gh-settings sync` applies `ci`, delete `loqui gate` in the repository's rules settings. The `loqui:protect` task goes; `gh-settings sync` applies the settings.
 
 The language packages write their gate steps as data, `.loqui/hk/layers/<language>.json`, in place of `.loqui/hk/<language>.pkl`, and a sync moves them. A `hk.pkl` that amends a language's step, as `glob = super.glob + …`, sets it in `gens.ncl` at `hk.layers.<language>` instead: hk's Pkl evaluator resolves no `super` for steps read from the layers.
 
@@ -142,7 +142,7 @@ After that, the project runs:
 | `gens sync --check` | fails on drifted managed files |
 | `gens update` | moves the loqui registry pin and syncs what changed |
 | `uv run --script .loqui/check-pins.py` | fails on a tool request without an exact version |
-| `mise run loqui:protect` | with `forge`: applies `.github/settings.yml`, the ruleset requiring CI's gate checks and workflows allowed to open pull requests |
+| `gh-settings sync` | with `forge`: applies `.github/settings.yml`, the ruleset requiring CI's gate checks and workflows allowed to open pull requests |
 | `mise run test` | every `test:*` task |
 | `mise run test:<suite>` | one test suite |
 

@@ -88,6 +88,6 @@ clean
 
 ## Applying the settings
 
-`mise run loqui:protect` runs `gh-settings sync`, which shows the changes to the repository and
-applies them once confirmed; `gh-settings plan` shows them alone. Rulesets on a private repository
-need GitHub Pro or higher: on a free account the API answers 403.
+`gh-settings sync` shows the changes to the repository and applies them once confirmed;
+`gh-settings plan` shows them alone. Rulesets on a private repository need GitHub Pro or higher: on
+a free account the API answers 403.

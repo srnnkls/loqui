@@ -1,6 +1,3 @@
 [tools]
 "github:noirbizarre/gh-settings" = "0.3.0"
 
-[tasks."loqui:protect"]
-description = "Apply .github/settings.yml to the repository: the ruleset requiring the CI checks, and workflows allowed to open pull requests"
-run = "gh-settings sync"
