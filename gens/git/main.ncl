@@ -7,6 +7,7 @@ let github_actions_integration_id = 15368 in
   forge = {
     github =
       gens.defaults {
+        version = 1,
         rulesets.ci =
           (import "ruleset.yaml")
           & {
@@ -44,7 +45,7 @@ let github_actions_integration_id = 15368 in
       in
       {
         ".github/settings.yml" = {
-          version = 1,
+          version = github.version,
           rulesets =
             gens.freeze (github.rulesets |> std.record.map ruleset_body |> std.record.values),
           actions = github.actions,

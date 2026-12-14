@@ -3,11 +3,12 @@ let gens = import gens in
   mise =
     gens.defaults (import "mise.toml")
     & {
-      outputs | not_exported = {
-        "mise.toml" = mise,
-        ".loqui/check-pins.py" = import "check-pins.py" as 'Text,
-      },
+      outputs | not_exported = { "mise.toml" = mise },
     },
+
+  check-pins =
+    gens.defaults { script = import "check-pins.py" as 'Text }
+    & { outputs = { ".loqui/check-pins.py" = check-pins.script } },
 
   hk =
     let Step = { .. } in

@@ -71,13 +71,13 @@
   },
   ".loqui/check-pins.py" = {
     registries = {
-      mise = {
+      check-pins = {
         registry = "loqui",
       },
     },
     text = {
       hash = "480a2a784bb96e065e8f2ff06a92c99bc8c84e682a6010aff4eb955d80d99433",
-      origin = "mise/mise.outputs.\".loqui/check-pins.py\"",
+      origin = "check-pins/check-pins.script",
       source = 'registry,
     },
   },
