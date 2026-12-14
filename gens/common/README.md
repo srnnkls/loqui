@@ -52,18 +52,18 @@ A sync seeds each license file once, so a change of terms leaves the files of th
 
 ## Require CI before a merge
 
-`git` holds `git.forge.github`, which needs `ci` and makes GitHub refuse a merge into the default branch until CI passes, for everyone, administrators included:
+`git` holds `forge.github`, which needs `ci` and makes GitHub refuse a merge into the default branch until CI passes, for everyone, administrators included:
 
 ```bash
 gens init loqui.git
 gh-settings sync
 ```
 
-It writes `.github/settings.yml`, the repository settings [gh-settings](https://github.com/noirbizarre/gh-settings) applies: a ruleset, `ci`, requiring the checks of CI's gate job, `ci.github.checks`, from GitHub Actions, with no bypass, and the workflow token set to read by default and allowed to create and approve pull requests, which release-plz and release-please need to open their release PRs. `gh-settings sync` shows the changes and applies them once confirmed; `gh-settings plan` shows them alone. It needs `gh` signed in as a repository administrator. Rulesets on a private repository need GitHub Pro or higher; on a free account the API answers 403.
+It writes `.github/settings.yml`, the repository settings [gh-settings](https://github.com/noirbizarre/gh-settings) applies: a ruleset, `ci`, requiring the checks of CI's gate job, `github.checks`, from GitHub Actions, with no bypass, and the workflow token set to read by default and allowed to create and approve pull requests, which release-plz and release-please need to open their release PRs. `gh-settings sync` shows the changes and applies them once confirmed; `gh-settings plan` shows them alone. It needs `gh` signed in as a repository administrator. Rulesets on a private repository need GitHub Pro or higher; on a free account the API answers 403.
 
-A project adds rulesets of its own in `gens.ncl`, keyed by name beside git's, as `git.forge.github.rulesets.signed = { name = "signed", … }`, and changes any value of git's at its path, as `git.forge.github.rulesets.ci.enforcement = "evaluate"`. A ruleset's `rules` are keyed by rule type, the body of each its `parameters`: `git.forge.github.rulesets.ci.rules.required_linear_history = {}` adds a rule beside git's, and `git.forge.github.rulesets.ci.rules.required_status_checks.parameters.strict_required_status_checks_policy = true` changes one parameter and keeps the rest. gens writes `rulesets` whole, so an edit to it in the file is a conflict. Other settings, such as `repository` or `labels`, go into the file, which gens keeps.
+A project adds rulesets of its own in `gens.ncl`, keyed by name beside the git package's, as `forge.github.rulesets.signed = { name = "signed", … }`, and changes any value of the git package's at its path, as `forge.github.rulesets.ci.enforcement = "evaluate"`. A ruleset's `rules` are keyed by rule type, the body of each its `parameters`: `forge.github.rulesets.ci.rules.required_linear_history = {}` adds a rule beside git's, and `forge.github.rulesets.ci.rules.required_status_checks.parameters.strict_required_status_checks_policy = true` changes one parameter and keeps the rest. gens writes `rulesets` whole, so an edit to it in the file is a conflict. Other settings, such as `repository` or `labels`, go into the file, which gens keeps.
 
-GitHub names a job's check after the job and, in a matrix, its values in key order: the gate job on Ubuntu and macOS reports `gate (ubuntu-latest)` and `gate (macos-latest)`. `ci.github.checks` derives them from the gate job's matrix, so a matrix a project changes in `gens.ncl` changes the ruleset at the next sync; a matrix with `include` or `exclude` fails the sync until `gens.ncl` sets `ci.github.checks`. A job the project adds to the workflow is not required; it joins the ruleset when `gens.ncl` sets `git.forge.github.rulesets.ci.rules.required_status_checks.parameters.required_status_checks` whole, the gate's checks among them.
+GitHub names a job's check after the job and, in a matrix, its values in key order: the gate job on Ubuntu and macOS reports `gate (ubuntu-latest)` and `gate (macos-latest)`. `github.checks` derives them from the gate job's matrix, so a matrix a project changes in `gens.ncl` changes the ruleset at the next sync; a matrix with `include` or `exclude` fails the sync until `gens.ncl` sets `github.checks`. A job the project adds to the workflow is not required; it joins the ruleset when `gens.ncl` sets `forge.github.rulesets.ci.rules.required_status_checks.parameters.required_status_checks` whole, the gate's checks among them.
 
 ## Set up agents
 
@@ -74,16 +74,16 @@ gens init loqui.ai
 henia sync
 ```
 
-`ai.henia` writes `henia.toml` value by value: a dependency on the loqui skill, and for Claude Code and Codex the hooks running `fas eval` on every event fas serves. `henia sync` fetches the skill at the commit `henia.lock` pins, then installs it into `.claude/` and `.codex/` and merges the hooks into `.claude/settings.json` and `.codex/config.toml`; `henia install` installs alone. hk runs `henia sync` after each checkout and merge, so a pulled `henia.lock` or `henia.toml` reaches the harnesses; once the lock is fetched it runs offline. A project adds a harness or a hook in `gens.ncl` at `ai.henia.harness`, and other henia settings to the file, which gens keeps.
+`henia` writes `henia.toml` value by value: a dependency on the loqui skill, and for Claude Code and Codex the hooks running `fas eval` on every event fas serves. `henia sync` fetches the skill at the commit `henia.lock` pins, then installs it into `.claude/` and `.codex/` and merges the hooks into `.claude/settings.json` and `.codex/config.toml`; `henia install` installs alone. hk runs `henia sync` after each checkout and merge, so a pulled `henia.lock` or `henia.toml` reaches the harnesses; once the lock is fetched it runs offline. A project adds a harness or a hook in `gens.ncl` at `henia.harness`, and other henia settings to the file, which gens keeps.
 
-`ai.fas` writes `.fas/rules/loqui/loqui.cue`, the rules fas evaluates beside the user's own:
+`fas` writes `.fas/rules/loqui/loqui.cue`, the rules fas evaluates beside the user's own:
 
 | Rule | Does |
 |---|---|
-| `loqui-gens-managed` | denies an edit to a path gens writes whole, `ai.fas.managed`: `hk.pkl`, `gens.lock`, `.gens/` and `.loqui/` |
+| `loqui-gens-managed` | denies an edit to a path gens writes whole, `fas.managed`: `hk.pkl`, `gens.lock`, `.gens/` and `.loqui/` |
 | `loqui-guide-<language>` | points an agent editing the language's files to its loqui guide, once the project merges the language's package |
 
-A project adds paths at `ai.fas.managed`, as `ai.fas.managed = loqui.ai.ai.fas.managed @ ["ty.toml"]`, and changes a guide at `ai.fas.guides.<language>`; its own rules go into `.fas/rules/` beside `loqui/`. The gate's `fas-vet` step runs `fas vet` on the rules.
+A project adds paths at `fas.managed`, as `fas.managed = loqui.ai.fas.managed @ ["ty.toml"]`, and changes a guide at `fas.guides.<language>`; its own rules go into `.fas/rules/` beside `loqui/`. The gate's `fas-vet` step runs `fas vet` on the rules.
 
 ## Update a project
 
@@ -123,9 +123,9 @@ Managed files move to the paths their tools read by default. gens writes ruff's 
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
-common's CI workflow moves into the package `ci`, under `ci.github`: a project that runs it adds the package, `gens init loqui.ci`, or a sync removes `.github/workflows/ci.yml`, and its `ci.workflow` and `ci.setup` in `gens.ncl` become `ci.github.workflow` and `ci.github.setup`. forge requires the gate job's own checks and drops the `loqui-gate` job: a sync removes the job from `ci.yml`, its `github-gate-job` step and `.loqui/forge/github.py`, and `.github/settings.yml` holds the ruleset `ci` in place of `loqui gate`. gh-settings keeps a ruleset the file no longer lists, and `loqui gate` requires a check no job reports any more: after `gh-settings sync` applies `ci`, delete `loqui gate` in the repository's rules settings. The `loqui:protect` task goes; `gh-settings sync` applies the settings.
+common's CI workflow moves into the package `ci`, under `github`: a project that runs it adds the package, `gens init loqui.ci`, or a sync removes `.github/workflows/ci.yml`, and its `ci.workflow` and `ci.setup` in `gens.ncl` become `github.workflow` and `github.setup`. forge requires the gate job's own checks and drops the `loqui-gate` job: a sync removes the job from `ci.yml`, its `github-gate-job` step and `.loqui/forge/github.py`, and `.github/settings.yml` holds the ruleset `ci` in place of `loqui gate`. gh-settings keeps a ruleset the file no longer lists, and `loqui gate` requires a check no job reports any more: after `gh-settings sync` applies `ci`, delete `loqui gate` in the repository's rules settings. The `loqui:protect` task goes; `gh-settings sync` applies the settings.
 
-The package `forge` becomes `git`, and its settings move from `github` to `git.forge.github`: a project merges `loqui.git` in place of `loqui.forge` and its `github.rulesets` and `github.actions` in `gens.ncl` become `git.forge.github.rulesets` and `git.forge.github.actions`. Their rulesets key `rules` by type: a project's `git.forge.github.rulesets.<name>.rules = [{ type = "required_signatures" }]` in `gens.ncl` becomes `git.forge.github.rulesets.<name>.rules.required_signatures = {}`, a rule's other fields its value; a list fails the sync.
+The package `forge` becomes `git`, and its settings move from `github` to `forge.github`: a project merges `loqui.git` in place of `loqui.forge` and its `github.rulesets` and `github.actions` in `gens.ncl` become `forge.github.rulesets` and `forge.github.actions`. Their rulesets key `rules` by type: a project's `forge.github.rulesets.<name>.rules = [{ type = "required_signatures" }]` in `gens.ncl` becomes `forge.github.rulesets.<name>.rules.required_signatures = {}`, a rule's other fields its value; a list fails the sync.
 
 The language packages write their gate steps as data, `.loqui/hk/layers/<language>.json`, in place of `.loqui/hk/<language>.pkl`, and a sync moves them. A `hk.pkl` that amends a language's step, as `glob = super.glob + …`, sets it in `gens.ncl` at `hk.layers.<language>` instead: hk's Pkl evaluator resolves no `super` for steps read from the layers.
 
@@ -182,7 +182,7 @@ The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on t
 
 Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `uv run --script .loqui/check-pins.py`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `mise.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
 
-`ci` holds `github`, which writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.github.setup.<name>`, as ci adds gens, `mise run loqui:gens` from common's tasks, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.github.workflow`, as `ci.github.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.layers` in `gens.ncl`, so a push runs them before CI does.
+`ci` holds `github`, which writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `github.setup.<name>`, as ci adds gens, `mise run loqui:gens` from common's tasks, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `github.workflow`, as `github.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.layers` in `gens.ncl`, so a push runs them before CI does.
 
 A project whose `ci.yml` predates the package takes it over with `gens sync --adopt`, which keeps the project's own jobs and comments.
 
@@ -195,7 +195,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | Package | Managed | Project-owned extension point |
 |---|---|---|
 | common | `hk.pkl`, `.loqui/check-pins.py`, its values in `mise.toml`; `LICENSE` files seeded | `gens.ncl` adds steps and changes a language's at `hk.layers`, and hooks at `hk.hooks` |
-| ci | its values in `.github/workflows/ci.yml` | `gens.ncl` at `ci.github`; `ci.yml` keeps the project's own jobs |
+| ci | its values in `.github/workflows/ci.yml` | `gens.ncl` at `github`; `ci.yml` keeps the project's own jobs |
 | rust | see [gens/rust](../../gens/rust/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, its values in `ruff.toml` | `gens.ncl` at `ruff`; `ruff.toml` keeps the project's own entries, `extend-per-file-ignores` among them, never `select` |
 | go | see [gens/go](../../gens/go/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |

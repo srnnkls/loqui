@@ -23,7 +23,7 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 | `gens/<language>/` | the language's [gens](https://github.com/srnnkls/gens) package: strict lint, format and gate configuration for projects |
 | `gens/common/` | the gate every project gets, and the [setup guide](gens/common/README.md) |
 | `gens/ci/` | the CI packages: `github` writes the workflow that runs the gate on GitHub Actions |
-| `gens/git/` | the git packages: `git.forge.github` holds the default branch to CI's gate checks |
+| `gens/git/` | the git packages: `forge.github` holds the default branch to CI's gate checks |
 | `gens/ai/` | the agent packages: `henia` installs the loqui skill and the fas hooks into each harness, `fas` holds the rules they run |
 | `gens.ncl` | the gens registry's name and package directories, and loqui's own gate as a gens project |
 | `skills/loqui/` | the agent skill serving the guides and packages |

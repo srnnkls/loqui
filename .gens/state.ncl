@@ -42,18 +42,18 @@
       },
     },
     origins = {
-      "concurrency.cancel-in-progress" = "ci/ci.outputs.\".github/workflows/ci.yml\".concurrency.cancel-in-progress",
-      "concurrency.group" = "ci/ci.outputs.\".github/workflows/ci.yml\".concurrency.group",
-      "jobs.gate.runs-on" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.runs-on",
-      "jobs.gate.steps" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.steps",
-      "jobs.gate.strategy" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.strategy",
-      "jobs.gate.timeout-minutes" = "ci/ci.outputs.\".github/workflows/ci.yml\".jobs.gate.timeout-minutes",
-      name = "ci/ci.outputs.\".github/workflows/ci.yml\".name",
-      on = "ci/ci.outputs.\".github/workflows/ci.yml\".on",
-      "permissions.contents" = "ci/ci.outputs.\".github/workflows/ci.yml\".permissions.contents",
+      "concurrency.cancel-in-progress" = "github/github.outputs.\".github/workflows/ci.yml\".concurrency.cancel-in-progress",
+      "concurrency.group" = "github/github.outputs.\".github/workflows/ci.yml\".concurrency.group",
+      "jobs.gate.runs-on" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.runs-on",
+      "jobs.gate.steps" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.steps",
+      "jobs.gate.strategy" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.strategy",
+      "jobs.gate.timeout-minutes" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.timeout-minutes",
+      name = "github/github.outputs.\".github/workflows/ci.yml\".name",
+      on = "github/github.outputs.\".github/workflows/ci.yml\".on",
+      "permissions.contents" = "github/github.outputs.\".github/workflows/ci.yml\".permissions.contents",
     },
     registries = {
-      ci = {
+      github = {
         registry = "loqui",
       },
     },

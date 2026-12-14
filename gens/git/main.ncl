@@ -4,8 +4,8 @@ let github_actions_integration_id = 15368 in
 {
   mise = gens.defaults (import "mise.toml"),
 
-  git = {
-    forge.github =
+  forge = {
+    github =
       gens.defaults {
         rulesets.ci =
           (import "ruleset.yaml")
@@ -24,24 +24,17 @@ let github_actions_integration_id = 15368 in
         rulesets
           | doc m%"
             GitHub's rulesets by name, each a ruleset REST API body whose `rules` are keyed by
-            rule type: `git.forge.github.rulesets.ci.rules.required_signatures = {}`
+            rule type: `forge.github.rulesets.ci.rules.required_signatures = {}`
           "%,
-        rulesets.ci.rules.required_status_checks.parameters.required_status_checks
-          | default
-          =
-            ci.github.checks
-            |> std.array.map (fun check =>
-              { context = check, integration_id = github_actions_integration_id }
-            ),
       },
 
     outputs =
-      let github = git.forge.github in
+      let github = forge.github in
       let ruleset_body = fun key ruleset =>
         let keyed = std.record.get_or "rules" {} ruleset in
         let rules =
           if !std.is_record keyed then
-            std.fail_with "git.forge.github.rulesets.%{key}.rules: key the rules by type, as `rules.required_signatures = {}`"
+            std.fail_with "forge.github.rulesets.%{key}.rules: key the rules by type, as `rules.required_signatures = {}`"
           else
             keyed
             |> std.record.to_array
@@ -59,5 +52,13 @@ let github_actions_integration_id = 15368 in
       },
   },
 
-  ci.github.checks | Array String,
+  forge.github.rulesets.ci.rules.required_status_checks.parameters.required_status_checks
+    | default
+    =
+      github.checks
+      |> std.array.map (fun check =>
+        { context = check, integration_id = github_actions_integration_id }
+      ),
+
+  github.checks | Array String,
 }

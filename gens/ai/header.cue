@@ -1,4 +1,4 @@
-// Written by gens from loqui's ai package: change it in gens.ncl at ai.fas.
+// Written by gens from loqui's ai package: change it in gens.ncl at fas.
 package loqui
 
 import (
