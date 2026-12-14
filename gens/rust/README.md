@@ -10,7 +10,7 @@ The `rust` package, `gens/rust/main.ncl`, writes into the project:
 | `hk.pkl` | the Rust gate steps, `hk.layers.rust` | gens, through common's gate |
 | `cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
 | `release-plz.toml` | release settings | seeded, then the project's |
-| `.github/workflows/ci.yml` | `Swatinem/rust-cache` in the gate job, as `ci.setup.rust-cache` | gens, through common's `ci` package |
+| `.github/workflows/ci.yml` | `Swatinem/rust-cache` in the gate job, as `ci.github.setup.rust-cache` | gens, through the `ci` package |
 | `rust-toolchain.toml` | `channel` and `components` from mise's `rust` pin, so rustup builds the release on a runner without mise | gens, per value; the project's own components and `targets` stay beside them |
 | `dist-workspace.toml`, when a package builds a binary | cargo-dist settings | seeded, then the project's; gens keeps `[dist] cargo-dist-version` on the pinned cargo-dist, and `[dist] dist = true` while gens writes `publish = false` into `Cargo.toml` |
 
@@ -32,7 +32,7 @@ The `rust` package releases a Cargo workspace with [release-plz](https://release
 
 gens seeds `release-plz.toml` and writes `[profile.dist]` into `Cargo.toml`. When a package of the workspace builds a binary, gens also seeds `dist-workspace.toml` and keeps its `[dist] cargo-dist-version` on the pinned cargo-dist; the `rust-dist` gate step runs `dist generate` after the `gens` step and fails when `release.yml` drifts from `dist-workspace.toml`. A library-only workspace gets no `dist-workspace.toml` and stops at step 2; the first sync after a binary appears adds it. A workspace whose binaries ship no release sets `cargo-dist = { workspace = {}, dist = {} }`, and gets none either.
 
-The repository needs forge's `.github/settings.yml` applied with `mise run loqui:protect`, which lets `release-pr` open the release PR, and, once:
+The repository needs forge's `.github/settings.yml` applied with `gh-settings sync`, which lets `release-pr` open the release PR, and, once:
 
 | Setting | Why |
 |---|---|

@@ -4,6 +4,8 @@ let loqui = import loqui in
   gens = "0.1",
   packages = {
     common = "gens/common",
+    ci = "gens/ci",
+    ai = "gens/ai",
     bash = "gens/bash",
     elisp = "gens/elisp",
     forge = "gens/forge",
@@ -14,6 +16,7 @@ let loqui = import loqui in
   },
 }
 & loqui.common
+& loqui.ci
 & loqui.python
 & {
   license.terms = 'Mit { holder = "Sören Nikolaus", year = "2025" },
@@ -25,5 +28,5 @@ let loqui = import loqui in
       python-ruff.glob = fast.python-ruff.glob @ ["**/*.md"],
       python-format.glob = fast.python-format.glob @ ["**/*.md"],
     },
-  ci.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
+  ci.github.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
 }

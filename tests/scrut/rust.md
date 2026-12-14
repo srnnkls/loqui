@@ -242,7 +242,7 @@ A proprietary crate grants no license: its `LICENSE` reserves every right, and C
 crate's own license. cargo-dist builds a crate Cargo keeps unpublished only with `dist = true`.
 
 ```scrut
-$ crate closed && echo 'fn main() {}' >closed/src/main.rs && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.terms = \047Proprietary { holder = "Okafor Instruments GmbH", year = "2026" }, cargo.package.repository = "https://github.com/okafor/closed" }\n' >closed/gens.ncl && gens_sync closed >/dev/null && grep -E '^(license|publish) ' closed/Cargo.toml && grep '^dist = ' closed/dist-workspace.toml && cat closed/LICENSE && gens_sync closed --check && echo clean
+$ crate closed && echo 'fn main() {}' >closed/src/main.rs && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.rust\n& { license.terms = \047Proprietary { holder = "Okafor Instruments GmbH", year = "2026" }, cargo.package.repository = "https://github.com/okafor/closed" }\n' >closed/gens.ncl && gens_sync closed >/dev/null && grep -E '^(license|publish) ' closed/Cargo.toml && grep '^dist = ' closed/dist-workspace.toml && cat closed/LICENSE && gens_sync closed --check && echo clean
 license = "LicenseRef-Proprietary"
 publish = false
 dist = true
@@ -418,7 +418,7 @@ With `layouts."Cargo.toml".lints = 'package`, every member holds the table itsel
 $ cat >ws/gens.ncl <<'NCL'
 > let loqui = import loqui in
 > { registries.loqui.git = "https://github.com/srnnkls/loqui" }
-> & loqui.common & loqui.rust
+> & loqui.common & loqui.ci & loqui.rust
 > & { license.terms = 'Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }
 > & { layouts."Cargo.toml".lints = 'package }
 > NCL
@@ -506,7 +506,7 @@ clean
 A project names the loqui repository; gens pins the commit in `gens.lock`.
 
 ```scrut
-$ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
+$ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.ci & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
    9 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
    1 .loqui/check-pins.py created
@@ -581,7 +581,7 @@ clean
 A sync never reads git or the date: a project leaving them out fails, naming each.
 
 ```scrut
-$ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n' >unnamed/gens.ncl && gens_sync unnamed
+$ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.rust\n' >unnamed/gens.ncl && gens_sync unnamed
 error: gens.ncl leaves values to set:
   cargo.package.repository: The repository's https URL, which cargo-dist and crates.io link to; `gens init` fills it with gens.host.git.repository
   license.terms: The license and its notice; `gens init` fills it with 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year }

@@ -1,0 +1,29 @@
+[dependencies.loqui]
+repo = "srnnkls/loqui"
+branch = "main"
+skills = ["loqui"]
+
+[harness.claude]
+artifacts = ["skills", "config"]
+
+[harness.claude.config.hooks]
+SessionStart = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+UserPromptSubmit = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+PreToolUse = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+PostToolUse = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+Notification = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+PreCompact = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+SubagentStart = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+SubagentStop = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+Stop = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+SessionEnd = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
+
+[harness.codex]
+artifacts = ["skills", "config"]
+
+[harness.codex.config.hooks]
+SessionStart = [{ hooks = [{ type = "command", command = "fas eval --harness codex" }] }]
+UserPromptSubmit = [{ hooks = [{ type = "command", command = "fas eval --harness codex" }] }]
+PreToolUse = [{ matcher = "*", hooks = [{ type = "command", command = "fas eval --harness codex" }] }]
+PostToolUse = [{ matcher = "*", hooks = [{ type = "command", command = "fas eval --harness codex" }] }]
+SubagentStart = [{ hooks = [{ type = "command", command = "fas eval --harness codex" }] }]

@@ -9,40 +9,6 @@ let gens = import gens in
       },
     },
 
-  ci =
-    gens.defaults {
-      workflow = import "ci.yml",
-    }
-    & {
-      setup
-        | doc m%"
-          Steps packages add to the gate job by name;
-          they run in name order between installing mise and the gate
-        "%
-        | default
-        = {},
-      setup.gens | default = { run = "mise run loqui:gens" },
-      jobs | Array String | default = std.record.fields ci.workflow.jobs,
-      outputs =
-        let gate_steps = ci.workflow.jobs.gate.steps in
-        let setup_steps = std.record.values ci.setup in
-        {
-          ".github/workflows/ci.yml" = {
-            name = ci.workflow.name,
-            on = gens.freeze ci.workflow.on,
-            permissions = ci.workflow.permissions,
-            concurrency = ci.workflow.concurrency,
-            jobs.gate = {
-              runs-on = ci.workflow.jobs.gate.runs-on,
-              timeout-minutes = ci.workflow.jobs.gate.timeout-minutes,
-              strategy = gens.freeze ci.workflow.jobs.gate.strategy,
-              steps =
-                gens.freeze (std.array.drop_last gate_steps @ setup_steps @ [std.array.last gate_steps]),
-            },
-          },
-        },
-    },
-
   hk =
     let Step = { .. } in
     let Steps = { _ | Step } in
