@@ -77,7 +77,7 @@ hooks {
     steps {
       ["gate"] {
         step_condition = pushesUnguarded
-        check = "hk check --all"
+        check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR hk check --all"
       }
     }
   }

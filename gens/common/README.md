@@ -169,7 +169,7 @@ The gate defines one step set and runs it in three places:
 | Where | Runs |
 |---|---|
 | `pre-commit` | the fast steps on staged files, fixing what they can |
-| `pre-push` | `hk check --all`, when the push updates the remote's default branch or the project has no `.github/settings.yml`; with one, a feature branch's pull request runs CI instead |
+| `pre-push` | `hk check --all`, without the `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and `GIT_COMMON_DIR` git sets for a hook, so a test that runs git in a temporary directory never reaches the pushing repository, when the push updates the remote's default branch or the project has no `.github/settings.yml`; with one, a feature branch's pull request runs CI instead |
 | CI | `hk check --all`: every gate step on every file |
 
 A remote added after the clone needs `git remote set-head <remote> --auto` before `pre-push` recognizes its default branch.
