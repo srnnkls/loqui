@@ -1,6 +1,6 @@
 # The git package
 
-`git` holds `forge.github`: the repository settings, for gh-settings, whose ruleset `ci` requires the
+`git` holds `gh-settings`: the repository settings gh-settings applies, whose ruleset `ci` requires the
 checks of the CI workflow's gate job on the default branch, and the task applying them.
 
 ```scrut
@@ -39,23 +39,23 @@ $ yq -o json -I0 '.actions' forged/.github/settings.yml && yq -o json '.rulesets
 }
 ```
 
-The checks follow the gate job's matrix, as `github.checks`; GitHub names a check after the job
+The checks follow the gate job's matrix, as `github-actions.checks`; GitHub names a check after the job
 and its matrix values.
 
 ```scrut
-$ printf '& { github.workflow.jobs.gate.strategy.matrix = { os = ["ubuntu-latest"], emacs = ["30.2", "31.1"] } }\n' >>forged/gens.ncl && gens_sync forged >/dev/null && yq -o json -I0 '[.rulesets[0].rules[0].parameters.required_status_checks[].context]' forged/.github/settings.yml
+$ printf '& { github-actions.workflow.jobs.gate.strategy.matrix = { os = ["ubuntu-latest"], emacs = ["30.2", "31.1"] } }\n' >>forged/gens.ncl && gens_sync forged >/dev/null && yq -o json -I0 '[.rulesets[0].rules[0].parameters.required_status_checks[].context]' forged/.github/settings.yml
 ["gate (30.2, ubuntu-latest)","gate (31.1, ubuntu-latest)"]
 ```
 
 An `include` or `exclude` changes the checks in ways loqui does not name: the project sets them.
 
 ```scrut
-$ printf '& { github.workflow.jobs.gate.strategy.matrix.exclude = [{ os = "ubuntu-latest", emacs = "30.2" }] }\n' >>forged/gens.ncl && gens_sync forged | grep -o 'github.checks: .*' | head -1
-github.checks: a matrix include or exclude changes the checks; set them in gens.ncl
+$ printf '& { github-actions.workflow.jobs.gate.strategy.matrix.exclude = [{ os = "ubuntu-latest", emacs = "30.2" }] }\n' >>forged/gens.ncl && gens_sync forged | grep -o 'github-actions.checks: .*' | head -1
+github-actions.checks: a matrix include or exclude changes the checks; set them in gens.ncl
 ```
 
 ```scrut
-$ printf '& { github.checks = ["gate (31.1, ubuntu-latest)"] }\n' >>forged/gens.ncl && gens_sync forged >/dev/null && yq -o json -I0 '[.rulesets[0].rules[0].parameters.required_status_checks[].context]' forged/.github/settings.yml
+$ printf '& { github-actions.checks = ["gate (31.1, ubuntu-latest)"] }\n' >>forged/gens.ncl && gens_sync forged >/dev/null && yq -o json -I0 '[.rulesets[0].rules[0].parameters.required_status_checks[].context]' forged/.github/settings.yml
 ["gate (31.1, ubuntu-latest)"]
 ```
 
@@ -65,7 +65,7 @@ A project overrides any value of the package's in `gens.ncl` at its path: a rule
 whole, and the workflow token's settings.
 
 ```scrut
-$ mkdir -p tuned && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.git\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& { forge.github.rulesets.ci.enforcement = "evaluate", forge.github.rulesets.ci.conditions.ref_name.include = ["refs/heads/release"], forge.github.actions.can_approve_pull_request_reviews = false }\n' >tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '.rulesets[0] | [.enforcement, .conditions.ref_name]' tuned/.github/settings.yml && yq -o json -I0 '.actions' tuned/.github/settings.yml
+$ mkdir -p tuned && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.git\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& { gh-settings.rulesets.ci.enforcement = "evaluate", gh-settings.rulesets.ci.conditions.ref_name.include = ["refs/heads/release"], gh-settings.actions.can_approve_pull_request_reviews = false }\n' >tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '.rulesets[0] | [.enforcement, .conditions.ref_name]' tuned/.github/settings.yml && yq -o json -I0 '.actions' tuned/.github/settings.yml
 ["evaluate",{"exclude":[],"include":["refs/heads/release"]}]
 {"can_approve_pull_request_reviews":false,"default_workflow_permissions":"read"}
 ```
@@ -74,7 +74,7 @@ A ruleset's rules are keyed by type: a project changes one of a rule's parameter
 rest, the checks among them, or adds a rule beside the package's.
 
 ```scrut
-$ printf '& { forge.github.rulesets.ci.rules.required_status_checks.parameters.strict_required_status_checks_policy = true, forge.github.rulesets.ci.rules.required_linear_history = {} }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '[.rulesets[0].rules[] | .type]' tuned/.github/settings.yml && yq -o json -I0 '.rulesets[0].rules[1].parameters | [.strict_required_status_checks_policy, .do_not_enforce_on_create, [.required_status_checks[].context]]' tuned/.github/settings.yml
+$ printf '& { gh-settings.rulesets.ci.rules.required_status_checks.parameters.strict_required_status_checks_policy = true, gh-settings.rulesets.ci.rules.required_linear_history = {} }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '[.rulesets[0].rules[] | .type]' tuned/.github/settings.yml && yq -o json -I0 '.rulesets[0].rules[1].parameters | [.strict_required_status_checks_policy, .do_not_enforce_on_create, [.required_status_checks[].context]]' tuned/.github/settings.yml
 ["required_linear_history","required_status_checks"]
 [true,false,["gate (ubuntu-latest)","gate (macos-latest)"]]
 ```
@@ -83,14 +83,14 @@ The required checks are a value like any other: a project that requires a job of
 the gate sets them whole.
 
 ```scrut
-$ printf '& { forge.github.rulesets.ci.rules.required_status_checks.parameters.required_status_checks = [{ context = "gate (ubuntu-latest)", integration_id = 15368 }, { context = "docs", integration_id = 15368 }] }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '[.rulesets[0].rules[1].parameters.required_status_checks[].context]' tuned/.github/settings.yml
+$ printf '& { gh-settings.rulesets.ci.rules.required_status_checks.parameters.required_status_checks = [{ context = "gate (ubuntu-latest)", integration_id = 15368 }, { context = "docs", integration_id = 15368 }] }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '[.rulesets[0].rules[1].parameters.required_status_checks[].context]' tuned/.github/settings.yml
 ["gate (ubuntu-latest)","docs"]
 ```
 
 A project adds rulesets of its own, keyed by name beside the package's `ci`, and settings of its own to the file, which gens keeps; `gh-settings validate` checks the file offline.
 
 ```scrut
-$ printf '& { forge.github.rulesets.signed = { name = "signed", target = "branch", enforcement = "active", conditions.ref_name = { include = ["~ALL"], exclude = [] }, rules = { required_signatures = {}, non_fast_forward = {} } } }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -i '.repository.has_wiki = false' tuned/.github/settings.yml && gens_sync tuned --check && yq -o json -I0 '[.rulesets[] | {"name": .name, "rules": [.rules[].type]}]' tuned/.github/settings.yml && gh-settings validate --strict --config tuned/.github/settings.yml | grep -c 'is valid'
+$ printf '& { gh-settings.rulesets.signed = { name = "signed", target = "branch", enforcement = "active", conditions.ref_name = { include = ["~ALL"], exclude = [] }, rules = { required_signatures = {}, non_fast_forward = {} } } }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -i '.repository.has_wiki = false' tuned/.github/settings.yml && gens_sync tuned --check && yq -o json -I0 '[.rulesets[] | {"name": .name, "rules": [.rules[].type]}]' tuned/.github/settings.yml && gh-settings validate --strict --config tuned/.github/settings.yml | grep -c 'is valid'
 [{"name":"ci","rules":["required_linear_history","required_status_checks"]},{"name":"signed","rules":["non_fast_forward","required_signatures"]}]
 1
 ```
@@ -98,7 +98,7 @@ $ printf '& { forge.github.rulesets.signed = { name = "signed", target = "branch
 A ruleset without rules writes an empty list, which gh-settings warns has no effect.
 
 ```scrut
-$ printf '& { forge.github.rulesets.tags = { name = "tags", target = "tag", enforcement = "disabled", conditions.ref_name = { include = ["~ALL"], exclude = [] } } }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '.rulesets[2] | [.name, .rules]' tuned/.github/settings.yml && gh-settings validate --config tuned/.github/settings.yml 2>&1 | grep -o 'ruleset `tags` declares no rules'
+$ printf '& { gh-settings.rulesets.tags = { name = "tags", target = "tag", enforcement = "disabled", conditions.ref_name = { include = ["~ALL"], exclude = [] } } }\n' >>tuned/gens.ncl && gens_sync tuned >/dev/null && yq -o json -I0 '.rulesets[2] | [.name, .rules]' tuned/.github/settings.yml && gh-settings validate --config tuned/.github/settings.yml 2>&1 | grep -o 'ruleset `tags` declares no rules'
 ["tags",[]]
 ruleset `tags` declares no rules
 ```
@@ -115,8 +115,8 @@ $ yq -i '.rulesets[0].enforcement = "disabled"' tuned/.github/settings.yml && (s
 Rules listed the way GitHub's API takes them fail the sync, naming the ruleset.
 
 ```scrut
-$ printf '& { forge.github.rulesets.legacy = { name = "legacy", target = "branch", enforcement = "active", rules = [{ type = "required_signatures" }] } }\n' >>tuned/gens.ncl && gens_sync tuned | grep -o 'forge.github.rulesets.legacy.rules: [^"]*' | head -1
-forge.github.rulesets.legacy.rules: key the rules by type, as `rules.required_signatures = {}`
+$ printf '& { gh-settings.rulesets.legacy = { name = "legacy", target = "branch", enforcement = "active", rules = [{ type = "required_signatures" }] } }\n' >>tuned/gens.ncl && gens_sync tuned | grep -o 'gh-settings.rulesets.legacy.rules: [^"]*' | head -1
+gh-settings.rulesets.legacy.rules: key the rules by type, as `rules.required_signatures = {}`
 ```
 
 ## Taking over a seeded workflow

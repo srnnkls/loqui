@@ -42,18 +42,18 @@
       },
     },
     origins = {
-      "concurrency.cancel-in-progress" = "github/github.outputs.\".github/workflows/ci.yml\".concurrency.cancel-in-progress",
-      "concurrency.group" = "github/github.outputs.\".github/workflows/ci.yml\".concurrency.group",
-      "jobs.gate.runs-on" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.runs-on",
-      "jobs.gate.steps" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.steps",
-      "jobs.gate.strategy" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.strategy",
-      "jobs.gate.timeout-minutes" = "github/github.outputs.\".github/workflows/ci.yml\".jobs.gate.timeout-minutes",
-      name = "github/github.outputs.\".github/workflows/ci.yml\".name",
-      on = "github/github.outputs.\".github/workflows/ci.yml\".on",
-      "permissions.contents" = "github/github.outputs.\".github/workflows/ci.yml\".permissions.contents",
+      "concurrency.cancel-in-progress" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".concurrency.cancel-in-progress",
+      "concurrency.group" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".concurrency.group",
+      "jobs.gate.runs-on" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.runs-on",
+      "jobs.gate.steps" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.steps",
+      "jobs.gate.strategy" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.strategy",
+      "jobs.gate.timeout-minutes" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.timeout-minutes",
+      name = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".name",
+      on = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".on",
+      "permissions.contents" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".permissions.contents",
     },
     registries = {
-      github = {
+      github-actions = {
         registry = "loqui",
       },
     },
