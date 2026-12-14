@@ -1,5 +1,5 @@
 ---
-shell: tests/scrut/fixture-shell
+shell: tests/scrut/fixture
 ---
 
 # The loqui skill as a project reads it

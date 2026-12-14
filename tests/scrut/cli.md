@@ -1,5 +1,5 @@
 ---
-shell: tests/scrut/fixture-shell
+shell: tests/scrut/fixture
 ---
 
 # The cli package
@@ -14,8 +14,8 @@ ready
 ```
 
 ```scrut
-$ mkdir -p suites && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.cli\n' >suites/gens.ncl && gens_sync suites | outcomes && tail -n 1 suites/tests/scrut/fixture-shell
-   1 tests/scrut/fixture-shell created
+$ mkdir -p suites && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.cli\n' >suites/gens.ncl && gens_sync suites | outcomes && tail -n 1 suites/tests/scrut/fixture
+   1 tests/scrut/fixture created
 exec /bin/bash "$@"
 ```
 
@@ -23,12 +23,12 @@ gens writes the shell without the executable bit scrut needs to start it; the pr
 bit once and commits it, and git keeps it.
 
 ```scrut
-$ test -x suites/tests/scrut/fixture-shell || echo not executable
+$ test -x suites/tests/scrut/fixture || echo not executable
 not executable
 ```
 
 ```scrut
-$ chmod +x suites/tests/scrut/fixture-shell && gens_sync suites --check && echo clean
+$ chmod +x suites/tests/scrut/fixture && gens_sync suites --check && echo clean
 clean
 ```
 
@@ -38,7 +38,7 @@ Git points a hook at the repository it runs for, as `GIT_DIR`. A suite run there
 creates its fixture repository in its own directory in every block.
 
 ```scrut
-$ git init -q other && { printf -- '---\nshell: tests/scrut/fixture-shell\n---\n\n'; cat "$TESTDIR/fixtures/git-blocks.md.in"; } >suites/tests/scrut/opted-in.md && other="$PWD/other/.git" && (cd suites && GIT_DIR="$other" scrut test tests/scrut/opted-in.md >/dev/null) && run cat suites/tests/scrut/seen
+$ git init -q other && { printf -- '---\nshell: tests/scrut/fixture\n---\n\n'; cat "$TESTDIR/fixtures/git-blocks.md.in"; } >suites/tests/scrut/opted-in.md && other="$PWD/other/.git" && (cd suites && GIT_DIR="$other" scrut test tests/scrut/opted-in.md >/dev/null) && run cat suites/tests/scrut/seen
 .git
 .git
 ```
@@ -58,7 +58,7 @@ The shell exports `scrut.environment` and runs `scrut.fixtures` before every blo
 holds in each block and a fixture that checks for itself is built once.
 
 ```scrut
-$ printf '& { scrut.environment.GREETING = "hello from $PWD", scrut.fixtures.seed = "[ -f seeded ] || echo built >>seeded" }\n' >>suites/gens.ncl && gens_sync suites >/dev/null && printf -- '---\nshell: tests/scrut/fixture-shell\n---\n\n```scrut\n$ echo "$GREETING" | sed "s|$PWD|<dir>|"\nhello from <dir>\n```\n\n```scrut\n$ cat seeded\nbuilt\n```\n' >suites/tests/scrut/environment.md && (cd suites && scrut test tests/scrut/environment.md | tail -n 1)
+$ printf '& { scrut.environment.GREETING = "hello from $PWD", scrut.fixtures.seed = "[ -f seeded ] || echo built >>seeded" }\n' >>suites/gens.ncl && gens_sync suites >/dev/null && printf -- '---\nshell: tests/scrut/fixture\n---\n\n```scrut\n$ echo "$GREETING" | sed "s|$PWD|<dir>|"\nhello from <dir>\n```\n\n```scrut\n$ cat seeded\nbuilt\n```\n' >suites/tests/scrut/environment.md && (cd suites && scrut test tests/scrut/environment.md | tail -n 1)
 Result: 1 document(s) with 2 testcase(s): 2 succeeded, 0 failed and 0 skipped
 ```
 
@@ -67,12 +67,12 @@ Result: 1 document(s) with 2 testcase(s): 2 succeeded, 0 failed and 0 skipped
 The shell joins the suites at `scrut.dir`; gens keeps the bit when a sync rewrites it.
 
 ```scrut
-$ test -x suites/tests/scrut/fixture-shell && echo executable
+$ test -x suites/tests/scrut/fixture && echo executable
 executable
 ```
 
 ```scrut
 $ printf '& { scrut.dir = "spec" }\n' >>suites/gens.ncl && gens_sync suites | outcomes
-   1 spec/fixture-shell created
-   1 tests/scrut/fixture-shell removed
+   1 spec/fixture created
+   1 tests/scrut/fixture removed
 ```

@@ -3,7 +3,7 @@ let gens = import gens in
   scrut =
     gens.defaults {
       dir = "tests/scrut",
-      file = "fixture-shell",
+      file = "fixture",
       environment = {},
       fixtures = {},
     }
@@ -12,7 +12,7 @@ let gens = import gens in
       file
         | doc m%"
           The shell's file name in `dir`, which a document names in its frontmatter:
-          `shell: tests/scrut/fixture-shell`
+          `shell: tests/scrut/fixture`
         "%,
       environment
         | doc m%"
@@ -35,7 +35,7 @@ let gens = import gens in
             |> std.array.map (fun { field, value } => "export %{field}=\"%{value}\"")
           in
           let lines = exports @ std.record.values scrut.fixtures @ ["exec /bin/bash \"$@\""] in
-          (import "fixture-shell.sh" as 'Text) ++ std.string.join "\n" lines ++ "\n",
+          (import "fixture.sh" as 'Text) ++ std.string.join "\n" lines ++ "\n",
       outputs = { "%{scrut.dir}/%{scrut.file}" = scrut.shell },
     },
 }

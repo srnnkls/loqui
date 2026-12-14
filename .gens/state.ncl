@@ -235,18 +235,6 @@
       "lint.select" = 'Set,
     },
   },
-  "tests/scrut/fixture-shell" = {
-    registries = {
-      scrut = {
-        registry = "loqui",
-      },
-    },
-    text = {
-      hash = "a2e7e5b95ed88c9ee033f136dfc453661a2127bf5b64954acfdd9bcf116edb65",
-      origin = "scrut/scrut.outputs.\"tests/scrut/fixture-shell\"",
-      source = 'registry,
-    },
-  },
   "ty.toml" = {
     record = {
       scheme = 'meros-1,

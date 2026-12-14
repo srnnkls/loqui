@@ -187,14 +187,14 @@ A project adds its own suites to `mise.toml` under the same prefix, such as `[ta
 
 ```bash
 gens init loqui.cli
-chmod +x tests/scrut/fixture-shell
+chmod +x tests/scrut/fixture
 ```
 
-gens writes `tests/scrut/fixture-shell` without the executable bit scrut needs to start it: the project sets it once and commits the file, and git keeps the bit in every clone, gens on every sync. Only a document that calls git takes the shell, in its frontmatter:
+gens writes `tests/scrut/fixture` without the executable bit scrut needs to start it: the project sets it once and commits the file, and git keeps the bit in every clone, gens on every sync. Only a document that calls git takes the shell, in its frontmatter:
 
 ```markdown
 ---
-shell: tests/scrut/fixture-shell
+shell: tests/scrut/fixture
 ---
 ```
 
@@ -252,7 +252,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | elisp | `.loqui/elisp/strict.el` | `Eask` loads it |
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
-| cli | `tests/scrut/fixture-shell`, its executable bit the project's | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture-shell` |
+| cli | `tests/scrut/fixture`, its executable bit the project's | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture` |
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `mise.hooks.postinstall` in `gens.ncl`.
 
