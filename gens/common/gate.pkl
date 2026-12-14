@@ -33,10 +33,10 @@ local pins: Mapping<String, Config.Step> = new {
 }
 
 // A push that updates the default branch `refs/remotes/<remote>/HEAD` names, or any push
-// without forge, whose ruleset requires CI before a merge.
+// without forge's settings, whose ruleset requires CI before a merge.
 local remote = "split(hook_args, ' ')[0]"
 local remoteHead = #"\#(remote) + '/HEAD'"#
-local ruled = "exec_ok('test -f .loqui/forge/github.py')"
+local ruled = "exec_ok('test -f .github/settings.yml')"
 local pushesUnguarded =
   #"!\#(ruled) || exec_ok('git rev-parse -q --verify ' + \#(remoteHead)) && hook_stdin contains (' refs/heads/' + trim(exec('git rev-parse --abbrev-ref ' + \#(remoteHead)))[len(\#(remote)) + 1:] + ' ')"#
 

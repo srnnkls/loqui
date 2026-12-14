@@ -1,49 +1,38 @@
 let gens = import gens in
+# The GitHub Actions app, which reports workflow job checks.
+let actions_app = 15368 in
 {
   mise = gens.defaults (import "mise.toml"),
 
   github =
     gens.defaults {
-      rulesets = { loqui-gate = import "ruleset.yaml" },
+      # GitHub's ruleset REST API body.
+      rulesets.ci =
+        (import "ruleset.yaml")
+        & {
+          rules = [
+            {
+              type = "required_status_checks",
+              parameters = {
+                strict_required_status_checks_policy = false,
+                do_not_enforce_on_create = false,
+                required_status_checks =
+                  ci.github.checks |> std.array.map (fun check => { context = check, integration_id = actions_app }),
+              },
+            },
+          ],
+        },
       actions = { default_workflow_permissions = "read", can_approve_pull_request_reviews = true },
-      script = import "github.py" as 'Text,
-      job = import "gate-job.yaml",
     }
     & {
-      needs
-        | doc "Every other job of the CI workflow: the jobs the ci package declares and those the project adds"
-        | default
-        =
-          let text = std.record.get_or ".github/workflows/ci.yml" "" gens.files in
-          let written = if text == "" then {} else std.deserialize 'Yaml text in
-          ci.jobs
-          @ (std.record.get_or "jobs" {} written |> std.record.fields)
-          |> std.array.filter (fun job => job != "loqui-gate")
-          |> std.array.sort std.string.compare
-          |> std.array.fold_left (fun kept job => if std.array.elem job kept then kept else kept @ [job]) [],
       outputs = {
         ".github/settings.yml" = {
           version = 1,
           rulesets = gens.freeze (std.record.values github.rulesets),
           actions = github.actions,
         },
-        ".loqui/forge/github.py" = github.script,
-        ".github/workflows/ci.yml" = {
-          jobs.loqui-gate = {
-            "if" = github.job."if",
-            needs = gens.freeze github.needs,
-            runs-on = github.job.runs-on,
-            timeout-minutes = github.job.timeout-minutes,
-            steps = gens.freeze github.job.steps,
-          },
-        },
       },
     },
 
-  ci.jobs | Array String,
-
-  hk.layers.forge =
-    gens.defaults {
-      fast.github-gate-job = { glob = [".github/workflows/**", ".github/settings.yml"], check = "uv run --quiet --script .loqui/forge/github.py check .github/settings.yml" },
-    },
+  ci.github.checks | Array String,
 }

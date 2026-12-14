@@ -48,6 +48,6 @@ The repository needs forge's `.github/settings.yml` applied with `mise run loqui
 
 | Setting | Why |
 |---|---|
-| optional: variable `RELEASE_APP_CLIENT_ID` (the app's client ID) and secret `RELEASE_APP_PRIVATE_KEY` of a GitHub App with contents and pull-request write | the release PR then triggers CI, which a PR opened with `GITHUB_TOKEN` does not; without it, the ruleset's required `loqui-gate` check runs once someone closes and reopens the PR or pushes to its branch |
+| optional: variable `RELEASE_APP_CLIENT_ID` (the app's client ID) and secret `RELEASE_APP_PRIVATE_KEY` of a GitHub App with contents and pull-request write | the release PR then triggers CI, which a PR opened with `GITHUB_TOKEN` does not; without it, the ruleset's required gate checks run once someone closes and reopens the PR or pushes to its branch |
 
 A module releasing from a workflow of its own on `v*` tags drops it when it enables the release: a tag release-please pushes with `GITHUB_TOKEN` never triggers it, and one pushed with the app's token builds the binaries twice.

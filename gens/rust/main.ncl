@@ -93,5 +93,5 @@ let pins = import "mise.toml" in
     }
     & (if mise.tasks."test:cargo" == {} then {} else gens.defaults { heavy.rust-test = { glob = rust_glob, check = "mise run test:cargo" } }),
 
-  ci.setup.rust-cache | default = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0" },
+  ci.github.setup.rust-cache | default = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0" },
 }

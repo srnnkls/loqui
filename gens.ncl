@@ -25,5 +25,5 @@ let loqui = import loqui in
       python-ruff.glob = fast.python-ruff.glob @ ["**/*.md"],
       python-format.glob = fast.python-format.glob @ ["**/*.md"],
     },
-  ci.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
+  ci.github.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
 }

@@ -186,7 +186,7 @@ common's `ci` package writes the workflow every project runs; a project override
 in `gens.ncl`, as the operating systems the gate runs on.
 
 ```scrut
-$ printf '& { ci.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }\n' >>gate/gens.ncl && gens_sync gate | grep strategy | sed 's/ ← .*//' && yq -o json -I0 '.jobs.gate.strategy.matrix' gate/.github/workflows/ci.yml
+$ printf '& { ci.github.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }\n' >>gate/gens.ncl && gens_sync gate | grep strategy | sed 's/ ← .*//' && yq -o json -I0 '.jobs.gate.strategy.matrix' gate/.github/workflows/ci.yml
 .github/workflows/ci.yml#jobs.gate.strategy: replaced
 {"os":["ubuntu-latest"]}
 ```
