@@ -9,7 +9,7 @@ ready
 ```
 
 ```scrut
-$ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >every/gens.ncl && gens_sync every | outcomes
+$ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >every/gens.ncl && gens_sync every | outcomes
    9 .github/workflows/ci.yml created
    1 .loqui/check-pins.py created
    1 .loqui/elisp/strict.el created
@@ -55,12 +55,12 @@ The project adds its own steps under a name of its own in `hk.layers`; a languag
 joins them.
 
 ```scrut
-$ mkdir -p gate && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.layers.docs.fast.mdbook = { glob = ["docs/**"], check = "mdbook build" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -r '.fast | keys[]'
+$ mkdir -p gate && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.layers.docs.fast.mdbook = { glob = ["docs/**"], check = "mdbook build" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -r '.fast | keys[]'
 mdbook
 ```
 
 ```scrut
-$ sed -i.bak 's/& loqui.common$/\& loqui.common \& loqui.bash/' gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -r '.fast | keys[]'
+$ sed -i.bak 's/& loqui.ci$/\& loqui.ci \& loqui.bash/' gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -r '.fast | keys[]'
 bash-fmt
 bash-shellcheck
 mdbook
@@ -69,14 +69,14 @@ mdbook
 A hook of the project's own joins the gate's hooks from `hk.hooks`.
 
 ```scrut
-$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.hooks.post-checkout.steps.worktreeinclude = { check = "git worktreeinclude apply --quiet" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -c '.hooks'
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.hooks.post-checkout.steps.worktreeinclude = { check = "git worktreeinclude apply --quiet" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -c '.hooks'
 {"post-checkout":{"steps":{"worktreeinclude":{"check":"git worktreeinclude apply --quiet"}}}}
 ```
 
 A test task the project drops takes its gate step with it.
 
 ```scrut
-$ mkdir -p untested && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, mise.tasks."test:pytest" = {} }\n' >untested/gens.ncl && gens_sync untested >/dev/null && layers untested | jq -c '.heavy'
+$ mkdir -p untested && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, mise.tasks."test:pytest" = {} }\n' >untested/gens.ncl && gens_sync untested >/dev/null && layers untested | jq -c '.heavy'
 {}
 ```
 
@@ -91,7 +91,7 @@ clean
 A tool pin is a value the project overrides in `gens.ncl`.
 
 ```scrut
-$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& { mise.tools.ruff = "0.17.7" }\n' >every/gens.ncl && gens_sync every && grep '^ruff' every/mise.toml
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& { mise.tools.ruff = "0.17.7" }\n' >every/gens.ncl && gens_sync every && grep '^ruff' every/mise.toml
 mise.toml#tools.ruff: replaced ← mise.tools.ruff @ loqui, set in gens.ncl
 ruff = "0.17.7"
 ```
@@ -102,7 +102,7 @@ The packages write their pins, tasks and settings into the project's `mise.toml`
 value; the project's own entries stay beside them.
 
 ```scrut
-$ mkdir -p own && printf '[tools]\nrust = "1.98.1"\n\n[tasks.build]\nrun = "cargo build"\n' >own/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '' >own/gens.ncl && gens_sync own >/dev/null && grep -E '^(\[|rust|shfmt|run = "cargo)' own/mise.toml
+$ mkdir -p own && printf '[tools]\nrust = "1.98.1"\n\n[tasks.build]\nrun = "cargo build"\n' >own/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '' >own/gens.ncl && gens_sync own >/dev/null && grep -E '^(\[|rust|shfmt|run = "cargo)' own/mise.toml
 [tools]
 rust = "1.98.1"
 shfmt = "3.14.1"
@@ -117,13 +117,13 @@ run = "cargo build"
 A `postinstall` hook of the project's own conflicts with the gate's, and `gens.ncl` resolves it.
 
 ```scrut
-$ mkdir -p hooked && printf '[hooks]\npostinstall = "npm ci"\n' >hooked/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '' >hooked/gens.ncl && (set -o pipefail; gens_sync hooked | grep -v created)
+$ mkdir -p hooked && printf '[hooks]\npostinstall = "npm ci"\n' >hooked/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '' >hooked/gens.ncl && (set -o pipefail; gens_sync hooked | grep -v created)
 mise.toml#hooks.postinstall: conflict, set outside gens; --adopt takes it over ← mise.hooks.postinstall @ loqui
 [1]
 ```
 
 ```scrut
-$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '& { mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --adopt | grep postinstall && gens_sync hooked --check && echo clean
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '& { mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --adopt | grep postinstall && gens_sync hooked --check && echo clean
 mise.toml#hooks.postinstall: replaced ← mise.hooks.postinstall @ loqui, set in gens.ncl
 clean
 ```
@@ -134,7 +134,7 @@ clean
 suites.
 
 ```scrut
-$ mkdir -p suites && printf '[tasks."test:smoke"]\nrun = "./smoke.sh"\n' >suites/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go & loqui.python\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, golangci-lint.module = "example.com/suites", mise.tools.go = "1.27.0", release-please.release = \047Off }\n' >suites/gens.ncl && gens_sync suites >/dev/null && MISE_TRUSTED_CONFIG_PATHS="$PWD/suites" mise -C suites tasks deps test
+$ mkdir -p suites && printf '[tasks."test:smoke"]\nrun = "./smoke.sh"\n' >suites/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go & loqui.python\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, golangci-lint.module = "example.com/suites", mise.tools.go = "1.27.0", release-please.release = \047Off }\n' >suites/gens.ncl && gens_sync suites >/dev/null && MISE_TRUSTED_CONFIG_PATHS="$PWD/suites" mise -C suites tasks deps test
 test
 ├── test:smoke
 ├── test:pytest
@@ -157,14 +157,14 @@ test
 `.golangci.yml` takes the module path `go.mod` declares.
 
 ```scrut
-$ mkdir -p gofact && printf 'module example.com/fact\n\ngo 1.27\n' >gofact/go.mod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n' >gofact/gens.ncl && gens_sync gofact >/dev/null && grep -c 'example.com/fact' gofact/.golangci.yml
+$ mkdir -p gofact && printf 'module example.com/fact\n\ngo 1.27\n' >gofact/go.mod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n' >gofact/gens.ncl && gens_sync gofact >/dev/null && grep -c 'example.com/fact' gofact/.golangci.yml
 2
 ```
 
 A module set in `gens.ncl` overrides it, and, with `mise.tools.go`, stands in for a missing `go.mod`.
 
 ```scrut
-$ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n& { golangci-lint.module = "example.com/demo", mise.tools.go = "1.27.0" }\n' >gomod/gens.ncl && gens_sync gomod | grep -E '^\.golangci\.yml|golangci-lint:' && grep -n 'example.com' gomod/.golangci.yml
+$ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n& { golangci-lint.module = "example.com/demo", mise.tools.go = "1.27.0" }\n' >gomod/gens.ncl && gens_sync gomod | grep -E '^\.golangci\.yml|golangci-lint:' && grep -n 'example.com' gomod/.golangci.yml
 .golangci.yml: created ← golangci-lint.outputs.".golangci.yml" @ loqui, set in gens.ncl
 mise.toml#tools.golangci-lint: created ← mise.tools.golangci-lint @ loqui, set in gens.ncl
 18:        - example.com/demo
@@ -174,7 +174,7 @@ mise.toml#tools.golangci-lint: created ← mise.tools.golangci-lint @ loqui, set
 Without either, the sync fails and writes none of the packages' files.
 
 ```scrut
-$ mkdir -p gobare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n' >gobare/gens.ncl && gens_sync gobare | grep -oE '[a-z.-]+: the project has no go.mod [^;]*; set [a-z.-]+ in gens.ncl' | sort -u; ls gobare
+$ mkdir -p gobare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n' >gobare/gens.ncl && gens_sync gobare | grep -oE '[a-z.-]+: the project has no go.mod [^;]*; set [a-z.-]+ in gens.ncl' | sort -u; ls gobare
 golangci-lint.module: the project has no go.mod declaring a module; set golangci-lint.module in gens.ncl
 gens.lock
 gens.ncl
@@ -182,8 +182,8 @@ gens.ncl
 
 ## The CI workflow
 
-common's `ci` package writes the workflow every project runs; a project overrides a value of it
-in `gens.ncl`, as the operating systems the gate runs on.
+The `ci` package writes the workflow that runs the gate; a project overrides a value of it in
+`gens.ncl`, as the operating systems the gate runs on.
 
 ```scrut
 $ printf '& { ci.github.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }\n' >>gate/gens.ncl && gens_sync gate | grep strategy | sed 's/ ← .*//' && yq -o json -I0 '.jobs.gate.strategy.matrix' gate/.github/workflows/ci.yml
@@ -199,4 +199,11 @@ $ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/c
 ["mise run loqui:gens","hk check --all"]
 1
 github:srnnkls/gens@\d+\.\d+\.\d+ (regex)
+```
+
+common alone writes no workflow.
+
+```scrut
+$ mkdir -p bare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >bare/gens.ncl && gens_sync bare >/dev/null && test ! -e bare/.github && echo none
+none
 ```

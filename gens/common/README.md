@@ -1,12 +1,12 @@
 # loqui packages
 
-Strict lint, format, type-check, and hook configuration for projects that follow the loqui guides, distributed as [gens](https://github.com/srnnkls/gens) packages. The loqui repository is a gens registry: the root `gens.ncl` names it, the gens it needs, and one package per language, each in `gens/<language>/main.ncl`, plus `common`, the gate every project gets.
+Strict lint, format, type-check, and hook configuration for projects that follow the loqui guides, distributed as [gens](https://github.com/srnnkls/gens) packages. The loqui repository is a gens registry: the root `gens.ncl` names it, the gens it needs, and one package per language, each in `gens/<language>/main.ncl`, plus `common`, the gate every project gets, and `ci`, the workflow that runs it on GitHub.
 
 ## Start a project
 
 ```bash
 mise use -g github:srnnkls/gens        # once per machine
-gens init --git github:srnnkls/loqui common rust python
+gens init --git github:srnnkls/loqui common ci rust python
 gens init python                       # add a language to a bound project
 gens init --git github:srnnkls/loqui common   # the gate alone
 ```
@@ -52,7 +52,7 @@ A sync seeds each license file once, so a change of terms leaves the files of th
 
 ## Require CI before a merge
 
-`forge` holds `github`, which makes GitHub refuse a merge into the default branch until CI passes, for everyone, administrators included:
+`forge` holds `github`, which needs `ci` and makes GitHub refuse a merge into the default branch until CI passes, for everyone, administrators included:
 
 ```bash
 gens init forge
@@ -123,7 +123,7 @@ Managed files move to the paths their tools read by default. gens writes ruff's 
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
-common's CI workflow moves under `ci.github`: a project's `ci.workflow` and `ci.setup` in `gens.ncl` become `ci.github.workflow` and `ci.github.setup`. forge requires the gate job's own checks and drops the `loqui-gate` job: a sync removes the job from `ci.yml`, its `github-gate-job` step and `.loqui/forge/github.py`, and `.github/settings.yml` holds the ruleset `ci` in place of `loqui gate`. gh-settings keeps a ruleset the file no longer lists, and `loqui gate` requires a check no job reports any more: after `gh-settings sync` applies `ci`, delete `loqui gate` in the repository's rules settings. The `loqui:protect` task goes; `gh-settings sync` applies the settings.
+common's CI workflow moves into the package `ci`, under `ci.github`: a project that runs it adds the package, `gens init ci`, or a sync removes `.github/workflows/ci.yml`, and its `ci.workflow` and `ci.setup` in `gens.ncl` become `ci.github.workflow` and `ci.github.setup`. forge requires the gate job's own checks and drops the `loqui-gate` job: a sync removes the job from `ci.yml`, its `github-gate-job` step and `.loqui/forge/github.py`, and `.github/settings.yml` holds the ruleset `ci` in place of `loqui gate`. gh-settings keeps a ruleset the file no longer lists, and `loqui gate` requires a check no job reports any more: after `gh-settings sync` applies `ci`, delete `loqui gate` in the repository's rules settings. The `loqui:protect` task goes; `gh-settings sync` applies the settings.
 
 The language packages write their gate steps as data, `.loqui/hk/layers/<language>.json`, in place of `.loqui/hk/<language>.pkl`, and a sync moves them. A `hk.pkl` that amends a language's step, as `glob = super.glob + …`, sets it in `gens.ncl` at `hk.layers.<language>` instead: hk's Pkl evaluator resolves no `super` for steps read from the layers.
 
@@ -180,7 +180,7 @@ The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on t
 
 Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `uv run --script .loqui/check-pins.py`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `mise.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
 
-common's `ci` package writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.github.setup.<name>`, as common adds gens, `mise run loqui:gens`, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.github.workflow`, as `ci.github.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.layers` in `gens.ncl`, so a push runs them before CI does.
+`ci` holds `github`, which writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `ci.github.setup.<name>`, as ci adds gens, `mise run loqui:gens` from common's tasks, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `ci.github.workflow`, as `ci.github.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.layers` in `gens.ncl`, so a push runs them before CI does.
 
 A project whose `ci.yml` predates the package takes it over with `gens sync --adopt`, which keeps the project's own jobs and comments.
 
@@ -192,7 +192,8 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 
 | Package | Managed | Project-owned extension point |
 |---|---|---|
-| common | `hk.pkl`, `.loqui/check-pins.py`, its values in `mise.toml` and `.github/workflows/ci.yml`; `LICENSE` files seeded | `gens.ncl` adds steps and changes a language's at `hk.layers`, and hooks at `hk.hooks`; `ci.yml` keeps the project's own jobs |
+| common | `hk.pkl`, `.loqui/check-pins.py`, its values in `mise.toml`; `LICENSE` files seeded | `gens.ncl` adds steps and changes a language's at `hk.layers`, and hooks at `hk.hooks` |
+| ci | its values in `.github/workflows/ci.yml` | `gens.ncl` at `ci.github`; `ci.yml` keeps the project's own jobs |
 | rust | see [gens/rust](../../gens/rust/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, its values in `ruff.toml` | `gens.ncl` at `ruff`; `ruff.toml` keeps the project's own entries, `extend-per-file-ignores` among them, never `select` |
 | go | see [gens/go](../../gens/go/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |

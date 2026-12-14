@@ -9,7 +9,7 @@ ready
 ```
 
 ```scrut
-$ mkdir -p agents && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.python & loqui.ai\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >agents/gens.ncl && gens_sync agents | outcomes | grep -E 'henia|fas'
+$ mkdir -p agents && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python & loqui.ai\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >agents/gens.ncl && gens_sync agents | outcomes | grep -E 'henia|fas'
    1 .fas/rules/loqui/loqui.cue created
   22 henia.toml created
 ```

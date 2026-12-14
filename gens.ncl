@@ -4,6 +4,7 @@ let loqui = import loqui in
   gens = "0.1",
   packages = {
     common = "gens/common",
+    ci = "gens/ci",
     ai = "gens/ai",
     bash = "gens/bash",
     elisp = "gens/elisp",
@@ -15,6 +16,7 @@ let loqui = import loqui in
   },
 }
 & loqui.common
+& loqui.ci
 & loqui.python
 & {
   license.terms = 'Mit { holder = "Sören Nikolaus", year = "2025" },

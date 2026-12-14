@@ -10,7 +10,7 @@ The `rust` package, `gens/rust/main.ncl`, writes into the project:
 | `hk.pkl` | the Rust gate steps, `hk.layers.rust` | gens, through common's gate |
 | `cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
 | `release-plz.toml` | release settings | seeded, then the project's |
-| `.github/workflows/ci.yml` | `Swatinem/rust-cache` in the gate job, as `ci.github.setup.rust-cache` | gens, through common's `ci` package |
+| `.github/workflows/ci.yml` | `Swatinem/rust-cache` in the gate job, as `ci.github.setup.rust-cache` | gens, through the `ci` package |
 | `rust-toolchain.toml` | `channel` and `components` from mise's `rust` pin, so rustup builds the release on a runner without mise | gens, per value; the project's own components and `targets` stay beside them |
 | `dist-workspace.toml`, when a package builds a binary | cargo-dist settings | seeded, then the project's; gens keeps `[dist] cargo-dist-version` on the pinned cargo-dist, and `[dist] dist = true` while gens writes `publish = false` into `Cargo.toml` |
 

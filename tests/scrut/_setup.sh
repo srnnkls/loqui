@@ -61,14 +61,14 @@ outcomes() {
 # A project directory holding a gens.ncl that merges loqui's rust package and the record given.
 project() {
 	mkdir -p "$PWD/$1"
-	printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n& {\n%s\n}\n' "${2:-}" >"$PWD/$1/gens.ncl"
+	printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n& {\n%s\n}\n' "${2:-}" >"$PWD/$1/gens.ncl"
 }
 
 # A Go module directory holding go.mod and a gens.ncl that merges loqui's go package and the record given.
 go_project() {
 	mkdir -p "$PWD/$1"
 	printf 'module example.com/%s\n\ngo 1.27\n' "${1##*/}" >"$PWD/$1/go.mod"
-	printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& {\n%s\n}\n' "${2:-}" >"$PWD/$1/gens.ncl"
+	printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& {\n%s\n}\n' "${2:-}" >"$PWD/$1/gens.ncl"
 }
 
 crate() {
