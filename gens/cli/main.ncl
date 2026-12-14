@@ -36,6 +36,27 @@ let gens = import gens in
           in
           let lines = exports @ std.record.values scrut.fixtures @ ["exec /bin/bash \"$@\""] in
           (import "fixture.sh" as 'Text) ++ std.string.join "\n" lines ++ "\n",
-      outputs = { "%{scrut.dir}/%{scrut.file}" = scrut.shell },
+      outputs = {
+        "%{scrut.dir}/%{scrut.file}" = scrut.shell,
+        "%{scrut.dir}/fixture.md"
+          | gens.Seed
+          = m%"
+          ---
+          shell: %{scrut.dir}/%{scrut.file}
+          ---
+
+          # The suite's shell
+
+          Scrut runs each block of this document in the shell its frontmatter names,
+          `%{scrut.dir}/%{scrut.file}`. The shell clears the variables git exports to its hooks, so
+          a block run from a hook builds its repositories in its own directory.
+
+          ```scrut
+          $ GIT_DIR=/nonexistent/.git GIT_WORK_TREE=/nonexistent "$TESTDIR/%{scrut.file}" -c 'git init -q && git rev-parse --git-dir'
+          .git
+          ```
+
+          "%,
+      },
     },
 }

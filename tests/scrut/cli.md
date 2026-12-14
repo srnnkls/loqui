@@ -16,6 +16,7 @@ ready
 ```scrut
 $ mkdir -p suites && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.cli\n' >suites/gens.ncl && gens_sync suites | outcomes && tail -n 1 suites/tests/scrut/fixture
    1 tests/scrut/fixture created
+   1 tests/scrut/fixture.md created
 exec /bin/bash "$@"
 ```
 
@@ -30,6 +31,14 @@ not executable
 ```scrut
 $ chmod +x suites/tests/scrut/fixture && gens_sync suites --check && echo clean
 clean
+```
+
+`fixture.md` is the project's first document, written once: it names the shell and plants the
+variables a hook exports before starting it.
+
+```scrut
+$ (cd suites && scrut test tests/scrut/fixture.md | tail -n 1)
+Result: 1 document(s) with 1 testcase(s): 1 succeeded, 0 failed and 0 skipped
 ```
 
 ## A suite run from a hook
@@ -74,5 +83,7 @@ executable
 ```scrut
 $ printf '& { scrut.dir = "spec" }\n' >>suites/gens.ncl && gens_sync suites | outcomes
    1 spec/fixture created
+   1 spec/fixture.md created
    1 tests/scrut/fixture removed
+   1 tests/scrut/fixture.md released
 ```

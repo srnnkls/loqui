@@ -200,6 +200,8 @@ shell: tests/scrut/fixture
 
 scrut resolves the path from its working directory, so the suite runs from the repository root, as `scrut test tests/scrut`. The shell joins the suites at `scrut.dir`, `tests/scrut` unless `gens.ncl` names another directory.
 
+gens seeds `tests/scrut/fixture.md` once, the project's to keep: a document that takes the shell and runs it under the variables a hook exports, so the suite fails when the shell stops clearing them.
+
 The shell replaces a setup file a document sources: before every block it exports `scrut.environment` and runs `scrut.fixtures`, both by name in name order. A fixture runs before each block, so it checks for what it builds:
 
 ```nickel
@@ -252,7 +254,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | elisp | `.loqui/elisp/strict.el` | `Eask` loads it |
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
-| cli | `tests/scrut/fixture`, its executable bit the project's | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture` |
+| cli | `tests/scrut/fixture`, its executable bit the project's; `tests/scrut/fixture.md` once | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture` |
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `mise.hooks.postinstall` in `gens.ncl`.
 
