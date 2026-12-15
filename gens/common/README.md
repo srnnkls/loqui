@@ -117,11 +117,13 @@ mise use -g github:srnnkls/gens
 gens sync
 ```
 
-Since loqui 9f6aa31 the rust package pins the compiler: one `mise.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them. A project's `rust = "…"` line conflicts, as do its other values that differ; `gens sync --adopt`, from gens 0.1.13, replaces them, and setting `mise.tools.rust.version` and `cargo.package.rust-version` in `gens.ncl` first keeps the project's versions.
+loqui needs gens 0.2, which settles a conflict with `gens sync --replace`, toward the package, or `--keep`, toward the file; `--adopt` records only the values that already agree.
 
-Since loqui 6ea324c common writes `.github/workflows/ci.yml` as values, where it wrote the whole file before. gens 0.1.14 releases the whole file on the next sync, and `gens sync --adopt` once takes over its values, keeping the project's own jobs.
+Since loqui 9f6aa31 the rust package pins the compiler: one `mise.tools.rust.version` writes mise's `rust`, `rust-toolchain.toml`'s `channel` and, as its minor version, `package.rust-version`. mise's `rust` becomes a table carrying the version and the clippy and rustfmt components, so mise installs them. A project's `rust = "…"` line conflicts, as do its other values that differ; `gens sync --replace` replaces them, and setting `mise.tools.rust.version` and `cargo.package.rust-version` in `gens.ncl` first keeps the project's versions.
 
-The go package pins Go: mise's `go` is the version of `go.mod`'s `toolchain` directive, else of its `go` directive, `go 1.27` as `1.27.0`, so CI installs Go on a runner that lacks it. A project's `go = "…"` line that differs conflicts; `gens sync --adopt` replaces it, and a `toolchain` directive in `go.mod`, `go mod edit -toolchain=go<version>`, or `mise.tools.go` in `gens.ncl` keeps the project's version. A project without `go.mod` sets `mise.tools.go`.
+Since loqui 6ea324c common writes `.github/workflows/ci.yml` as values, where it wrote the whole file before. gens 0.1.14 releases the whole file on the next sync, and `gens sync --replace` once takes over its values, keeping the project's own jobs.
+
+The go package pins Go: mise's `go` is the version of `go.mod`'s `toolchain` directive, else of its `go` directive, `go 1.27` as `1.27.0`, so CI installs Go on a runner that lacks it. A project's `go = "…"` line that differs conflicts; `gens sync --replace` replaces it, and a `toolchain` directive in `go.mod`, `go mod edit -toolchain=go<version>`, or `mise.tools.go` in `gens.ncl` keeps the project's version. A project without `go.mod` sets `mise.tools.go`.
 
 The go package releases the module and fails a sync until `gens.ncl` sets `release-please.release`: `gens init loqui.go` writes `'Library { version = "0.1.0" }`; a module with `v*` tags sets the latest one's version, picks `'Cli` or `'GhExtension` to build binaries, or sets `'Off`; see [gens/go](../../gens/go/README.md#go-release).
 
@@ -138,7 +140,7 @@ The packages keep each tool's values under the tool's own name, as `cargo-deny` 
 
 A value read from the package loses its repeated name: `loqui.rust.rust.deny.licenses.allow` becomes `loqui.rust.cargo-deny.licenses.allow`. `rust.dist-workspace = {}` becomes `cargo-dist = { workspace = {}, dist = {} }`, and a dropped runner, as `python.tasks = {}`, becomes `mise.tasks."test:pytest" = {}`.
 
-Managed files move to the paths their tools read by default. gens writes ruff's base into `ruff.toml` value by value in place of `.loqui/python/ruff.toml`: a project deletes the seeded `extend = ".loqui/python/ruff.toml"` line and its empty `ignore`, and moves any other ignores to `ruff.lint.ignore` in `gens.ncl`. The changelog format moves from `.loqui/rust/cliff.toml` to `cliff.toml`: a project sets `changelog_config = "cliff.toml"` in its `release-plz.toml`. hk's gate moves from `.loqui/hk/` into `hk.pkl`, which gens now writes whole: a project moves the steps its `hk.pkl` added to `hk.layers.<name>` in `gens.ncl` and its own hooks to `hk.hooks`, deletes `.loqui/hk/gate.pkl` and runs `gens sync --adopt` once. A dropped test task, as `mise.tasks."test:pytest" = {}`, drops its gate step. A sync removes the old files.
+Managed files move to the paths their tools read by default. gens writes ruff's base into `ruff.toml` value by value in place of `.loqui/python/ruff.toml`: a project deletes the seeded `extend = ".loqui/python/ruff.toml"` line and its empty `ignore`, and moves any other ignores to `ruff.lint.ignore` in `gens.ncl`. The changelog format moves from `.loqui/rust/cliff.toml` to `cliff.toml`: a project sets `changelog_config = "cliff.toml"` in its `release-plz.toml`. hk's gate moves from `.loqui/hk/` into `hk.pkl`, which gens now writes whole: a project moves the steps its `hk.pkl` added to `hk.layers.<name>` in `gens.ncl` and its own hooks to `hk.hooks`, deletes `.loqui/hk/gate.pkl` and runs `gens sync --replace` once. A dropped test task, as `mise.tasks."test:pytest" = {}`, drops its gate step. A sync removes the old files.
 
 The license moved into one variant: a project replaces `license = { id = 'Mit, holder = …, year = … }` with `license.terms = 'Mit { holder = …, year = … }`, keeping its tag.
 
@@ -181,6 +183,38 @@ After that, the project runs:
 
 A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `mise.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with an empty record, as `mise.tasks."test:pytest" = {}`, which drops the gate step that runs it. With no `test:*` task, `mise run test` fails.
 
+## Keep scrut suites out of the hook's repository
+
+`cli` holds `scrut`, the shell for [scrut](https://github.com/facebookincubator/scrut) suites that call git. Git exports `GIT_DIR`, `GIT_INDEX_FILE` and more to its hooks, so a suite the gate runs creates its fixture repositories in the repository running the hook. scrut starts each block's bash from its own environment, which makes an `unset` in a setup block hold for that block alone; the shell starts every block without the variables `git rev-parse --local-env-vars` lists, `GIT_CEILING_DIRECTORIES` and `GIT_NAMESPACE`.
+
+```bash
+gens init loqui.cli
+```
+
+gens writes `tests/scrut/fixture` executable. Only a document that calls git takes the shell, in its frontmatter:
+
+```markdown
+---
+shell: tests/scrut/fixture
+---
+```
+
+scrut resolves the path from its working directory, so the suite runs from the repository root, as `scrut test tests/scrut`. The shell joins the suites at `scrut.dir`, `tests/scrut` unless `gens.ncl` names another directory.
+
+gens seeds `tests/scrut/fixture.md` once, the project's to keep: a document that takes the shell and runs it under the variables a hook exports, so the suite fails when the shell stops clearing them.
+
+The shell replaces a setup file a document sources: before every block it exports `scrut.environment` and runs `scrut.fixtures`, both by name in name order. A fixture runs before each block, so it checks for what it builds:
+
+```nickel
+& loqui.cli
+& {
+  scrut.environment = { HOME = "$PWD/home", GIT_CONFIG_GLOBAL = "/dev/null" },
+  scrut.fixtures.core = "[ -d core ] || { git init -q core && git -C core commit -q --allow-empty -m core; }",
+}
+```
+
+A project sets a shell of its own at `scrut.shell`.
+
 ## Hooks and CI
 
 The gate defines one step set and runs it in three places:
@@ -203,7 +237,7 @@ Every tool the project's own mise config requests carries an exact version (`1.1
 
 `ci` holds `github-actions`, which writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `github-actions.setup.<name>`, as ci adds gens, `mise run loqui:gens` from common's tasks, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `github-actions.workflow`, as `github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.layers` in `gens.ncl`, so a push runs them before CI does.
 
-A project whose `ci.yml` predates the package takes it over with `gens sync --adopt`, which keeps the project's own jobs and comments.
+A project whose `ci.yml` predates the package takes it over with `gens sync --replace`, which keeps the project's own jobs and comments.
 
 ## Ownership
 
@@ -221,6 +255,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | elisp | `.loqui/elisp/strict.el` | `Eask` loads it |
 | zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
+| cli | `tests/scrut/fixture`; `tests/scrut/fixture.md` once | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture` |
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `mise.hooks.postinstall` in `gens.ncl`.
 

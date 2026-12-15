@@ -1,3 +1,7 @@
+---
+shell: tests/scrut/fixture
+---
+
 # The ai package
 
 `ai` holds `henia`, the project's `henia.toml`: the loqui skill and the fas hooks of each harness,

@@ -1,0 +1,11 @@
+# A fixture repository per block
+
+The first block clears git's variables, as a setup block would.
+
+```scrut
+$ unset $(git rev-parse --local-env-vars) && git init -q one && git -C one rev-parse --git-dir >>"$TESTDIR/seen"
+```
+
+```scrut
+$ git init -q two && git -C two rev-parse --git-dir >>"$TESTDIR/seen"
+```

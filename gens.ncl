@@ -1,10 +1,11 @@
 let loqui = import loqui in
 {
   name = "loqui",
-  gens = "0.1",
+  gens = "0.2",
   packages = {
     common = "gens/common",
     ci = "gens/ci",
+    cli = "gens/cli",
     ai = "gens/ai",
     bash = "gens/bash",
     elisp = "gens/elisp",
@@ -29,6 +30,7 @@ let loqui = import loqui in
 & {
   github-actions.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
 }
+& loqui.cli
 & loqui.python
 & {
   mise.tasks."test:pytest" = {},

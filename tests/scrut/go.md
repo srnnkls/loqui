@@ -1,3 +1,7 @@
+---
+shell: tests/scrut/fixture
+---
+
 # The go package's release
 
 `gens/go/main.ncl` releases a Go module with release-please: a workflow keeping a release PR
@@ -16,22 +20,22 @@ directive, else its `go` directive, a bare minor version taken as that minor's f
 
 ```scrut
 $ go_project toolchain 'release-please.release = '"'"'Off' && gens_sync toolchain | grep 'tools.go:' && yq -r '.tools.go' toolchain/mise.toml
-mise.toml#tools.go: created ← mise.tools.go @ loqui
+mise.toml#tools.go: created "1.27.0", loqui default
 1.27.0
 ```
 
 ```scrut
-$ printf 'toolchain go1.27.2\n' >>toolchain/go.mod && gens_sync toolchain | sed 's/ ← .*//' && yq -r '.tools.go' toolchain/mise.toml
-mise.toml#tools.go: replaced
+$ printf 'toolchain go1.27.2\n' >>toolchain/go.mod && gens_sync toolchain && yq -r '.tools.go' toolchain/mise.toml
+mise.toml#tools.go: "1.27.0" → "1.27.2", loqui default
 1.27.2
 ```
 
-A `go = "…"` line of the project's own that differs conflicts; `--adopt` replaces it, and
+A `go = "…"` line of the project's own that differs conflicts; `--replace` replaces it, and
 `mise.tools.go` in `gens.ncl` keeps the project's version.
 
 ```scrut
 $ go_project own-go 'release-please.release = '"'"'Off' && printf '[tools]\ngo = "1.26.4"\n' >own-go/mise.toml && (set -o pipefail; gens_sync own-go | grep 'tools.go:')
-mise.toml#tools.go: conflict, set outside gens; --adopt takes it over ← mise.tools.go @ loqui
+mise.toml#tools.go: conflict, "1.26.4" set outside gens; gens would write "1.27.0", loqui default; --keep keeps it, --replace replaces it
 [1]
 ```
 
@@ -56,14 +60,14 @@ error: gens.ncl leaves values to set:
 ```scrut
 $ mkdir -p started && printf 'module example.com/started\n\ngo 1.27\n' >started/go.mod && git -C started init -q && git -C started config user.name "Kim Oyelaran" && run gens -C "$PWD/started" init --path "$registry" common go | grep -E '^go\.release|release-please'
 release-please.release = 'Library { version = "0.1.0" }: set in gens.ncl from 'Library { version = "0.1.0" }
-.github/workflows/release-please.yml: created ← release-please.outputs.".github/workflows/release-please.yml" @ loqui
-.release-please-manifest.json#".": created ← release-please.outputs.".release-please-manifest.json"."." @ loqui
-release-please-config.json#"$schema": created ← release-please.outputs."release-please-config.json"."$schema" @ loqui
-release-please-config.json#bump-minor-pre-major: created ← release-please.outputs."release-please-config.json".bump-minor-pre-major @ loqui
-release-please-config.json#changelog-sections: created ← release-please.outputs."release-please-config.json".changelog-sections @ loqui
-release-please-config.json#include-component-in-tag: created ← release-please.outputs."release-please-config.json".include-component-in-tag @ loqui
-release-please-config.json#initial-version: created ← release-please.outputs."release-please-config.json".initial-version @ loqui
-release-please-config.json#packages.".".release-type: created ← release-please.outputs."release-please-config.json".packages.".".release-type @ loqui
+.github/workflows/release-please.yml: created, loqui default
+.release-please-manifest.json#".": created "0.1.0", set in gens.ncl:20
+release-please-config.json#"$schema": created "https://raw.githubusercontent.com/goog…, loqui default
+release-please-config.json#bump-minor-pre-major: created true, loqui default
+release-please-config.json#changelog-sections: created [{"section": "Features", "type": "feat"…, loqui default
+release-please-config.json#include-component-in-tag: created false, loqui default
+release-please-config.json#initial-version: created "0.1.0", loqui default
+release-please-config.json#packages.".".release-type: created "go", loqui default
 ```
 
 ## A library
@@ -145,9 +149,9 @@ clean
 A GoReleaser pin set in `gens.ncl` moves the workflow's too.
 
 ```scrut
-$ go_project cli 'release-please.release = '"'"'Cli { version = "0.1.0" }, mise.tools.goreleaser = "2.20.4",' && gens_sync cli | sed 's/ ← .*//' && grep -c 'version: v2.20.4$' cli/.github/workflows/release-please.yml
-.github/workflows/release-please.yml: replaced
-mise.toml#tools.goreleaser: replaced
+$ go_project cli 'release-please.release = '"'"'Cli { version = "0.1.0" }, mise.tools.goreleaser = "2.20.4",' && gens_sync cli && grep -c 'version: v2.20.4$' cli/.github/workflows/release-please.yml
+.github/workflows/release-please.yml: replaced, set through the package, from values the project sets
+mise.toml#tools.goreleaser: "2.20.5" → "2.20.4", set in gens.ncl:6
 1
 ```
 
@@ -171,15 +175,15 @@ none
 and manifest stay the module's.
 
 ```scrut
-$ go_project library 'release-please.release = '"'"'Off' && gens_sync library | sed 's/ ← .*//' && ls -A library
-.github/workflows/release-please.yml: removed
-.release-please-manifest.json#".": released
-release-please-config.json#"$schema": released
-release-please-config.json#bump-minor-pre-major: released
-release-please-config.json#changelog-sections: released
-release-please-config.json#include-component-in-tag: released
-release-please-config.json#initial-version: released
-release-please-config.json#packages.".".release-type: released
+$ go_project library 'release-please.release = '"'"'Off' && gens_sync library && ls -A library
+.github/workflows/release-please.yml: removed, loqui default
+.release-please-manifest.json#".": released to the project, set in gens.ncl
+release-please-config.json#"$schema": released to the project, loqui default
+release-please-config.json#bump-minor-pre-major: released to the project, loqui default
+release-please-config.json#changelog-sections: released to the project, loqui default
+release-please-config.json#include-component-in-tag: released to the project, loqui default
+release-please-config.json#initial-version: released to the project, loqui default
+release-please-config.json#packages.".".release-type: released to the project, loqui default
 .gens
 .github
 .golangci.yml
