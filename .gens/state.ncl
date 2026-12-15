@@ -235,6 +235,18 @@
       "lint.select" = 'Set,
     },
   },
+  "tests/scrut/fixture" = {
+    registries = {
+      scrut = {
+        registry = "loqui",
+      },
+    },
+    text = {
+      hash = "e1e89e3b320f1c3c8b749891407394849f2b1e9f6e17ad2eac6fa81a4ce99bfa",
+      origin = "scrut/scrut.outputs.\"tests/scrut/fixture\"",
+      source = 'registry,
+    },
+  },
   "tests/scrut/fixture.md" = {
     registries = {
       scrut = {

@@ -17,7 +17,7 @@ let gens = import gens in
       environment
         | doc m%"
           Variables the shell exports before each block, by name, in name order; a value is
-          expanded in double quotes, so `HOME = "$PWD/home"` reads the suite's directory
+          expanded in double quotes, so `HOME = "$PWD/home"` reads the document's working directory
         "%,
       fixtures
         | doc m%"
@@ -34,7 +34,7 @@ let gens = import gens in
             |> std.record.to_array
             |> std.array.map (fun { field, value } => "export %{field}=\"%{value}\"")
           in
-          let lines = exports @ std.record.values scrut.fixtures @ ["exec /bin/bash \"$@\""] in
+          let lines = exports @ std.record.values scrut.fixtures @ ["exec \"${SCRUT_DEFAULT_SHELL:-/bin/bash}\" \"$@\""] in
           (import "fixture.sh" as 'Text) ++ std.string.join "\n" lines ++ "\n",
       outputs = {
         "%{scrut.dir}/%{scrut.file}" | gens.Executable = scrut.shell,

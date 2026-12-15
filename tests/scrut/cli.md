@@ -17,7 +17,7 @@ ready
 $ mkdir -p suites && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.cli\n' >suites/gens.ncl && gens_sync suites | outcomes && tail -n 1 suites/tests/scrut/fixture
    1 tests/scrut/fixture created
    1 tests/scrut/fixture.md created
-exec /bin/bash "$@"
+exec "${SCRUT_DEFAULT_SHELL:-/bin/bash}" "$@"
 ```
 
 gens writes the shell executable, as scrut needs to start it.
@@ -33,6 +33,14 @@ variables a hook exports before starting it.
 ```scrut
 $ (cd suites && scrut test tests/scrut/fixture.md | tail -n 1)
 Result: 1 document(s) with 1 testcase(s): 1 succeeded, 0 failed and 0 skipped
+```
+
+The shell starts the bash scrut would, `SCRUT_DEFAULT_SHELL` when set.
+
+```scrut
+$ printf '#!/usr/bin/env bash\necho "started by $0"\nexec bash "$@"\n' >other-bash && chmod +x other-bash && SCRUT_DEFAULT_SHELL="$PWD/other-bash" suites/tests/scrut/fixture -c 'echo block' | sed "s|$PWD|<dir>|"
+started by <dir>/other-bash
+block
 ```
 
 ## A suite run from a hook
