@@ -1,10 +1,6 @@
 let gens = import gens in
 let pins = import "mise.toml" in
 {
-  eask =
-    gens.defaults { strict = import "strict.el" as 'Text }
-    & { outputs = { ".loqui/elisp/strict.el" = eask.strict } },
-
   mise =
     gens.defaults { tools = pins.tools }
     & { tasks."test:eask" | default = pins.tasks."test:eask" },

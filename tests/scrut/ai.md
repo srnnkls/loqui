@@ -40,9 +40,9 @@ ok: 2 rules loaded (global: 0, project: 2)
 ```
 
 ```scrut
-$ eval_edit hk.pkl && eval_edit .loqui/check-pins.py && eval_edit src/app.py && eval_edit src/main.rs
+$ eval_edit hk.pkl && eval_edit .gens/state.ncl && eval_edit src/app.py && eval_edit src/main.rs
 ["deny",""]
-["deny","Python: follow the loqui guide, `henia s"]
+["deny",""]
 ["allow","Python: follow the loqui guide, `henia s"]
 ["allow",""]
 ```

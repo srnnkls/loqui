@@ -32,12 +32,7 @@ A list the project sets replaces the package's whole. The project adds to one wi
 }
 ```
 
-The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { golangci-lint.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `release-please.release` in `gens.ncl` says, from the version of its latest tag; see [gens/go](../../gens/go/README.md#go-release). The elisp and zig packages each need one line in the project's build:
-
-| Package | Line |
-|---|---|
-| elisp | in `Eask`: `(load (expand-file-name ".loqui/elisp/strict.el" (file-name-directory load-file-name)) nil t)` |
-| zig | in `build.zig`: `@import(".loqui/zig/check.zig").addChecks(b, root_module);` |
+The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { golangci-lint.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `release-please.release` in `gens.ncl` says, from the version of its latest tag; see [gens/go](../../gens/go/README.md#go-release).
 
 gens writes `hk.pkl` whole: the gate, then the steps of every entry in `hk.layers`, so a language added later joins the gate. A step carries any field of hk's `Step`; `fixers` holds every fast step with a `fix`, without its `check`. A project adds its own steps in `gens.ncl` under a name of its own:
 
@@ -99,7 +94,7 @@ henia sync
 
 | Rule | Does |
 |---|---|
-| `loqui-gens-managed` | denies an edit to a path gens writes whole, `fas.managed`: `hk.pkl`, `gens.lock`, `.gens/` and `.loqui/` |
+| `loqui-gens-managed` | denies an edit to a path gens writes whole, `fas.managed`: `hk.pkl`, `gens.lock` and `.gens/` |
 | `loqui-guide-<language>` | points an agent editing the language's files to its loqui guide, once the project merges the language's package |
 
 A project adds paths at `fas.managed`, as `fas.managed = loqui.ai.fas.managed @ ["ty.toml"]`, and changes a guide at `fas.guides.<language>`; its own rules go into `.fas/rules/` beside `loqui/`. The gate's `fas-vet` step runs `fas vet` on the rules.
@@ -149,6 +144,8 @@ common's CI workflow moves into the package `ci`, under `github-actions`: a proj
 The package `forge` becomes `git`, and its settings move from `github` to `gh-settings`: a project merges `loqui.git` in place of `loqui.forge` and its `github.rulesets` and `github.actions` in `gens.ncl` become `gh-settings.rulesets` and `gh-settings.actions`. Their rulesets key `rules` by type: a project's `gh-settings.rulesets.<name>.rules = [{ type = "required_signatures" }]` in `gens.ncl` becomes `gh-settings.rulesets.<name>.rules.required_signatures = {}`, a rule's other fields its value; a list fails the sync.
 
 The language packages write their gate steps as data, `.loqui/hk/layers/<language>.json`, in place of `.loqui/hk/<language>.pkl`, and a sync moves them. A `hk.pkl` that amends a language's step, as `glob = super.glob + …`, sets it in `gens.ncl` at `hk.layers.<language>` instead: hk's Pkl evaluator resolves no `super` for steps read from the layers.
+
+The elisp and zig packages write no files: a project deletes the `strict.el` `load` from `Eask` and the `addChecks` call from `build.zig`, and a sync removes `.loqui/`.
 
 A project still bound to loqui's retired phora blueprints moves once:
 
@@ -252,8 +249,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | rust | see [gens/rust](../../gens/rust/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, its values in `ruff.toml` | `gens.ncl` at `ruff`; `ruff.toml` keeps the project's own entries, `extend-per-file-ignores` among them, never `select` |
 | go | see [gens/go](../../gens/go/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |
-| elisp | `.loqui/elisp/strict.el` | `Eask` loads it |
-| zig | `.loqui/zig/check.zig` | `build.zig` calls `addChecks` |
+| elisp, zig | their values in `mise.toml` and gate steps in `hk.pkl` | `gens.ncl` at `hk.layers.elisp` or `hk.layers.zig` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
 | cli | `tests/scrut/fixture`; `tests/scrut/fixture.md` once | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture` |
 

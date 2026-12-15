@@ -15,8 +15,6 @@ ready
 ```scrut
 $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >every/gens.ncl && gens_sync every | outcomes
   11 .github/workflows/ci.yml created
-   1 .loqui/elisp/strict.el created
-   1 .loqui/zig/check.zig created
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
@@ -43,7 +41,6 @@ elisp-lint
 python-format
 python-ruff
 python-ty
-zig-check
 zig-fmt
 ```
 
