@@ -105,9 +105,9 @@ Python [no behavioral inheritance](guides/python/composition.md#no-behavioral-in
 
 ### Feature-based organization
 
-Group code by domain feature, not technical layer; dependencies point toward the domain core.
+Group code by domain feature, not technical layer; within a feature, dependencies point toward its pure core, and adapters depend on the feature.
 
-Python [features](guides/python/modules.md#feature-based-organization-not-layer-based), [dependency flow](guides/python/modules.md#dependencies-flow-toward-domain-core) · Rust [modules and crates](guides/rust/modules.md#modules-and-crates) · Go [layout and names](guides/go/modules.md#layout-and-names), [visibility and dependencies](guides/go/modules.md#visibility-and-dependencies) · Zig [organize by feature](guides/zig/design.md#compose-around-the-domain) · Emacs Lisp [files and features](guides/elisp/modules.md#align-files-features-and-dependency-direction), [toward the domain](guides/elisp/composition.md#organize-dependencies-toward-the-domain)
+Python [features](guides/python/modules.md#feature-based-organization-not-layer-based), [dependency flow](guides/python/modules.md#dependencies-flow-inward-within-a-feature) · Rust [modules and crates](guides/rust/modules.md#modules-and-crates) · Go [layout and names](guides/go/modules.md#layout-and-names), [visibility and dependencies](guides/go/modules.md#visibility-and-dependencies) · Zig [organize by feature](guides/zig/design.md#compose-around-the-domain) · Emacs Lisp [files and features](guides/elisp/modules.md#align-files-features-and-dependency-direction), [toward the domain](guides/elisp/composition.md#organize-dependencies-toward-the-domain)
 
 ### Model the domain in types
 
