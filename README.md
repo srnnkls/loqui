@@ -31,7 +31,7 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 
 ## Resources
 
-[Phora](https://github.com/srnnkls/phora) manages reference snapshots under `guides/<language>/resources/`, declared in `phora.toml` and pinned in `phora.lock`. [mise.toml](mise.toml) pins the Phora version. Git mirrors live in Phora's cache; URL sources are integrity-pinned by digest. Git bindings disable template rendering and use per-file snapshots to preserve source files and names:
+[Phora](https://github.com/srnnkls/phora) manages reference snapshots under `guides/<language>/resources/`, declared in `phora.toml` and pinned in `phora.lock`. [mise.toml](mise.toml) pins the Phora version. Git mirrors live in Phora's cache; URL sources are integrity-pinned by digest:
 
 ```sh
 mise install github:srnnkls/phora

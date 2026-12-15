@@ -17,6 +17,9 @@ jobs:
         os:
           - ubuntu-latest
     timeout-minutes: 15
+    env:
+      MISE_LOCKED: "1"
+      MISE_LOCKED_SCOPES: project
 name: ci
 "on":
   pull_request: null

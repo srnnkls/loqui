@@ -65,21 +65,10 @@
       concurrency = 'Members,
       jobs = 'Members,
       "jobs.gate" = 'Members,
+      "jobs.gate.env" = 'Members,
       permissions = 'Members,
     },
     created = true,
-  },
-  ".loqui/check-pins.py" = {
-    registries = {
-      check-pins = {
-        registry = "loqui",
-      },
-    },
-    text = {
-      hash = "480a2a784bb96e065e8f2ff06a92c99bc8c84e682a6010aff4eb955d80d99433",
-      origin = "check-pins/check-pins.script",
-      source = 'registry,
-    },
   },
   LICENSE = {
     registries = {
@@ -94,18 +83,6 @@
       source = 'registry,
     },
   },
-  "hk.pkl" = {
-    registries = {
-      hk = {
-        registry = "loqui",
-      },
-    },
-    text = {
-      hash = "721c2627ea03c9474aec21ce82bb5e79985b89b8a13815f7d6761b0a148eccbd",
-      origin = "hk/hk.outputs.\"hk.pkl\"",
-      source = 'project,
-    },
-  },
   "mise.toml" = {
     record = {
       scheme = 'meros-1,
@@ -113,7 +90,6 @@
         "hooks.postinstall" = { owned = "b6bf428965e777136c1b0aa4e4ff9d9a6c4c1b50ae743403b7ab6022f6a25249" },
         "settings.experimental" = { owned = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b" },
         "tasks.\"loqui:gens\".description" = { owned = "7059cf147eff6945a7f409fd0a03792e95ede77113e512e09d3876ac0d6f8fbb" },
-        "tasks.\"loqui:gens\".run" = { owned = "c5d4f1f34f4108d244d18595266d51354d039aeafdb028924fe9000f67065514" },
         "tasks.test.depends[=\"test:*\"]" = { owned = "7f99be9a0fcfe66dd13d5880341407a252bb8192c9b33ffc1434cec9839843c6" },
         "tasks.test.description" = { owned = "b92e650084b966e3007af37522cd4e76db61b293264ce28ddf0feeaf2911f89f" },
         "tools.hk" = { owned = "3b269e1ece970ba24802d56fa572af6ef4cd3bc14851156a20bd38ac16b527a0" },
@@ -135,7 +111,6 @@
       "hooks.postinstall" = "mise/mise.hooks.postinstall",
       "settings.experimental" = "mise/mise.settings.experimental",
       "tasks.\"loqui:gens\".description" = "mise/mise.tasks.\"loqui:gens\".description",
-      "tasks.\"loqui:gens\".run" = "mise/mise.tasks.\"loqui:gens\".run",
       "tasks.test.depends[=\"test:*\"]" = "mise/mise.tasks.test.depends",
       "tasks.test.description" = "mise/mise.tasks.test.description",
       "tools.hk" = "mise/mise.tools.hk",
@@ -153,6 +128,7 @@
     containers = {
       hooks = 'Members,
       settings = 'Members,
+      "settings.lockfile_platforms" = 'Set,
       tasks = 'Members,
       "tasks.\"loqui:check\"" = 'Members,
       "tasks.\"loqui:check-pins\"" = 'Members,

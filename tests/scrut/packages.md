@@ -14,14 +14,11 @@ ready
 
 ```scrut
 $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >every/gens.ncl && gens_sync every | outcomes
-   9 .github/workflows/ci.yml created
-   1 .loqui/check-pins.py created
-   1 .loqui/elisp/strict.el created
-   1 .loqui/zig/check.zig created
+  11 .github/workflows/ci.yml created
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
-  22 mise.toml created
+  25 mise.toml created
   17 ruff.toml created
    1 ty.toml created
 ```
@@ -44,7 +41,6 @@ elisp-lint
 python-format
 python-ruff
 python-ty
-zig-check
 zig-fmt
 ```
 
@@ -199,7 +195,7 @@ mise pins no gens: before the gate, the job runs `loqui:gens`, which installs ge
 release `gens.lock` pins for the gens registry.
 
 ```scrut
-$ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/ci.yml && grep -c 'srnnkls/gens' gate/mise.toml && yq -p toml '.tasks."loqui:gens".run' gate/mise.toml | sed 's/^mise use -g/echo/' | (cd gate && sh)
+$ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/ci.yml && grep -c 'srnnkls/gens' gate/mise.toml && yq -p toml '.tasks."loqui:gens".run' gate/mise.toml | sed 's/^MISE_LOCKED=0 mise use -g/echo/' | (cd gate && sh)
 ["mise run loqui:gens","hk check --all"]
 1
 github:srnnkls/gens@\d+\.\d+\.\d+ (regex)

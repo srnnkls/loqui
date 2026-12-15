@@ -44,7 +44,7 @@ let escape = fun path => std.string.replace "." "\\." path in
       "%
       | Array String
       | default
-      = ["hk.pkl", "gens.lock", ".gens/", ".loqui/"],
+      = ["hk.pkl", "gens.lock", ".gens/"],
     rules
       | doc "The fas rules loqui writes into .fas/rules/loqui/, as CUE text"
       | default

@@ -23,16 +23,15 @@ blueprint's values, and the hk module is written whole.
 
 ```scrut
 $ crate single && project single && gens_sync single | outcomes
-   9 .github/workflows/ci.yml created
+  11 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
-   1 .loqui/check-pins.py created
   25 Cargo.toml created
    1 LICENSE created
    1 cliff.toml created
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  18 mise.toml created
+  21 mise.toml created
    5 release-plz.toml created
    3 rust-toolchain.toml created
    4 rustfmt.toml created
@@ -108,7 +107,7 @@ clippy.toml#allow-unwrap-in-tests = true
 $ gens_trace single 'hk.pkl'
 hk.pkl, written whole
   as gens wrote it
-  default  loqui gens/common/main.ncl:75
+  default  loqui gens/common/main.ncl:71
   path     hk.outputs."hk.pkl", kept in sync
 ```
 
@@ -347,7 +346,6 @@ clean
 $ crate dotted && project dotted && echo 'edition = "2024"' >dotted/.rustfmt.toml && gens_sync dotted >/dev/null && ls -A dotted && grep '^max_width' dotted/.rustfmt.toml
 .gens
 .github
-.loqui
 .rustfmt.toml
 Cargo.toml
 LICENSE
@@ -370,9 +368,8 @@ The table goes into `[workspace.lints]`, and the root package and every member i
 
 ```scrut
 $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml && crate ws/crates/alpha && crate ws/crates/beta && project ws && gens_sync ws | outcomes
-   9 .github/workflows/ci.yml created
+  11 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
-   1 .loqui/check-pins.py created
   31 Cargo.toml created
    1 LICENSE created
    1 cliff.toml created
@@ -381,7 +378,7 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    5 crates/beta/Cargo.toml created
   14 deny.toml created
    1 hk.pkl created
-  18 mise.toml created
+  21 mise.toml created
    5 release-plz.toml created
    3 rust-toolchain.toml created
    4 rustfmt.toml created
@@ -527,16 +524,15 @@ A project names the loqui repository; gens pins the commit in `gens.lock`.
 
 ```scrut
 $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.ci & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
-   9 .github/workflows/ci.yml created
+  11 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
-   1 .loqui/check-pins.py created
   25 Cargo.toml created
    1 LICENSE created
    1 cliff.toml created
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  18 mise.toml created
+  21 mise.toml created
    5 release-plz.toml created
    3 rust-toolchain.toml created
    4 rustfmt.toml created
