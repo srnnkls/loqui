@@ -130,35 +130,45 @@ from myproject.chat.messages import UserMessage
 from myproject.chat.messages import *  # What did I just import?
 ```
 
-### Dependencies Flow Toward Domain Core
+### Dependencies Flow Inward Within a Feature
 
-**Domain has no dependencies. Services depend on domain. API depends on services.**
+**A feature's core has no project dependencies. Coordination inside the feature depends on the core. Adapters outside it depend on the feature.**
 
 ```python
-# ✓ CORRECT: Dependencies flow inward
-# src/myproject/domain/messages.py
+# ✓ CORRECT: Dependencies point toward the feature's core
+# src/myproject/chat/messages.py
 @dataclass(frozen=True, kw_only=True)
-class Message: ...  # No external dependencies
+class Message: ...  # No project imports
 
 
-# src/myproject/services/chat.py
-from myproject.domain.messages import Message
+# src/myproject/chat/session.py
+from collections.abc import Callable
+
+from myproject.chat.messages import Message
 
 
-class ChatService:
-    def send(self, message: Message): ...  # Depends on domain
+class Session:
+    def __init__(self, *, store: Callable[[Message], None]) -> None: ...
+    def send(self, message: Message) -> None: ...  # Depends on the core
 
 
-# src/myproject/api/endpoints.py
-from myproject.services.chat import ChatService
+# src/myproject/storage/backends.py
+from myproject.chat import Message
 
 
-def chat_endpoint(service: ChatService): ...  # Depends on service
+def save(message: Message) -> None: ...  # Adapter depends on chat
 
 
-# ✘ WRONG: Circular dependencies
-# domain/messages.py imports from services/chat.py
-# services/chat.py imports from domain/messages.py
+# src/myproject/cli.py
+from myproject.chat import Session
+from myproject.storage.backends import save
+
+session = Session(store=save)  # The entry point wires adapter to feature
+
+
+# ✘ WRONG: The core imports its adapter
+# src/myproject/chat/messages.py
+from myproject.storage.backends import save  # storage already imports chat: a cycle
 ```
 
 ### Module-Level Constants
@@ -189,7 +199,7 @@ class LLMConfig:  # Unnecessary wrapper
 - **DO** keep related types + functions together
 - **DO** split modules at ~500 lines or when distinct concerns emerge
 - **DO** use explicit `__all__` in `__init__.py`
-- **DO** ensure dependencies flow toward domain core
+- **DO** point dependencies toward each feature's core; adapters depend on features
 - **DO** use module-level constants (NOT classes-as-namespaces)
 - **DON'T** use flat layout (`myproject/` at root)
 - **DON'T** organize by technical layer (models/, services/, utils/)
