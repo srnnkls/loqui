@@ -20,17 +20,11 @@ $ mkdir -p suites && printf 'let loqui = import loqui in\n{ registries.loqui.git
 exec /bin/bash "$@"
 ```
 
-gens writes the shell without the executable bit scrut needs to start it; the project sets the
-bit once and commits it, and git keeps it.
+gens writes the shell executable, as scrut needs to start it.
 
 ```scrut
-$ test -x suites/tests/scrut/fixture || echo not executable
-not executable
-```
-
-```scrut
-$ chmod +x suites/tests/scrut/fixture && gens_sync suites --check && echo clean
-clean
+$ test -x suites/tests/scrut/fixture && gens_sync suites --check && echo executable
+executable
 ```
 
 `fixture.md` is the project's first document, written once: it names the shell and plants the
@@ -73,17 +67,13 @@ Result: 1 document(s) with 2 testcase(s): 2 succeeded, 0 failed and 0 skipped
 
 ## A suite of the project's own place
 
-The shell joins the suites at `scrut.dir`; gens keeps the bit when a sync rewrites it.
+The shell joins the suites at `scrut.dir`.
 
 ```scrut
-$ test -x suites/tests/scrut/fixture && echo executable
-executable
-```
-
-```scrut
-$ printf '& { scrut.dir = "spec" }\n' >>suites/gens.ncl && gens_sync suites | outcomes
+$ printf '& { scrut.dir = "spec" }\n' >>suites/gens.ncl && gens_sync suites | outcomes && test -x suites/spec/fixture && echo executable
    1 spec/fixture created
    1 spec/fixture.md created
    1 tests/scrut/fixture removed
    1 tests/scrut/fixture.md released
+executable
 ```

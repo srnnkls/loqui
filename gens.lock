@@ -3,9 +3,9 @@
   registries = {
     gens = {
       git = "https://github.com/srnnkls/gens",
-      tag = "v0.1.20",
+      tag = "v0.2.1",
       dir = "core",
-      commit = "f019f99a8445b0c2caed208ebf3f37866e15450a",
+      commit = "336dcf22223578d39f6cf9e59769e7fea0899f75",
     },
   },
 }

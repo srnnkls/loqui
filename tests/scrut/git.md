@@ -133,17 +133,17 @@ gh-settings.rulesets.legacy.rules: key the rules by type, as `rules.required_sig
 
 ## Taking over a seeded workflow
 
-A project whose `ci.yml` predates the `ci` package takes it over with `--adopt`: its own jobs stay,
+A project whose `ci.yml` predates the `ci` package takes it over with `--replace`: its own jobs stay,
 and a step gens replaces takes its pin comment along.
 
 ```scrut
-$ crate seeded && mkdir -p seeded/.github/workflows && sed 's/mise-action@[0-9a-f]* # v5.4.0/mise-action@1111111111111111111111111111111111111111 # v5.3.0/' "$TESTDIR/fixtures/seeded-ci.yml" | yq '.jobs.docs = {"runs-on": "ubuntu-latest", "steps": [{"run": "mdbook build"}]}' >seeded/.github/workflows/ci.yml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.rust & loqui.git\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' >seeded/gens.ncl && gens_sync seeded | grep ci.yml | sed 's/ ← .*//'
-.github/workflows/ci.yml#jobs.gate.steps: conflict, set outside gens; --adopt takes it over
+$ crate seeded && mkdir -p seeded/.github/workflows && sed 's/mise-action@[0-9a-f]* # v5.4.0/mise-action@1111111111111111111111111111111111111111 # v5.3.0/' "$TESTDIR/fixtures/seeded-ci.yml" | yq '.jobs.docs = {"runs-on": "ubuntu-latest", "steps": [{"run": "mdbook build"}]}' >seeded/.github/workflows/ci.yml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.rust & loqui.git\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' >seeded/gens.ncl && gens_sync seeded | grep ci.yml
+.github/workflows/ci.yml#jobs.gate.steps: conflict, [{"uses": "actions/checkout@3d3c42e5aac… set outside gens; gens would write [{"uses": "actions/checkout@3d3c42e5aac…, loqui default; --replace replaces it
 ```
 
 ```scrut
-$ gens_sync seeded --adopt | grep ci.yml | sed 's/ ← .*//' && yq -o json -I0 '.jobs | keys' seeded/.github/workflows/ci.yml && grep -o 'mise-action.*' seeded/.github/workflows/ci.yml && gens_sync seeded --check && echo clean
-.github/workflows/ci.yml#jobs.gate.steps: replaced
+$ gens_sync seeded --replace | grep ci.yml && yq -o json -I0 '.jobs | keys' seeded/.github/workflows/ci.yml && grep -o 'mise-action.*' seeded/.github/workflows/ci.yml && gens_sync seeded --check && echo clean
+.github/workflows/ci.yml#jobs.gate.steps: [{"uses": "actions/checkout@3d3c42e5aac… → [{"uses": "actions/checkout@3d3c42e5aac…, loqui default
 ["gate","docs"]
 mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
 clean

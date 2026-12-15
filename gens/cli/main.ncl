@@ -37,7 +37,7 @@ let gens = import gens in
           let lines = exports @ std.record.values scrut.fixtures @ ["exec /bin/bash \"$@\""] in
           (import "fixture.sh" as 'Text) ++ std.string.join "\n" lines ++ "\n",
       outputs = {
-        "%{scrut.dir}/%{scrut.file}" = scrut.shell,
+        "%{scrut.dir}/%{scrut.file}" | gens.Executable = scrut.shell,
         "%{scrut.dir}/fixture.md"
           | gens.Seed
           = m%"

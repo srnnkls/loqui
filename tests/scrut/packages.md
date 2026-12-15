@@ -96,7 +96,7 @@ A tool pin is a value the project overrides in `gens.ncl`.
 
 ```scrut
 $ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python & loqui.elisp & loqui.zig & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& { mise.tools.ruff = "0.17.7" }\n' >every/gens.ncl && gens_sync every && grep '^ruff' every/mise.toml
-mise.toml#tools.ruff: replaced ← mise.tools.ruff @ loqui, set in gens.ncl
+mise.toml#tools.ruff: "0.17.6" → "0.17.7", set in gens.ncl:5
 ruff = "0.17.7"
 ```
 
@@ -122,13 +122,13 @@ A `postinstall` hook of the project's own conflicts with the gate's, and `gens.n
 
 ```scrut
 $ mkdir -p hooked && printf '[hooks]\npostinstall = "npm ci"\n' >hooked/mise.toml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '' >hooked/gens.ncl && (set -o pipefail; gens_sync hooked | grep -v created)
-mise.toml#hooks.postinstall: conflict, set outside gens; --adopt takes it over ← mise.hooks.postinstall @ loqui
+mise.toml#hooks.postinstall: conflict, "npm ci" set outside gens; gens would write "hk install --mise", loqui default; --keep keeps it, --replace replaces it
 [1]
 ```
 
 ```scrut
-$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '& { mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --adopt | grep postinstall && gens_sync hooked --check && echo clean
-mise.toml#hooks.postinstall: replaced ← mise.hooks.postinstall @ loqui, set in gens.ncl
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '& { mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --replace | grep postinstall && gens_sync hooked --check && echo clean
+mise.toml#hooks.postinstall: "npm ci" → "npm ci && hk install --mise", set in gens.ncl:5
 clean
 ```
 
@@ -149,8 +149,8 @@ An empty record drops a package's runner.
 
 ```scrut
 $ printf '& { mise.tasks."test:pytest" = {} }\n' >>suites/gens.ncl && gens_sync suites | grep pytest && MISE_TRUSTED_CONFIG_PATHS="$PWD/suites" mise -C suites tasks deps test
-mise.toml#tasks."test:pytest".description: removed ← mise.tasks."test:pytest".description @ loqui, set in gens.ncl
-mise.toml#tasks."test:pytest".run: removed ← mise.tasks."test:pytest".run @ loqui, set in gens.ncl
+mise.toml#tasks."test:pytest".description: removed "Run the pytest suite", set in gens.ncl
+mise.toml#tasks."test:pytest".run: removed "uv run pytest", set in gens.ncl
 test
 ├── test:smoke
 └── test:go
@@ -169,8 +169,8 @@ A module set in `gens.ncl` overrides it, and, with `mise.tools.go`, stands in fo
 
 ```scrut
 $ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n& { golangci-lint.module = "example.com/demo", mise.tools.go = "1.27.0" }\n' >gomod/gens.ncl && gens_sync gomod | grep -E '^\.golangci\.yml|golangci-lint:' && grep -n 'example.com' gomod/.golangci.yml
-.golangci.yml: created ← golangci-lint.outputs.".golangci.yml" @ loqui, set in gens.ncl
-mise.toml#tools.golangci-lint: created ← mise.tools.golangci-lint @ loqui, set in gens.ncl
+.golangci.yml: created, set through the package, from values the project sets
+mise.toml#tools.golangci-lint: created "2.15.0", set through the package, from values the project sets
 18:        - example.com/demo
 66:        - example.com/demo/*
 ```
@@ -190,8 +190,8 @@ The `ci` package writes the workflow that runs the gate; a project overrides a v
 `gens.ncl`, as the operating systems the gate runs on.
 
 ```scrut
-$ printf '& { github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }\n' >>gate/gens.ncl && gens_sync gate | grep strategy | sed 's/ ← .*//' && yq -o json -I0 '.jobs.gate.strategy.matrix' gate/.github/workflows/ci.yml
-.github/workflows/ci.yml#jobs.gate.strategy: replaced
+$ printf '& { github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"] }\n' >>gate/gens.ncl && gens_sync gate | grep strategy && yq -o json -I0 '.jobs.gate.strategy.matrix' gate/.github/workflows/ci.yml
+.github/workflows/ci.yml#jobs.gate.strategy: {"fail-fast": false, "matrix": {"os": [… → {"fail-fast": false, "matrix": {"os": […, set through the package, from values the project sets
 {"os":["ubuntu-latest"]}
 ```
 

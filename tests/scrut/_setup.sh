@@ -55,7 +55,7 @@ layers() {
 
 # Counts a sync's outcomes per file.
 outcomes() {
-	awk -F'[#:] ' '{ split($1, unit, "#"); split($2, outcome, " "); print unit[1], outcome[1] }' | sort | uniq -c
+	awk -F'[#:] ' '{ split($1, unit, "#"); split($2, outcome, "[ ,]"); print unit[1], outcome[1] }' | sort | uniq -c
 }
 
 # A project directory holding a gens.ncl that merges loqui's rust package and the record given.
@@ -80,8 +80,8 @@ gens_sync() {
 	run gens -C "$PWD/$1" sync --registry loqui="$registry" "${@:2}"
 }
 
-gens_explain() {
-	run gens -C "$PWD/$1" explain "$2"
+gens_trace() {
+	run gens -C "$PWD/$1" trace --registry loqui="$registry" "$2"
 }
 
 # A git repository holding the loqui registry at its root.
