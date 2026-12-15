@@ -6,10 +6,6 @@ let gens = import gens in
       outputs | not_exported = { "mise.toml" = mise },
     },
 
-  check-pins =
-    gens.defaults { script = import "check-pins.py" as 'Text }
-    & { outputs = { ".loqui/check-pins.py" = check-pins.script } },
-
   hk =
     let Step = { .. } in
     let Steps = { _ | Step } in

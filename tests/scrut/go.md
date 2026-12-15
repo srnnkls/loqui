@@ -187,7 +187,6 @@ release-please-config.json#packages.".".release-type: released to the project, l
 .gens
 .github
 .golangci.yml
-.loqui
 .release-please-manifest.json
 LICENSE
 gens.lock

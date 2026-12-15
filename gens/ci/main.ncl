@@ -56,6 +56,7 @@ in
             jobs.gate = {
               runs-on = workflow.jobs.gate.runs-on,
               timeout-minutes = workflow.jobs.gate.timeout-minutes,
+              env = workflow.jobs.gate.env,
               strategy = gens.freeze workflow.jobs.gate.strategy,
               steps = gens.freeze steps_with_setup,
             },

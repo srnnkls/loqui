@@ -164,7 +164,7 @@ After that, the project runs:
 | `hk fix --all` | formatters and fixers |
 | `gens sync --check` | fails on drifted managed files |
 | `gens update` | moves the loqui registry pin and syncs what changed |
-| `uv run --script .loqui/check-pins.py` | fails on a tool request without an exact version |
+| `mise lock --check` | fails when `mise.lock` no longer matches the tool requests |
 | `gh-settings sync` | with `git`: applies `.github/settings.yml`, the ruleset requiring CI's gate checks and workflows allowed to open pull requests |
 | `mise run test` | every `test:*` task |
 | `mise run test:<suite>` | one test suite |
@@ -233,9 +233,9 @@ The gate's `gens` step runs `gens sync --check`, so a managed file that drifted 
 
 The gate's `workflows` step runs [jactionlint](https://jactionlint.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `hk fix --all` applies its safe fixes; `jactionlint update --pin-only --freeze --apply` pins each action to the commit of the release it names.
 
-Every tool the project's own mise config requests carries an exact version (`1.100.1`, or `rev:<sha>`), so a laptop and CI run one compiler and one linter: the gate's `tool-pins` step, `uv run --script .loqui/check-pins.py`, fails on `latest`, `stable` or a bare major. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `mise.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
+The project commits `mise.lock`, the exact version, download URL and checksum of every tool for Linux x64 and macOS arm64, so a laptop and CI run one compiler and one linter: common sets `lockfile = true`, and the gate's `tool-lock` step, `mise lock --check`, fails when a request no longer matches its locked version, and `hk fix` runs `mise lock`. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `mise.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
 
-`ci` holds `github-actions`, which writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. A package adds a step that installs what mise does not between the two as `github-actions.setup.<name>`, as ci adds gens, `mise run loqui:gens` from common's tasks, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `github-actions.workflow`, as `github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.layers` in `gens.ncl`, so a push runs them before CI does.
+`ci` holds `github-actions`, which writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. The job sets `MISE_LOCKED=1` with `MISE_LOCKED_SCOPES=project`, so the project's tools install only from `mise.lock`; gens, pinned by `gens.lock`, stays outside it. A package adds a step that installs what mise does not between the two as `github-actions.setup.<name>`, as ci adds gens, `mise run loqui:gens` from common's tasks, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `github-actions.workflow`, as `github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.layers` in `gens.ncl`, so a push runs them before CI does.
 
 A project whose `ci.yml` predates the package takes it over with `gens sync --replace`, which keeps the project's own jobs and comments.
 
@@ -247,7 +247,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 
 | Package | Managed | Project-owned extension point |
 |---|---|---|
-| common | `hk.pkl`, `.loqui/check-pins.py`, its values in `mise.toml`; `LICENSE` files seeded | `gens.ncl` adds steps and changes a language's at `hk.layers`, and hooks at `hk.hooks` |
+| common | `hk.pkl`, its values in `mise.toml`; `LICENSE` files seeded | `gens.ncl` adds steps and changes a language's at `hk.layers`, and hooks at `hk.hooks` |
 | ci | its values in `.github/workflows/ci.yml` | `gens.ncl` at `github-actions`; `ci.yml` keeps the project's own jobs |
 | rust | see [gens/rust](../../gens/rust/README.md) | `gens.ncl`, or `#[expect(lint, reason = "...")]` in source |
 | python | `ty.toml`, its values in `ruff.toml` | `gens.ncl` at `ruff`; `ruff.toml` keeps the project's own entries, `extend-per-file-ignores` among them, never `select` |

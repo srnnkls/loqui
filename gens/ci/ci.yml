@@ -16,6 +16,9 @@ jobs:
   gate:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      MISE_LOCKED: "1"
+      MISE_LOCKED_SCOPES: project
     strategy:
       fail-fast: false
       matrix:
