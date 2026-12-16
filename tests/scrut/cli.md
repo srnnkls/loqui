@@ -32,7 +32,7 @@ variables a hook exports before starting it.
 
 ```scrut
 $ (cd suites && scrut test tests/scrut/fixture.md | tail -n 1)
-Result: 1 document(s) with 1 testcase(s): 1 succeeded, 0 failed and 0 skipped
+Result: 1 document(s) with 2 testcase(s): 2 succeeded, 0 failed and 0 skipped
 ```
 
 The shell starts the bash scrut would, `SCRUT_DEFAULT_SHELL` when set.
@@ -41,6 +41,37 @@ The shell starts the bash scrut would, `SCRUT_DEFAULT_SHELL` when set.
 $ printf '#!/usr/bin/env bash\necho "started by $0"\nexec bash "$@"\n' >other-bash && chmod +x other-bash && SCRUT_DEFAULT_SHELL="$PWD/other-bash" suites/tests/scrut/fixture -c 'echo block' | sed "s|$PWD|<dir>|"
 started by <dir>/other-bash
 block
+```
+
+## A home of the block's own
+
+The shell starts every block with `HOME` and the XDG directories in `$TMPDIR/env`, one per document.
+
+```scrut
+$ suites/tests/scrut/fixture -c 'echo "$HOME"; echo "$XDG_CONFIG_HOME"'
+*/env (glob)
+*/env/.config (glob)
+```
+
+A block never reads the user's git configuration.
+
+```scrut
+$ cat >user.gitconfig <<'EOF'
+> [user]
+> 	name = leaked
+> EOF
+```
+
+```scrut
+$ GIT_CONFIG_GLOBAL="$PWD/user.gitconfig" suites/tests/scrut/fixture -c 'git config user.name'
+scrut
+```
+
+It commits on `main`.
+
+```scrut
+$ suites/tests/scrut/fixture -c 'git init -q home-repo && git -C home-repo branch --show-current'
+main
 ```
 
 ## A suite run from a hook
