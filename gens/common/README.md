@@ -180,9 +180,12 @@ After that, the project runs:
 
 A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `mise.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with an empty record, as `mise.tasks."test:pytest" = {}`, which drops the gate step that runs it. With no `test:*` task, `mise run test` fails.
 
-## Keep scrut suites out of the hook's repository
+## Keep scrut suites out of the user's environment
 
-`cli` holds `scrut`, the shell for [scrut](https://github.com/facebookincubator/scrut) suites that call git. Git exports `GIT_DIR`, `GIT_INDEX_FILE` and more to its hooks, so a suite the gate runs creates its fixture repositories in the repository running the hook. scrut starts each block's bash from its own environment, which makes an `unset` in a setup block hold for that block alone; the shell starts every block without the variables `git rev-parse --local-env-vars` lists, `GIT_CEILING_DIRECTORIES` and `GIT_NAMESPACE`.
+`cli` holds `scrut`, the shell for [scrut](https://github.com/facebookincubator/scrut) suites. scrut starts each block's bash from the environment it was started in, which makes an `unset` in a setup block hold for that block alone. Git exports `GIT_DIR`, `GIT_INDEX_FILE` and more to its hooks, so a suite the gate runs creates its fixture repositories in the repository running the hook, and a suite reading `HOME` reads the user's configuration. The shell starts every block:
+
+- without the variables `git rev-parse --local-env-vars` lists, `GIT_CEILING_DIRECTORIES`, `GIT_NAMESPACE`, `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM`, and with `GIT_CONFIG_NOSYSTEM=1`;
+- with `HOME` and the XDG base directories in `$TMPDIR/env`, one per document, where a `.gitconfig` names the user `scrut` and the default branch `main`.
 
 ```bash
 gens init loqui.cli
@@ -200,15 +203,17 @@ scrut resolves the path from its working directory, so the suite runs from the r
 
 gens seeds `tests/scrut/fixture.md` once, the project's to keep: a document that takes the shell and runs it under the variables a hook exports, so the suite fails when the shell stops clearing them.
 
-The shell replaces a setup file a document sources: before every block it exports `scrut.environment` and runs `scrut.fixtures`, both by name in name order. A fixture runs before each block, so it checks for what it builds:
+A document builds its inputs inline, in the block before the check that reads them. What every document needs to run reproducibly goes in `gens.ncl`: before every block the shell exports `scrut.environment` and runs `scrut.fixtures`, both by name in name order. A fixture runs before each block, so it checks for what it builds:
 
 ```nickel
 & loqui.cli
 & {
-  scrut.environment = { HOME = "$PWD/home", GIT_CONFIG_GLOBAL = "/dev/null" },
+  scrut.environment = { TZ = "Europe/Berlin" },
   scrut.fixtures.core = "[ -d core ] || { git init -q core && git -C core commit -q --allow-empty -m core; }",
 }
 ```
+
+Helpers too large to read inline go in a file of the suites a document sources in its first block, `source "$TESTDIR/helpers.sh"`; scrut keeps their functions for the document's later blocks.
 
 A project sets a shell of its own at `scrut.shell`.
 

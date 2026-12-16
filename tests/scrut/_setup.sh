@@ -5,10 +5,6 @@ gens_src=$(cd "${GENS_SRC:-$TESTDIR/../../../gens}" && pwd -P)
 registry=$(cd "$TESTDIR/../.." && pwd -P)
 version=$(gens --version | sed 's/^gens //')
 
-# mise's shims keep resolving the installed tools while the XDG directories below move.
-export MISE_DATA_DIR="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}"
-export MISE_CACHE_DIR="${MISE_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mise}"
-
 # mise reads only the test project's config, from directories of the test's own: the user's global
 # config, tools and shims never resolve, install or run, so a tool missing here stays missing.
 mise() {
@@ -24,9 +20,6 @@ mise() {
 		mise "$@"
 }
 
-# phora's git mirrors and gens' store of registries stay inside the test directory.
-export XDG_CACHE_HOME="$PWD/.cache"
-export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=loqui GIT_AUTHOR_EMAIL=loqui@example.com GIT_COMMITTER_NAME=loqui GIT_COMMITTER_EMAIL=loqui@example.com
 
 # gens's core library, fetched from a local repository holding it at the running gens's tag.

@@ -218,7 +218,7 @@
       },
     },
     text = {
-      hash = "e1e89e3b320f1c3c8b749891407394849f2b1e9f6e17ad2eac6fa81a4ce99bfa",
+      hash = "6bff452f3d67ad6b4c6b59056701f71b8f35dd660dea3f7f14d26b50cd200028",
       origin = "scrut/scrut.outputs.\"tests/scrut/fixture\"",
       source = 'registry,
     },
