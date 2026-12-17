@@ -597,12 +597,20 @@ license = "MIT OR Apache-2.0"
 clean
 ```
 
-A sync never reads git or the date: a project leaving them out fails, naming each.
+Without a git remote, `gens init` leaves the repository out with a warning naming the fixes, and
+writes the rest; a sync keeps it out of `Cargo.toml`.
+
+```scrut
+$ crate remoteless && git -C remoteless init -q && git -C remoteless config user.name "Ines Varga" && SOURCE_DATE_EPOCH=1767225600 run gens -C "$PWD/remoteless" init --path "$registry" common rust 2>&1 | grep -E '^(warning|cargo\.package)' ; ! grep -q '^repository' remoteless/Cargo.toml && gens_sync remoteless --check && echo clean
+warning: cargo.package.repository: gens init leaves it out: git has no remote.origin.url; add it with `git remote add origin <url>`; set it in gens.ncl, or with `gens init --set cargo.package.repository=…`
+clean
+```
+
+A sync never reads git or the date: a project leaving the license out fails, naming it.
 
 ```scrut
 $ crate unnamed && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.rust\n' >unnamed/gens.ncl && gens_sync unnamed
 error: gens.ncl leaves values to set:
-  cargo.package.repository: The repository's https URL, which cargo-dist and crates.io link to; `gens init` fills it with gens.host.git.repository
   license.terms: The license and its notice; `gens init` fills it with 'MitOrApache2 { holder = gens.host.git.user, year = gens.host.date.year }
 [1]
 ```
