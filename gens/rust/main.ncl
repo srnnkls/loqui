@@ -25,6 +25,7 @@ let pins = import "mise.toml" in
       package.repository
         | doc "The repository's https URL, which cargo-dist and crates.io link to"
         | String
+        | optional
         | gens.Init
         | default
         = gens.host.git.repository,
