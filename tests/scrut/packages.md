@@ -195,10 +195,28 @@ mise pins no gens: before the gate, the job runs `loqui:gens`, which installs ge
 release `gens.lock` pins for the gens registry.
 
 ```scrut
-$ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/ci.yml && grep -c 'srnnkls/gens' gate/mise.toml && yq -p toml '.tasks."loqui:gens".run' gate/mise.toml | sed 's/^MISE_LOCKED=0 mise use -g/echo/' | (cd gate && sh)
+$ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/ci.yml && grep -c 'srnnkls/gens' gate/mise.toml
 ["mise run loqui:gens","hk check --all"]
 1
+```
+
+```scrut
+$ yq -p toml '.tasks."loqui:gens".run' gate/mise.toml | sed 's/^MISE_LOCKED=0 mise use -g/echo/' >loqui-gens.sh && mkdir -p older newer && printf '#!/bin/sh\necho gens 0.0.9\n' >older/gens && printf '#!/bin/sh\necho gens 9.0.0\n' >newer/gens && chmod +x older/gens newer/gens && echo ready
+ready
+```
+
+It installs gens where `PATH` has none, or an older one.
+
+```scrut
+$ (PATH="$PWD/older:$PATH" && cd gate && sh ../loqui-gens.sh)
 github:srnnkls/gens@\d+\.\d+\.\d+ (regex)
+```
+
+A newer gens reads an older project, so the task leaves one in place.
+
+```scrut
+$ (PATH="$PWD/newer:$PATH" && cd gate && sh ../loqui-gens.sh) && echo kept
+kept
 ```
 
 common alone writes no workflow.

@@ -6,6 +6,8 @@
       entries = {
         "concurrency.cancel-in-progress" = { owned = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b" },
         "concurrency.group" = { owned = "a54c088b6b140772bcd5d81f895caaa34f82a99be678dcf350ac4fd07ff47d69" },
+        "jobs.gate.env.MISE_LOCKED" = { owned = "391552c099c101b131feaf24c5795a6a15bc8ec82015424e0d2b4274a369a0bf" },
+        "jobs.gate.env.MISE_LOCKED_SCOPES" = { owned = "471cacee86a419f75111098ba664eeb1e7db51b9436a9821c23851df5ed52c15" },
         "jobs.gate.runs-on" = { owned = "143aa7b7add26b5b9dac6a97b3c390d5c93105c52bf6bb961bd28bc38176114a" },
         "jobs.gate.steps" = { owned = "8226e2acf3c0c3f2969702bae09ff8d677368f00cb83e7360db3f35bee86ae53" },
         "jobs.gate.strategy" = { owned = "e458be59f2fbac89387195b0c55a2f10e06439d7b5c79610ba488d4ffc05e6b7" },
@@ -44,6 +46,8 @@
     origins = {
       "concurrency.cancel-in-progress" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".concurrency.cancel-in-progress",
       "concurrency.group" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".concurrency.group",
+      "jobs.gate.env.MISE_LOCKED" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.env.MISE_LOCKED",
+      "jobs.gate.env.MISE_LOCKED_SCOPES" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.env.MISE_LOCKED_SCOPES",
       "jobs.gate.runs-on" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.runs-on",
       "jobs.gate.steps" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.steps",
       "jobs.gate.strategy" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.strategy",
@@ -68,6 +72,10 @@
       "jobs.gate.env" = 'Members,
       permissions = 'Members,
     },
+    adopted = [
+      "jobs.gate.env.MISE_LOCKED",
+      "jobs.gate.env.MISE_LOCKED_SCOPES",
+    ],
     created = true,
   },
   LICENSE = {
@@ -83,13 +91,30 @@
       source = 'registry,
     },
   },
+  "hk.pkl" = {
+    registries = {
+      hk = {
+        registry = "loqui",
+      },
+    },
+    text = {
+      hash = "b3b75cb4e14f5b1e7649b417d97a8b5baa8e23281764b2cfa5b98e24d2710628",
+      adopted = true,
+      origin = "hk/hk.outputs.\"hk.pkl\"",
+      source = 'project,
+    },
+  },
   "mise.toml" = {
     record = {
       scheme = 'meros-1,
       entries = {
         "hooks.postinstall" = { owned = "b6bf428965e777136c1b0aa4e4ff9d9a6c4c1b50ae743403b7ab6022f6a25249" },
         "settings.experimental" = { owned = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b" },
-        "tasks.\"loqui:gens\".description" = { owned = "7059cf147eff6945a7f409fd0a03792e95ede77113e512e09d3876ac0d6f8fbb" },
+        "settings.lockfile" = { owned = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b" },
+        "settings.lockfile_platforms[=\"linux-x64\"]" = { owned = "8def0d7e4a8dd04bd853afa8d981a0fad00544bc8fcf500a450912f130bab394" },
+        "settings.lockfile_platforms[=\"macos-arm64\"]" = { owned = "b995fbcf0f43e0f868d64448ce086ce9b2be4840e5444a415c01ab493302c60f" },
+        "tasks.\"loqui:gens\".description" = { owned = "c4f25c38334b04f3d7012fe1f9948262a8da593101a627a46f919033c2d59940" },
+        "tasks.\"loqui:gens\".run" = { owned = "5d4aa1de0a20a88d1fd039e73375cb6af2dfa78ff6d57d02f1b3589f05e8d193" },
         "tasks.test.depends[=\"test:*\"]" = { owned = "7f99be9a0fcfe66dd13d5880341407a252bb8192c9b33ffc1434cec9839843c6" },
         "tasks.test.description" = { owned = "b92e650084b966e3007af37522cd4e76db61b293264ce28ddf0feeaf2911f89f" },
         "tools.hk" = { owned = "3b269e1ece970ba24802d56fa572af6ef4cd3bc14851156a20bd38ac16b527a0" },
@@ -110,7 +135,11 @@
     origins = {
       "hooks.postinstall" = "mise/mise.hooks.postinstall",
       "settings.experimental" = "mise/mise.settings.experimental",
+      "settings.lockfile" = "mise/mise.settings.lockfile",
+      "settings.lockfile_platforms[=\"linux-x64\"]" = "mise/mise.settings.lockfile_platforms",
+      "settings.lockfile_platforms[=\"macos-arm64\"]" = "mise/mise.settings.lockfile_platforms",
       "tasks.\"loqui:gens\".description" = "mise/mise.tasks.\"loqui:gens\".description",
+      "tasks.\"loqui:gens\".run" = "mise/mise.tasks.\"loqui:gens\".run",
       "tasks.test.depends[=\"test:*\"]" = "mise/mise.tasks.test.depends",
       "tasks.test.description" = "mise/mise.tasks.test.description",
       "tools.hk" = "mise/mise.tools.hk",
@@ -142,6 +171,11 @@
       "tasks.test.depends" = 'Set,
       tools = 'Members,
     },
+    adopted = [
+      "settings.lockfile",
+      "settings.lockfile_platforms[=\"linux-x64\"]",
+      "settings.lockfile_platforms[=\"macos-arm64\"]",
+    ],
   },
   "ruff.toml" = {
     record = {
