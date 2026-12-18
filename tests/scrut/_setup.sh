@@ -1,7 +1,5 @@
 # shellcheck shell=bash
 
-# gens's core library comes from a gens checkout next to this one unless GENS_SRC names another.
-gens_src=$(cd "${GENS_SRC:-$TESTDIR/../../../gens}" && pwd -P)
 registry=$(cd "$TESTDIR/../.." && pwd -P)
 version=$(gens --version | sed 's/^gens //')
 
@@ -21,15 +19,6 @@ mise() {
 }
 
 export GIT_AUTHOR_NAME=loqui GIT_AUTHOR_EMAIL=loqui@example.com GIT_COMMITTER_NAME=loqui GIT_COMMITTER_EMAIL=loqui@example.com
-
-# gens's core library, fetched from a local repository holding it at the running gens's tag.
-export GENS_CORE_GIT="$PWD/gens-git"
-mkdir -p "$GENS_CORE_GIT"
-git -C "$gens_src" archive "v$version" core | tar -x -C "$GENS_CORE_GIT"
-git -C "$GENS_CORE_GIT" init -q -b main
-git -C "$GENS_CORE_GIT" add core
-git -C "$GENS_CORE_GIT" commit -qm "core"
-git -C "$GENS_CORE_GIT" tag "v$version"
 
 # macOS reports the tempdir under /private; collapse both forms to <ROOT>.
 normalize() {
@@ -88,11 +77,10 @@ loqui_repo() {
 	git -C "$loqui_git" commit -qm "loqui"
 }
 
-# The registry's current commit and the core's, in full or abbreviated.
+# The registry's current commit, in full or abbreviated.
 commits() {
-	core=$(git -C "$GENS_CORE_GIT" rev-parse HEAD)
 	head=$(git -C "$loqui_git" rev-parse HEAD)
-	sed -e "s/${head}/<head>/g" -e "s/${head:0:7}/<head>/g" -e "s/${core}/<core>/g" -e "s/${core:0:7}/<core>/g"
+	sed -e "s/${head}/<head>/g" -e "s/${head:0:7}/<head>/g"
 }
 
 # A committed copy of this checkout, as henia reads a package, and a project depending on it.

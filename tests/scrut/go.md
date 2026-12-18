@@ -61,7 +61,7 @@ error: gens.ncl leaves values to set:
 $ mkdir -p started && printf 'module example.com/started\n\ngo 1.27\n' >started/go.mod && git -C started init -q && git -C started config user.name "Kim Oyelaran" && run gens -C "$PWD/started" init --path "$registry" common go | grep -E '^go\.release|release-please'
 release-please.release = 'Library { version = "0.1.0" }: set in gens.ncl from 'Library { version = "0.1.0" }
 .github/workflows/release-please.yml: created, loqui default
-.release-please-manifest.json#".": created "0.1.0", set in gens.ncl:20
+.release-please-manifest.json#".": created "0.1.0", set in gens.ncl:21
 release-please-config.json#"$schema": created "https://raw.githubusercontent.com/goog…, loqui default
 release-please-config.json#bump-minor-pre-major: created true, loqui default
 release-please-config.json#changelog-sections: created [{"section": "Features", "type": "feat"…, loqui default
@@ -189,7 +189,6 @@ release-please-config.json#packages.".".release-type: released to the project, l
 .golangci.yml
 .release-please-manifest.json
 LICENSE
-gens.lock
 gens.ncl
 go.mod
 hk.pkl

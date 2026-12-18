@@ -13,22 +13,12 @@ uv = "0.13.9"
 yq = "4.54.3"
 
 [tasks."test:scrut"]
-description = "Run the scrut suites against the gens on PATH, with its core from a gens checkout (GENS_SRC, ../gens by default)"
+description = "Run the scrut suites against the gens on PATH"
 run = "scrut test tests/scrut"
 
 [tasks.test]
 depends = ["test:*"]
 description = "Run every test suite"
-
-[tasks."loqui:gens"]
-description = "Install gens globally at the release gens.lock pins for the gens registry, unless the gens on PATH is as new"
-run = '''
-version=$(sed -n '/^ *gens = {$/,/^ *},$/s/^ *tag = "v\([^"]*\)".*/\1/p' gens.lock)
-test -n "$version" || { echo 'loqui:gens: gens.lock pins no tag for the gens registry' >&2; exit 1; }
-found=$(gens --version 2>/dev/null | sed -n 's/^gens //p')
-test -n "$found" && test "$(printf '%s\n' "$version" "$found" | sort -V | head -n 1)" = "$version" && exit 0
-MISE_LOCKED=0 mise use -g "github:srnnkls/gens@$version"
-'''
 
 [hooks]
 postinstall = "hk install --mise"

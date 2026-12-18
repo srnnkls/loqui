@@ -15,7 +15,7 @@ in
           "%
         | default
         = {},
-      setup.gens | default = { run = "mise run loqui:gens" },
+      setup.gens | default = { run = "MISE_LOCKED=0 mise use -g github:srnnkls/gens@%{gens.min_version}" },
       checks
         | doc m%"
             The checks the gate job reports, one per matrix combination, as GitHub names them:

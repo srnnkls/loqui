@@ -18,7 +18,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
-  25 mise.toml created
+  23 mise.toml created
   17 ruff.toml created
    1 ty.toml created
 ```
@@ -108,7 +108,6 @@ rust = "1.98.1"
 shfmt = "3.14.1"
 [tasks.build]
 run = "cargo build"
-[tasks."loqui:gens"]
 [tasks.test]
 [hooks]
 [settings]
@@ -176,7 +175,6 @@ Without either, the sync fails and writes none of the packages' files.
 ```scrut
 $ mkdir -p gobare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n' >gobare/gens.ncl && gens_sync gobare | grep -oE '[a-z.-]+: the project has no go.mod [^;]*; set [a-z.-]+ in gens.ncl' | sort -u; ls gobare
 golangci-lint.module: the project has no go.mod declaring a module; set golangci-lint.module in gens.ncl
-gens.lock
 gens.ncl
 ```
 
@@ -191,32 +189,13 @@ $ printf '& { github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-la
 {"os":["ubuntu-latest"]}
 ```
 
-mise pins no gens: before the gate, the job runs `loqui:gens`, which installs gens globally at the
-release `gens.lock` pins for the gens registry.
+mise pins no gens: before the gate, the job installs globally the oldest gens the project and loqui allow, `gens.min_version`.
 
 ```scrut
 $ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/ci.yml && grep -c 'srnnkls/gens' gate/mise.toml
-["mise run loqui:gens","hk check --all"]
-1
-```
-
-```scrut
-$ yq -p toml '.tasks."loqui:gens".run' gate/mise.toml | sed 's/^MISE_LOCKED=0 mise use -g/echo/' >loqui-gens.sh && mkdir -p older newer && printf '#!/bin/sh\necho gens 0.0.9\n' >older/gens && printf '#!/bin/sh\necho gens 9.0.0\n' >newer/gens && chmod +x older/gens newer/gens && echo ready
-ready
-```
-
-It installs gens where `PATH` has none, or an older one.
-
-```scrut
-$ (PATH="$PWD/older:$PATH" && cd gate && sh ../loqui-gens.sh)
-github:srnnkls/gens@\d+\.\d+\.\d+ (regex)
-```
-
-A newer gens reads an older project, so the task leaves one in place.
-
-```scrut
-$ (PATH="$PWD/newer:$PATH" && cd gate && sh ../loqui-gens.sh) && echo kept
-kept
+["MISE_LOCKED=0 mise use -g github:srnnkls/gens@0.3.1","hk check --all"]
+0
+[1]
 ```
 
 common alone writes no workflow.

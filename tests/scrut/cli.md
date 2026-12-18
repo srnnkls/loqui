@@ -113,6 +113,6 @@ $ printf '& { scrut.dir = "spec" }\n' >>suites/gens.ncl && gens_sync suites | ou
    1 spec/fixture created
    1 spec/fixture.md created
    1 tests/scrut/fixture removed
-   1 tests/scrut/fixture.md released
+   1 tests/scrut/fixture.md removed
 executable
 ```

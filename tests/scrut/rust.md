@@ -31,7 +31,7 @@ $ crate single && project single && gens_sync single | outcomes
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  21 mise.toml created
+  19 mise.toml created
    5 release-plz.toml created
    3 rust-toolchain.toml created
    4 rustfmt.toml created
@@ -314,7 +314,6 @@ rustfmt.toml#max_width: conflict, 120 set outside gens; gens would write 100, lo
 ```scrut
 $ ls owned
 Cargo.toml
-gens.lock
 gens.ncl
 rustfmt.toml
 src
@@ -352,7 +351,6 @@ LICENSE
 cliff.toml
 clippy.toml
 deny.toml
-gens.lock
 gens.ncl
 hk.pkl
 mise.toml
@@ -378,7 +376,7 @@ $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml &
    5 crates/beta/Cargo.toml created
   14 deny.toml created
    1 hk.pkl created
-  21 mise.toml created
+  19 mise.toml created
    5 release-plz.toml created
    3 rust-toolchain.toml created
    4 rustfmt.toml created
@@ -532,7 +530,7 @@ $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registri
    4 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
-  21 mise.toml created
+  19 mise.toml created
    5 release-plz.toml created
    3 rust-toolchain.toml created
    4 rustfmt.toml created
@@ -543,12 +541,6 @@ $ commits <fetched/gens.lock | normalize
 # Written by gens: the commit each git registry is pinned to. `gens update` moves pins.
 {
   registries = {
-    gens = {
-      git = "<ROOT>/gens-git",
-      tag = "v<version>",
-      dir = "core",
-      commit = "<core>",
-    },
     loqui = {
       git = "<ROOT>/loqui-git",
       commit = "<head>",
