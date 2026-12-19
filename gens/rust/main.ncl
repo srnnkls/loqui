@@ -7,6 +7,22 @@ let seeded = fun record =>
     {}
 in
 let dist_workspace = import "dist/dist-workspace.toml" in
+# Every package tags `v{{ version }}`, so a workspace shipping a binary releases only its binaries;
+# a library member releasing beside them would take the tag first.
+let libraries =
+  let layout = gens.facts.cargo in
+  if layout.binaries == [] then
+    []
+  else
+    layout.members
+    |> std.array.filter (fun manifest => !(std.array.elem manifest layout.binaries))
+    |> std.array.map (fun manifest =>
+      {
+        name = (std.deserialize 'Toml gens.glob."**/Cargo.toml"."%{manifest}").package.name,
+        release = false,
+      }
+    )
+in
 let pins = import "mise.toml" in
 {
   cargo =
@@ -69,7 +85,11 @@ let pins = import "mise.toml" in
     }
     & {
       outputs = {
-        "release-plz.toml" | gens.Seed = import "release-plz.toml",
+        "release-plz.toml"
+          | gens.Seed
+          =
+            (import "release-plz.toml")
+            & (if libraries == [] then {} else { package = gens.freeze libraries }),
         "cliff.toml" = release-plz.changelog,
         ".github/workflows/release-plz.yml" = release-plz.workflow,
       },

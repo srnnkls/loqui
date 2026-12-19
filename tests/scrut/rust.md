@@ -461,6 +461,23 @@ ws/crates/beta/Cargo.toml:[lints.clippy.pedantic]
 ws/crates/beta/Cargo.toml:[lints.rust]
 ```
 
+## A workspace shipping a binary
+
+Every package tags `v{{ version }}`, so the seed releases only the binaries; a library member
+releasing beside them would take the tag first.
+
+```scrut
+$ crate shipped && echo 'fn main() {}' >shipped/src/main.rs && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>shipped/Cargo.toml && crate shipped/crates/engine && project shipped && gens_sync shipped >/dev/null && cat shipped/release-plz.toml
+package = [{ name = "engine", release = false }]
+
+[workspace]
+changelog_config = "cliff.toml"
+git_only = true
+git_release_enable = false
+git_tag_name = "v{{ version }}"
+release_always = false
+```
+
 ## A workspace member with lints of its own
 
 Cargo refuses `lints.workspace = true` beside a member's own lints, so the sync refuses too,
