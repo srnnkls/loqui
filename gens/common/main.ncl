@@ -6,6 +6,16 @@ let gens = import gens in
       outputs | not_exported = { "mise.toml" = mise },
     },
 
+  jactionlint = {
+    outputs
+      | not_exported
+      =
+        if std.record.fields jactionlint == ["outputs"] then
+          {}
+        else
+          { ".github/jactionlint.yaml" = jactionlint },
+  },
+
   hk =
     let Step = { .. } in
     let Steps = { _ | Step } in

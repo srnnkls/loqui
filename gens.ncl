@@ -28,7 +28,7 @@ let loqui = import loqui in
 }
 & loqui.ci
 & {
-  github-actions = { runners.macos = 'Off, workflow.jobs.gate.timeout-minutes = 15 },
+  github-actions.workflow.jobs.gate = { strategy.matrix.os = ["ubuntu-latest"], timeout-minutes = 15 },
 }
 & loqui.cli
 & loqui.python
