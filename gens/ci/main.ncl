@@ -1,4 +1,14 @@
 let gens = import gens in
+let Runner = {
+  label | doc "The runs-on label of the runner" | String,
+  self-hosted
+    | doc "Whether the runner is the project's own, so jactionlint accepts its label"
+    | Bool
+    | default
+    = true,
+}
+in
+let Leg = [| 'Runner Runner, 'Off |] in
 let product = fun combos values =>
   combos |> std.array.flat_map (fun combo => values |> std.array.map (fun value => combo @ [value]))
 in
@@ -8,6 +18,30 @@ in
       workflow = import "ci.yml",
     }
     & {
+      runners
+        | doc m%"
+            The runner of each leg of the gate, whose label the leg's matrix `os` takes: a leg is
+            'Runner { label, self-hosted }, GitHub's ubuntu-latest and macos-latest by default, or
+            'Off; jactionlint accepts the label of every self-hosted runner
+          "%
+        = {
+          linux | Leg | default = 'Runner { label = "ubuntu-latest", self-hosted = false },
+          macos | Leg | default = 'Runner { label = "macos-latest", self-hosted = false },
+        },
+      labels
+        | doc "The label of each leg runners does not turn off, by leg"
+        =
+          runners
+          |> std.record.filter (fun _leg leg => leg != 'Off)
+          |> std.record.map (fun _leg leg => leg |> match { 'Runner runner => runner.label }),
+      workflow.jobs.gate.strategy.matrix.os
+        | default
+        =
+          let os = std.record.values labels in
+          if os == [] then
+            std.fail_with "github-actions.runners: every leg is 'Off, so the gate runs nowhere"
+          else
+            os,
       setup
         | doc m%"
             Steps packages add to the gate job by name;
@@ -61,6 +95,23 @@ in
               steps = gens.freeze steps_with_setup,
             },
           },
-        },
+        }
+        & (
+          let self_hosted =
+            github-actions.runners
+            |> std.record.values
+            |> std.array.flat_map (fun leg =>
+              leg
+              |> match {
+                'Runner runner => if runner.self-hosted then [runner.label] else [],
+                'Off => [],
+              }
+            )
+          in
+          if self_hosted == [] then
+            {}
+          else
+            { ".github/jactionlint.yaml".self-hosted-runner.labels = self_hosted }
+        ),
     },
 }
