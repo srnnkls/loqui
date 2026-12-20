@@ -1,4 +1,14 @@
 let gens = import gens in
+let Runner = {
+  label | doc "The runs-on label of the runner" | String,
+  self-hosted
+    | doc "Whether the runner is the project's own, so jactionlint accepts its label"
+    | Bool
+    | default
+    = true,
+}
+in
+let Leg = [| 'Runner Runner, 'Off |] in
 let product = fun combos values =>
   combos |> std.array.flat_map (fun combo => values |> std.array.map (fun value => combo @ [value]))
 in
@@ -10,32 +20,20 @@ in
     & {
       runners
         | doc m%"
-            The runner of each leg of the gate, which sets its matrix `os`: 'Hosted is GitHub's
-            (linux ubuntu-latest, macos macos-latest), 'Mini the self-hosted runner labelled mini
-            (macos only), which jactionlint then accepts, and 'Off drops the leg
+            The runner of each leg of the gate, whose label the leg's matrix `os` takes: a leg is
+            'Runner { label, self-hosted }, GitHub's ubuntu-latest and macos-latest by default, or
+            'Off; jactionlint accepts the label of every self-hosted runner
           "%
         = {
-          linux | [| 'Hosted, 'Mini, 'Off |] | default = 'Hosted,
-          macos | [| 'Hosted, 'Mini, 'Off |] | default = 'Hosted,
+          linux | Leg | default = 'Runner { label = "ubuntu-latest", self-hosted = false },
+          macos | Leg | default = 'Runner { label = "macos-latest", self-hosted = false },
         },
       labels
-        | doc "The runs-on label of each leg runners does not turn off, by leg"
-        | default
+        | doc "The label of each leg runners does not turn off, by leg"
         =
-          let available = {
-            linux = { Hosted = "ubuntu-latest" },
-            macos = { Hosted = "macos-latest", Mini = "mini" },
-          }
-          in
           runners
-          |> std.record.filter (fun _leg runner => runner != 'Off)
-          |> std.record.map (fun leg runner =>
-            let tag = std.to_string runner in
-            if std.record.has_field tag available."%{leg}" then
-              available."%{leg}"."%{tag}"
-            else
-              std.fail_with "github-actions.runners.%{leg}: no %{tag} runner serves %{leg}"
-          ),
+          |> std.record.filter (fun _leg leg => leg != 'Off)
+          |> std.record.map (fun _leg leg => leg |> match { 'Runner runner => runner.label }),
       workflow.jobs.gate.strategy.matrix.os
         | default
         =
@@ -101,9 +99,14 @@ in
         & (
           let self_hosted =
             github-actions.runners
-            |> std.record.filter (fun _leg runner => runner == 'Mini)
-            |> std.record.fields
-            |> std.array.map (fun leg => github-actions.labels."%{leg}")
+            |> std.record.values
+            |> std.array.flat_map (fun leg =>
+              leg
+              |> match {
+                'Runner runner => if runner.self-hosted then [runner.label] else [],
+                'Off => [],
+              }
+            )
           in
           if self_hosted == [] then
             {}
