@@ -98,8 +98,7 @@
       },
     },
     text = {
-      hash = "b3b75cb4e14f5b1e7649b417d97a8b5baa8e23281764b2cfa5b98e24d2710628",
-      adopted = true,
+      hash = "a95bce92d10ed0b51af91a76583e1e01043223a80bd4451b41d9599c5d2d24be",
       origin = "hk/hk.outputs.\"hk.pkl\"",
       source = 'project,
     },
