@@ -157,6 +157,9 @@ let pins = import "mise.toml" in
         gens.defaults { heavy.rust-test = { glob = rust_glob, check = "mise run test:cargo" } }
     ),
 
+  # Incremental artifacts only pile up where a build runs once and target/ is kept.
+  github-actions.workflow.jobs.gate.env.CARGO_INCREMENTAL | default = "0",
+
   github-actions.setup.rust-cache
     | default
     = {
