@@ -71,20 +71,20 @@ url = "https://github.com/srnnkls/nickel/releases/download/1.18.0-gens.3/nickel-
 url_api = "https://api.github.com/repos/srnnkls/nickel/releases/assets/875863401"
 
 [[tools."github:srnnkls/phora"]]
-version = "0.5.0"
+version = "0.8.0"
 backend = "github:srnnkls/phora"
-specifiers = ["0.5.0"]
+specifiers = ["0.8.0"]
 
 [tools."github:srnnkls/phora"."platforms.linux-x64"]
-checksum = "sha256:bbb8551512066b78ed68f4c076dbacaebdb899bd20dd8af707d7258fd5329598"
-url = "https://github.com/srnnkls/phora/releases/download/v0.5.0/phora-x86_64-unknown-linux-gnu.tar.xz"
-url_api = "https://api.github.com/repos/srnnkls/phora/releases/assets/709761329"
+checksum = "sha256:7e023ac305da8169d0e49af3a40780c9299dad662e60731ce2a17afc938cb639"
+url = "https://github.com/srnnkls/phora/releases/download/v0.8.0/phora-x86_64-unknown-linux-gnu.tar.xz"
+url_api = "https://api.github.com/repos/srnnkls/phora/releases/assets/913346829"
 provenance = "github-attestations"
 
 [tools."github:srnnkls/phora"."platforms.macos-arm64"]
-checksum = "sha256:92913b650f6231d52688da1288b35e44df5703ce8478aaa70db0bc8ef94bb312"
-url = "https://github.com/srnnkls/phora/releases/download/v0.5.0/phora-aarch64-apple-darwin.tar.xz"
-url_api = "https://api.github.com/repos/srnnkls/phora/releases/assets/709761261"
+checksum = "sha256:881a41be2312e0cbe2c65fd27ef3b08a0e80fde84132e74d10936afb26c0fdd6"
+url = "https://github.com/srnnkls/phora/releases/download/v0.8.0/phora-aarch64-apple-darwin.tar.xz"
+url_api = "https://api.github.com/repos/srnnkls/phora/releases/assets/913346730"
 provenance = "github-attestations"
 
 [[tools.hk]]
