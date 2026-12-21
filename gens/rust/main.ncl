@@ -159,5 +159,8 @@ let pins = import "mise.toml" in
 
   github-actions.setup.rust-cache
     | default
-    = { uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0" },
+    = {
+      uses = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+      "if" = "runner.environment == 'github-hosted'",
+    },
 }
