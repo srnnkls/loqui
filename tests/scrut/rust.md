@@ -23,7 +23,7 @@ blueprint's values, and the hk module is written whole.
 
 ```scrut
 $ crate single && project single && gens_sync single | outcomes
-  11 .github/workflows/ci.yml created
+  12 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
   25 Cargo.toml created
    1 LICENSE created
@@ -107,7 +107,7 @@ clippy.toml#allow-unwrap-in-tests = true
 $ gens_trace single 'hk.pkl'
 hk.pkl, written whole
   as gens wrote it
-  default  loqui gens/common/main.ncl:71
+  default  loqui gens/common/main.ncl:81
   path     hk.outputs."hk.pkl", kept in sync
 ```
 
@@ -366,7 +366,7 @@ The table goes into `[workspace.lints]`, and the root package and every member i
 
 ```scrut
 $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml && crate ws/crates/alpha && crate ws/crates/beta && project ws && gens_sync ws | outcomes
-  11 .github/workflows/ci.yml created
+  12 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
   31 Cargo.toml created
    1 LICENSE created
@@ -539,7 +539,7 @@ A project names the loqui repository; gens pins the commit in `gens.lock`.
 
 ```scrut
 $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.ci & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
-  11 .github/workflows/ci.yml created
+  12 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
   25 Cargo.toml created
    1 LICENSE created
