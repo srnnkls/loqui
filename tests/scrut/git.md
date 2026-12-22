@@ -138,6 +138,7 @@ and a step gens replaces takes its pin comment along.
 
 ```scrut
 $ crate seeded && mkdir -p seeded/.github/workflows && sed 's/mise-action@[0-9a-f]* # v5.4.0/mise-action@1111111111111111111111111111111111111111 # v5.3.0/' "$TESTDIR/fixtures/seeded-ci.yml" | yq '.jobs.docs = {"runs-on": "ubuntu-latest", "steps": [{"run": "mdbook build"}]}' >seeded/.github/workflows/ci.yml && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.rust & loqui.git\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' >seeded/gens.ncl && gens_sync seeded | grep ci.yml
+.github/workflows/ci.yml#jobs.gate.env.CARGO_INCREMENTAL: created "0", loqui default
 .github/workflows/ci.yml#jobs.gate.env.MISE_LOCKED: created "1", loqui default
 .github/workflows/ci.yml#jobs.gate.env.MISE_LOCKED_SCOPES: created "project", loqui default
 .github/workflows/ci.yml#jobs.gate.steps: conflict, [{"uses": "actions/checkout@3d3c42e5aac… set outside gens; gens would write [{"uses": "actions/checkout@3d3c42e5aac…, loqui default; --replace replaces it
@@ -145,6 +146,7 @@ $ crate seeded && mkdir -p seeded/.github/workflows && sed 's/mise-action@[0-9a-
 
 ```scrut
 $ gens_sync seeded --replace | grep ci.yml && yq -o json -I0 '.jobs | keys' seeded/.github/workflows/ci.yml && grep -o 'mise-action.*' seeded/.github/workflows/ci.yml && gens_sync seeded --check && echo clean
+.github/workflows/ci.yml#jobs.gate.env.CARGO_INCREMENTAL: created "0", loqui default
 .github/workflows/ci.yml#jobs.gate.env.MISE_LOCKED: created "1", loqui default
 .github/workflows/ci.yml#jobs.gate.env.MISE_LOCKED_SCOPES: created "project", loqui default
 .github/workflows/ci.yml#jobs.gate.steps: [{"uses": "actions/checkout@3d3c42e5aac… → [{"uses": "actions/checkout@3d3c42e5aac…, loqui default

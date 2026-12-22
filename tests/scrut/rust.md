@@ -23,7 +23,7 @@ blueprint's values, and the hk module is written whole.
 
 ```scrut
 $ crate single && project single && gens_sync single | outcomes
-  11 .github/workflows/ci.yml created
+  12 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
   25 Cargo.toml created
    1 LICENSE created
@@ -107,7 +107,7 @@ clippy.toml#allow-unwrap-in-tests = true
 $ gens_trace single 'hk.pkl'
 hk.pkl, written whole
   as gens wrote it
-  default  loqui gens/common/main.ncl:71
+  default  loqui gens/common/main.ncl:81
   path     hk.outputs."hk.pkl", kept in sync
 ```
 
@@ -366,7 +366,7 @@ The table goes into `[workspace.lints]`, and the root package and every member i
 
 ```scrut
 $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml && crate ws/crates/alpha && crate ws/crates/beta && project ws && gens_sync ws | outcomes
-  11 .github/workflows/ci.yml created
+  12 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
   31 Cargo.toml created
    1 LICENSE created
@@ -478,6 +478,49 @@ git_tag_name = "v{{ version }}"
 release_always = false
 ```
 
+## A workspace declaring its crates
+
+`cargo.crates` names, per crate, the members it may use. Each member's manifest gets the whole
+entry, inherited from `[workspace.dependencies]`.
+
+```scrut
+$ crate kiln && printf '\n[workspace]\nmembers = ["crates/*"]\n\n[workspace.dependencies]\nkiln-glaze = { path = "crates/glaze" }\nkiln-fire = { path = "crates/fire" }\n' >>kiln/Cargo.toml && crate kiln/crates/glaze && crate kiln/crates/fire && sed -i.bak 's/^name = .*/name = "kiln-glaze"/' kiln/crates/glaze/Cargo.toml && sed -i.bak 's/^name = .*/name = "kiln-fire"/' kiln/crates/fire/Cargo.toml && project kiln '  cargo.crates = { kiln = { dependencies.kiln-fire = {}, dev-dependencies.kiln-glaze = {} }, kiln-fire.dependencies.kiln-glaze.features = ["oxide"], kiln-glaze = {} },' && gens_sync kiln | grep -oE '^[^ ]+#(dev-)?dependencies[^:]*: [a-z]+'
+Cargo.toml#dependencies.kiln-fire: created
+Cargo.toml#dev-dependencies.kiln-glaze: created
+crates/fire/Cargo.toml#dependencies.kiln-glaze: created
+```
+
+```scrut
+$ sed -n '/^\[dependencies/,$p' kiln/crates/fire/Cargo.toml && gens_sync kiln --check && echo clean
+[dependencies.kiln-glaze]
+features = ["oxide"]
+workspace = true
+
+[lints]
+workspace = true
+clean
+```
+
+A dependency dropped from `gens.ncl` leaves the manifest.
+
+```scrut
+$ project kiln '  cargo.crates = { kiln.dependencies.kiln-fire = {}, kiln-fire.dependencies.kiln-glaze.features = ["oxide"], kiln-glaze = {} },' && gens_sync kiln | grep -oE '^[^ ]+#(dev-)?dependencies[^:]*: [a-z]+'
+Cargo.toml#dev-dependencies.kiln-glaze: removed
+```
+
+Once `cargo.crates` is set, every member needs an entry, and every crate it names must be a
+member.
+
+```scrut
+$ project kiln '  cargo.crates = { kiln.dependencies.kiln-fire = {}, kiln-fire = {} },' && gens_sync kiln 2>&1 | grep -m1 -o 'cargo.crates: .*'
+cargo.crates: no entry for the member kiln-glaze; one using no other member takes `{}`
+```
+
+```scrut
+$ project kiln '  cargo.crates = { kiln.dependencies.kiln-ash = {}, kiln-fire.dev-dependencies.kiln-ash = {}, kiln-glaze = {} },' && gens_sync kiln 2>&1 | grep -m1 -o 'cargo.crates: .*'
+cargo.crates: no workspace member is named kiln-ash
+```
+
 ## A workspace member with lints of its own
 
 Cargo refuses `lints.workspace = true` beside a member's own lints, so the sync refuses too,
@@ -539,7 +582,7 @@ A project names the loqui repository; gens pins the commit in `gens.lock`.
 
 ```scrut
 $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.ci & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
-  11 .github/workflows/ci.yml created
+  12 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
   25 Cargo.toml created
    1 LICENSE created
