@@ -73,13 +73,89 @@ exclude = [
 git = "https://github.com/rust-lang/book.git"
 branch = "main"
 
+[sources.pragmatic-rust-guidelines]
+repo = "microsoft/rust-guidelines"
+branch = "main"
+include = ["/LICENSE.md", "/src/**"]
+
+[sources.lexi-lambda]
+repo = "lexi-lambda/lexi-lambda.github.io"
+branch = "source"
+include = [
+  "blog/posts/2019-11-05-parse-don-t-validate.md",
+  "blog/posts/2020-08-13-types-as-axioms-or-playing-god-with-static-types.md",
+  "blog/posts/2020-11-01-names-are-not-type-safety.md",
+]
+
+[sources.fsharp-for-fun-and-profit]
+repo = "swlaschin/fsharpforfunandprofit.com"
+branch = "master"
+include = [
+  "content/posts/against-railway-oriented-programming/**",
+  "content/posts/dependencies*/**",
+  "content/posts/designing-with-types-*/**",
+  "content/posts/serializing-your-domain-model/**",
+]
+
+[sources.domain-modeling-made-functional]
+repo = "swlaschin/DomainModelingMadeFunctional"
+branch = "master"
+
+[sources.matklad]
+repo = "matklad/matklad.github.io"
+branch = "master"
+include = [
+  "content/posts/2018-06-04-newtype-index-pattern.dj",
+  "content/posts/2021-02-06-ARCHITECTURE.md.dj",
+  "content/posts/2021-08-22-large-rust-workspaces.dj",
+  "content/posts/2023-10-06-what-is-an-invariant.dj",
+  "content/posts/2023-11-15-push-ifs-up-and-fors-down.dj",
+]
+
+[sources.ploeh]
+repo = "ploeh/ploeh.github.com"
+branch = "master"
+include = [
+  "_posts/2017-02-02-dependency-rejection.html",
+  "_posts/2018-11-19-functional-architecture-a-definition.html",
+  "_posts/2020-03-02-impureim-sandwich.html",
+]
+
+[sources.rust-analyzer]
+git = "https://github.com/rust-lang/rust-analyzer.git"
+branch = "master"
+include = [
+  "docs/book/src/contributing/architecture.md",
+  "docs/book/src/contributing/style.md",
+]
+
+[sources.crux]
+git = "https://github.com/redbadger/crux.git"
+branch = "master"
+include = ["/LICENSE", "/crux_core/**", "/docs/src/**"]
+
+[sources.quinn]
+git = "https://github.com/quinn-rs/quinn.git"
+branch = "main"
+include = ["/LICENSE-APACHE", "/LICENSE-MIT", "/quinn-proto/**"]
+exclude = ["quinn-proto/LICENSE-*"]  # Symlink aliases of the root licenses.
+
+[sources.embedded-book]
+repo = "rust-embedded/book"
+branch = "master"
+include = ["/LICENSE-*", "/src/static-guarantees/**"]
+
+[sources.sans-io-example]
+repo = "firezone/sans-io-blog-example"
+branch = "main"
+
 [targets.python-resources]
-path = "guides/python/resources"
+path = "guides/python/reference"
 layout = "by-source"
 sources = ["python-testing-with-pytest"]
 
 [targets.rust-resources]
-path = "guides/rust/resources"
+path = "guides/rust/reference"
 layout = "by-source"
 sources = [
   "api-guidelines",
@@ -90,10 +166,21 @@ sources = [
   "tokio",
   "serde",
   "rust-book",
+  "pragmatic-rust-guidelines",
+  "lexi-lambda",
+  "fsharp-for-fun-and-profit",
+  "domain-modeling-made-functional",
+  "matklad",
+  "ploeh",
+  "rust-analyzer",
+  "crux",
+  "quinn",
+  "embedded-book",
+  "sans-io-example",
 ]
 
 [targets.elisp-resources]
-path = "guides/elisp/resources"
+path = "guides/elisp/reference"
 layout = "by-source"
 sources = [
   "emacs-lisp-style-guide",

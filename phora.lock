@@ -1,6 +1,14 @@
 version = 1
 
 [[sources]]
+name = "pragmatic-rust-guidelines"
+git = "https://github.com/microsoft/rust-guidelines.git"
+resolved = "main"
+commit = "28f83063c12243ff21247bf19f7d746328b5c293"
+digest = "blake3:6493676332c6e4475ae32292bf7c062e8de4afa60dee92b2214b64e3ca5acb83"
+config_digest = "blake3:1c455f1db151bfca0fee0c8da8f061c20b97d0134f23318953fb4de70bbccc47"
+
+[[sources]]
 name = "emacs-lisp-manual-tips"
 git = "https://git.savannah.gnu.org/cgit/emacs.git/plain/doc/lispref/tips.texi?h=emacs-31.1"
 resolved = "url"
@@ -25,12 +33,60 @@ digest = "blake3:8269862410e3f6ad87b40a217821b70249cc1de590a05b3575aec30ac85a0ba
 config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
 
 [[sources]]
+name = "quinn"
+git = "https://github.com/quinn-rs/quinn.git"
+resolved = "main"
+commit = "72f03d46210409be84d57368461779e8e5e80e9a"
+digest = "blake3:3a019d4ec021fa907ce367e6451de574b60b3856b55acfbd59cc6657177c6176"
+config_digest = "blake3:1d37a2579346161cc0930c9613500d227db10d035f4c018fde838260bb85442d"
+
+[[sources]]
+name = "crux"
+git = "https://github.com/redbadger/crux.git"
+resolved = "master"
+commit = "692b4b1aed929adb9a3bf47894f224abef23c566"
+digest = "blake3:a9a0c65701ad902d1c9727786111bbdf568dae81758829832c39d811372c26f8"
+config_digest = "blake3:e8e235cea47de9895c8c3cc7824ddcaebbb7541d05e782949cf24152c8132d99"
+
+[[sources]]
+name = "ploeh"
+git = "https://github.com/ploeh/ploeh.github.com.git"
+resolved = "master"
+commit = "265cdd7496e08521b683454d899b8ffc877b0619"
+digest = "blake3:aa2e6e1c26501b8873fe6bad701e498c450641b35a11b3a4baf4e6cdfa18429a"
+config_digest = "blake3:5ab4fbc60f417f8b51cb6872b80074b4f0e42592a7674bfcf20978350a0c35aa"
+
+[[sources]]
+name = "domain-modeling-made-functional"
+git = "https://github.com/swlaschin/DomainModelingMadeFunctional.git"
+resolved = "master"
+commit = "8153616b1dc0d5a0bb9e965cbe14a46b0dd4f3cf"
+digest = "blake3:f9ea06c3b7cbebb205b9b725d36752e8b02ec78658b56b58892a030c204daeed"
+config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
+
+[[sources]]
+name = "fsharp-for-fun-and-profit"
+git = "https://github.com/swlaschin/fsharpforfunandprofit.com.git"
+resolved = "master"
+commit = "15b0a0d2b503aa297f4f5a789ebff00ba53e75b5"
+digest = "blake3:c53ac2adb45298de2bbaccc43d7d11deeb11bcec5a3542a2e98b98bad25f059a"
+config_digest = "blake3:5669e22d56fefcdd07232c2506e5e15e7034a58845ed241a087d609516d72ab1"
+
+[[sources]]
 name = "awesome-elisp"
 git = "https://github.com/emacs-tw/awesome-elisp.git"
 resolved = "master"
 commit = "954998f76eda05153962d1b5e681c72a57c449fb"
 digest = "blake3:842d513d519c4571ced45a40eef49fd6f932d7e07b846ec49a9f7d8df19d8bc9"
 config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
+
+[[sources]]
+name = "matklad"
+git = "https://github.com/matklad/matklad.github.io.git"
+resolved = "master"
+commit = "7ebf762dee4baa9cffd506495021c998fc29a02b"
+digest = "blake3:3204117bba3186155657e578fb17b6ee67310cfbdc866ac1f615c27d292ac85f"
+config_digest = "blake3:c4ac3fcf31effbc2e6bc4a378dd7c40053dbc5b293c3b50029f5c02d192b3d8f"
 
 [[sources]]
 name = "emacs-lisp-style-guide"
@@ -49,6 +105,14 @@ digest = "blake3:31677c66ce28e624c4af5b653b1b2f9b3a2b140801d71e2de7b0721def8a23d
 config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
 
 [[sources]]
+name = "embedded-book"
+git = "https://github.com/rust-embedded/book.git"
+resolved = "master"
+commit = "637b4a0244e16ec391a60184ae0c86b550ffc24b"
+digest = "blake3:5bc4405b55b78dd68de5bba6a7aa77e42eca95e35268c7d1cfffeebfaaf97214"
+config_digest = "blake3:aa20e1e188099cd57ba0c282c9b42f6c4d0a41d2c0ea259f8508aae357d845f2"
+
+[[sources]]
 name = "patterns"
 git = "https://github.com/rust-unofficial/patterns.git"
 resolved = "main"
@@ -65,12 +129,28 @@ digest = "blake3:40bc399fb47815b0c92d33cc56d1073e4f5703fe35f347742162982b5e44d0f
 config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
 
 [[sources]]
+name = "sans-io-example"
+git = "https://github.com/firezone/sans-io-blog-example.git"
+resolved = "main"
+commit = "a36d64566a6e3f8a5bead847c30608017d746b02"
+digest = "blake3:1eb48fd635a800a2e163106f016447ac8c195774732a9145ddba8ec816dff5f3"
+config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
+
+[[sources]]
 name = "python-testing-with-pytest"
 git = "https://github.com/jashburn8020/python-testing-with-pytest.git"
 resolved = "master"
 commit = "eca162766f3eb25c79778d64f993e3162c359674"
 digest = "blake3:8071c590386db6e304d9439a84788564f74f4b48194cc1ac64120f4494360de9"
 config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
+
+[[sources]]
+name = "rust-analyzer"
+git = "https://github.com/rust-lang/rust-analyzer.git"
+resolved = "master"
+commit = "f7b00e7289dc3bf8fb2674932b902f5429c2246d"
+digest = "blake3:f8df90713cad155472aa0197edcd7e20da0b22d56ef2b2cf38ade34ed26f5559"
+config_digest = "blake3:090c31303005a8b05046b11c02d495890c163a2db096ee58d94f4abba5225db8"
 
 [[sources]]
 name = "api-guidelines"
@@ -103,6 +183,14 @@ resolved = "main"
 commit = "4713485d32f4ee06eb3de7d70495e02891324ec5"
 digest = "blake3:013d48f2f0abe39ee40f5eac2826ab095b107175ff841f016f4fb4cb521858e3"
 config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
+
+[[sources]]
+name = "lexi-lambda"
+git = "https://github.com/lexi-lambda/lexi-lambda.github.io.git"
+resolved = "source"
+commit = "9cb6e0165688294699ec0a26e2304ae9d226ecdc"
+digest = "blake3:4b2ef751a44c54d471e87416305c859ec1f59b1e8f63b1d0256c6051f43661fc"
+config_digest = "blake3:ec972fb8300dc92cd1b262823e2b1d8f117037e3adc66ec3d780f1c193b70122"
 
 [[sources]]
 name = "serde"

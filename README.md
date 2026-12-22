@@ -19,7 +19,7 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 
 | Path | Holds |
 | --- | --- |
-| `guides/<language>/` | the language guide, starting at `README.md`, and its reference snapshots in `resources/` |
+| `guides/<language>/` | the language guide, starting at `README.md`, and its reference snapshots in `reference/` |
 | `gens/<language>/` | the language's [gens](https://github.com/srnnkls/gens) package: strict lint, format and gate configuration for projects |
 | `gens/common/` | the gate every project gets, and the [setup guide](gens/common/README.md) |
 | `gens/ci/` | the CI packages: `github-actions` writes the workflow that runs the gate on GitHub Actions |
@@ -31,7 +31,7 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 
 ## Resources
 
-[Phora](https://github.com/srnnkls/phora) manages reference snapshots under `guides/<language>/resources/`, declared in `phora.toml` and pinned in `phora.lock`. [mise.toml](mise.toml) pins the Phora version. Git mirrors live in Phora's cache; URL sources are integrity-pinned by digest:
+[Phora](https://github.com/srnnkls/phora) manages reference snapshots under `guides/<language>/reference/`, declared in `phora.toml` and pinned in `phora.lock`. [mise.toml](mise.toml) pins the Phora version. Git mirrors live in Phora's cache; URL sources are integrity-pinned by digest:
 
 ```sh
 mise install github:srnnkls/phora
@@ -40,7 +40,7 @@ mise exec -- phora sync --frozen
 
 Advance every source with `mise exec -- phora update`, or one source with `mise exec -- phora update <source>`.
 
-The Rust collection in `guides/rust/resources/` includes API Guidelines, Rust Design Patterns, Idiomatic Rust, and these language and implementation references:
+The Rust collection in `guides/rust/reference/` includes API Guidelines, Rust Design Patterns, Idiomatic Rust, and these language and implementation references:
 
 | Source | Local directory | Useful for studying |
 | --- | --- | --- |
@@ -50,9 +50,11 @@ The Rust collection in `guides/rust/resources/` includes API Guidelines, Rust De
 | [Tokio](https://github.com/tokio-rs/tokio) | `tokio/` | Async tasks, synchronization, cancellation, and runtime design |
 | [Serde](https://github.com/serde-rs/serde) | `serde/` | Trait contracts, borrowed deserialization, visitors, and derive macros |
 
-Use these implementations as contextual examples when assessing the guides; their choices reflect different API and performance requirements. The manifest excludes upstream symlink aliases in Patterns, ripgrep, and Serde while retaining their target files. These snapshots are intended for source review; building upstream packages may require restoring those aliases.
+Sources on functional domain modeling and architecture are listed in the [Rust source catalog](guides/rust/resources.md#domain-modeling-and-architecture).
 
-`mise exec -- phora verify` checks deployed contents against the recorded digests. The `guides/*/resources/` trees are Git-ignored; commit manifest and lock changes to make additions reproducible.
+Use these implementations as contextual examples when assessing the guides; their choices reflect different API and performance requirements. The manifest excludes upstream symlink aliases while retaining their target files. These snapshots are intended for source review; building upstream packages may require restoring those aliases.
+
+`mise exec -- phora verify` checks deployed contents against the recorded digests. These trees are Git-ignored; commit manifest and lock changes to make additions reproducible.
 
 ## Languages
 

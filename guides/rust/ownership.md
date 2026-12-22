@@ -52,7 +52,7 @@ let mut interner = Interner::default();
 assert_eq!(interner.intern("name"), interner.intern("name"));
 ```
 
-Taking `String` here would make a caller starting with `&str` allocate before discovering a hit. Similarly, a repeatable builder may deliberately clone its configuration: [ripgrep's `SearcherBuilder::build(&self)`](resources/ripgrep/crates/searcher/src/searcher/mod.rs) leaves the builder available for another build.
+Taking `String` here would make a caller starting with `&str` allocate before discovering a hit. Similarly, a repeatable builder may deliberately clone its configuration: [ripgrep's `SearcherBuilder::build(&self)`](reference/ripgrep/crates/searcher/src/searcher/mod.rs) leaves the builder available for another build.
 
 ## Clone for Independent Ownership
 
@@ -129,33 +129,33 @@ Expose the narrower access with a free function or a method on a component. Deco
 
 Use `mem::take(&mut field)` when `Default::default()` is a valid replacement. Use `mem::replace(&mut field, replacement)` when an explicit value better expresses the temporary state. An `Option<T>` also offers `.take()`, leaving `None`.
 
-Whole-state replacement can make a transition easier to inspect:
-
 ```rust
-enum State {
-    Ready { data: String },
-    Processing { data: String },
-    Done,
+struct Batch {
+    pending: Vec<u32>,
+    size: usize,
 }
 
-fn transition(state: &mut State, process: impl FnOnce(String)) {
-    let previous = std::mem::replace(state, State::Done);
-    *state = match previous {
-        State::Ready { data } => State::Processing { data },
-        State::Processing { data } => {
-            process(data);
-            State::Done
+impl Batch {
+    fn push(&mut self, item: u32) -> Option<Vec<u32>> {
+        self.pending.push(item);
+        if self.pending.len() < self.size {
+            return None;
         }
-        State::Done => State::Done,
-    };
+        Some(std::mem::replace(&mut self.pending, Vec::with_capacity(self.size)))
+    }
 }
+
+let mut batch = Batch { pending: Vec::new(), size: 2 };
+assert_eq!(batch.push(1), None);
+assert_eq!(batch.push(2), Some(vec![1, 2]));
+assert_eq!(batch.push(3), None);
 ```
 
-Choose the replacement deliberately. If `process` unwinds, this version leaves `state` as `Done`. Taking only the data field instead could leave `Processing` with an empty string. Neither temporary state is universally correct. See [Rust Design Patterns on `mem::replace`](resources/patterns/src/idioms/mem-replace.md).
+A domain state needs no placeholder, because its [transitions take `self`](domain.md#give-each-state-its-own-type). Where an owner holds one behind `&mut`, take it out, run the transition, and store the result. If the transition unwinds, the replacement stays behind, so choose one that is safe to observe. See [Rust Design Patterns on `mem::replace`](reference/patterns/src/idioms/mem-replace.md).
 
 ## Consider Returning Inputs on Failure
 
-If failure leaves an owned argument available and callers can reasonably retry or recover it, consider returning it in the error. [Tokio's channel errors](resources/tokio/tokio/src/sync/mpsc/error.rs) provide `SendError<T>(T)` and distinguish full from closed channels in `TrySendError<T>`.
+If failure leaves an owned argument available and callers can reasonably retry or recover it, consider returning it in the error. [Tokio's channel errors](reference/tokio/tokio/src/sync/mpsc/error.rs) provide `SendError<T>(T)` and distinguish full from closed channels in `TrySendError<T>`.
 
 ```rust
 use std::sync::mpsc;
@@ -185,7 +185,7 @@ fn parse<'input>(input: &'input str, _config: &Config) -> Document<'input> {
 }
 ```
 
-In Serde, `Deserialize<'de>` can produce values borrowing from input that lives for `'de`. [`DeserializeOwned`](resources/serde/serde_core/src/de/mod.rs) means `for<'de> Deserialize<'de>`, so the result need not borrow from a particular deserializer input. Substituting `Deserialize<'static>` does not express that contract. See [Serde's lifetime explanation](https://serde.rs/lifetimes.html).
+In Serde, `Deserialize<'de>` can produce values borrowing from input that lives for `'de`. [`DeserializeOwned`](reference/serde/serde_core/src/de/mod.rs) means `for<'de> Deserialize<'de>`, so the result need not borrow from a particular deserializer input. Substituting `Deserialize<'static>` does not express that contract. See [Serde's lifetime explanation](https://serde.rs/lifetimes.html).
 
 ## Precise RPIT Capture
 
@@ -232,7 +232,7 @@ impl Registry {
 }
 ```
 
-`Rc<RefCell<T>>` is appropriate for shared mutable objects on one thread. Runtime borrow checks and potential cycles need a deliberate design; widespread unstructured use is a reason to review that design, not an automatic defect. The [Rust Book's interior mutability chapter](resources/rust-book/src/ch15-05-interior-mutability.md) explains this combination.
+`Rc<RefCell<T>>` is appropriate for shared mutable objects on one thread. Runtime borrow checks and potential cycles need a deliberate design; widespread unstructured use is a reason to review that design, not an automatic defect. The [Rust Book's interior mutability chapter](reference/rust-book/src/ch15-05-interior-mutability.md) explains this combination.
 
 `T: 'static` rules out references with shorter lifetimes inside `T`; it does not require keeping the value alive forever. `&'static T` is a reference valid for the static lifetime. Require these bounds only when the operation needs them, such as an independently spawned task. Scoped threads can borrow local data:
 

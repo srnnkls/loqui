@@ -25,10 +25,10 @@ blueprint's values, and the hk module is written whole.
 $ crate single && project single && gens_sync single | outcomes
   12 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
-  25 Cargo.toml created
+  27 Cargo.toml created
    1 LICENSE created
    1 cliff.toml created
-   4 clippy.toml created
+  77 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
   19 mise.toml created
@@ -51,6 +51,9 @@ rust-version = "1.100"
 allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
 dbg_macro = "warn"
+# Off by default; a pure module or crate forbids both.
+disallowed_methods = "allow"
+disallowed_types = "allow"
 expect_used = "warn"
 mem_forget = "warn"
 multiple_unsafe_ops_per_block = "deny"
@@ -78,7 +81,7 @@ lto = "thin"
 ```
 
 ```scrut
-$ diff <(sort single/rustfmt.toml) <(sort "$registry/gens/rust/rustfmt.toml") && diff <(sort single/clippy.toml) <(sort "$registry/gens/rust/clippy.toml") && echo same
+$ diff <(sort single/rustfmt.toml) <(sort "$registry/gens/rust/rustfmt.toml") && diff <(yq -p toml -o json single/clippy.toml) <(yq -p toml -o json "$registry/gens/rust/clippy.toml") && echo same
 same
 ```
 
@@ -87,6 +90,16 @@ A second sync writes nothing, and `--check` agrees.
 ```scrut
 $ gens_sync single && gens_sync single --check && echo clean
 clean
+```
+
+A project adds its own I/O types to the package's list, which only modules that forbid the lint
+apply.
+
+```scrut
+$ crate pure && project pure '  clippy.disallowed-types = loqui.rust.clippy.disallowed-types @ ["gix::Repository"],' && gens_sync pure >/dev/null && yq -p toml '.disallowed-types | (.[0], .[-1])' pure/clippy.toml && yq -p toml '.lints.clippy.disallowed_types' pure/Cargo.toml
+std::fs::DirBuilder
+gix::Repository
+allow
 ```
 
 `explain` names the package path each value is defined at.
@@ -368,10 +381,10 @@ The table goes into `[workspace.lints]`, and the root package and every member i
 $ crate ws && printf '\n[workspace]\nmembers = ["crates/*"]\n' >>ws/Cargo.toml && crate ws/crates/alpha && crate ws/crates/beta && project ws && gens_sync ws | outcomes
   12 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
-  31 Cargo.toml created
+  33 Cargo.toml created
    1 LICENSE created
    1 cliff.toml created
-   4 clippy.toml created
+  77 clippy.toml created
    5 crates/alpha/Cargo.toml created
    5 crates/beta/Cargo.toml created
   14 deny.toml created
@@ -441,11 +454,11 @@ $ cat >ws/gens.ncl <<'NCL'
 
 ```scrut
 $ gens_sync ws | outcomes
-  19 Cargo.toml created
-  20 Cargo.toml removed
-  19 crates/alpha/Cargo.toml created
+  21 Cargo.toml created
+  22 Cargo.toml removed
+  21 crates/alpha/Cargo.toml created
    1 crates/alpha/Cargo.toml removed
-  19 crates/beta/Cargo.toml created
+  21 crates/beta/Cargo.toml created
    1 crates/beta/Cargo.toml removed
 ```
 
@@ -584,10 +597,10 @@ A project names the loqui repository; gens pins the commit in `gens.lock`.
 $ loqui_repo && crate fetched && printf 'let loqui = import loqui in\n{ registries.loqui.git = "%s" }\n& loqui.common & loqui.ci & loqui.rust\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, cargo.package.repository = "https://github.com/adavos/demo" }\n' "$loqui_git" >fetched/gens.ncl && run gens -C "$PWD/fetched" sync | outcomes
   12 .github/workflows/ci.yml created
    1 .github/workflows/release-plz.yml created
-  25 Cargo.toml created
+  27 Cargo.toml created
    1 LICENSE created
    1 cliff.toml created
-   4 clippy.toml created
+  77 clippy.toml created
   14 deny.toml created
    1 hk.pkl created
   19 mise.toml created

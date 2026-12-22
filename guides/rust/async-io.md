@@ -25,7 +25,7 @@ async fn read_file(path: PathBuf) -> Result<String, ReadError> {
 
 The first `?` handles `JoinError`; the second handles the I/O error. After both, the value is a `String`, so a `Result<String, _>` function must return `Ok(contents)`. `tokio::fs::read_to_string(path).await` is the simpler option when its interface fits.
 
-Limit the concurrency of CPU-heavy work, using a semaphore or a dedicated compute pool where appropriate. Tokio's blocking pool can grow substantially; `spawn_blocking` is not an automatic CPU scheduling policy. A blocking task that has started cannot generally be stopped by aborting its handle. See [Tokio's implementation and contract](resources/tokio/tokio/src/task/blocking.rs).
+Limit the concurrency of CPU-heavy work, using a semaphore or a dedicated compute pool where appropriate. Tokio's blocking pool can grow substantially; `spawn_blocking` is not an automatic CPU scheduling policy. A blocking task that has started cannot generally be stopped by aborting its handle. See [Tokio's implementation and contract](reference/tokio/tokio/src/task/blocking.rs).
 
 ## Keep Lock Scopes Deliberate
 
@@ -77,7 +77,7 @@ async fn receive_or_stop(
 }
 ```
 
-`mpsc::Receiver::recv` is cancellation-safe here. Operations such as `read_exact` and `write_all` can make partial progress before cancellation; restarting them can lose that progress. Canceling a pending channel `send(value)` drops the owned value with the future, unlike a completed `Err(SendError(value))`. Consider reserving capacity before transferring ownership when losing the value is unacceptable. Consult [Tokio's `select!` documentation](resources/tokio/tokio/src/macros/select.rs) and [bounded channel source](resources/tokio/tokio/src/sync/mpsc/bounded.rs).
+`mpsc::Receiver::recv` is cancellation-safe here. Operations such as `read_exact` and `write_all` can make partial progress before cancellation; restarting them can lose that progress. Canceling a pending channel `send(value)` drops the owned value with the future, unlike a completed `Err(SendError(value))`. Consider reserving capacity before transferring ownership when losing the value is unacceptable. Consult [Tokio's `select!` documentation](reference/tokio/tokio/src/macros/select.rs) and [bounded channel source](reference/tokio/tokio/src/sync/mpsc/bounded.rs).
 
 ## Track and Bound Spawned Tasks
 
@@ -230,7 +230,7 @@ async fn request_response() -> Result<u64, oneshot::error::RecvError> {
 }
 ```
 
-An `mpsc` receiver is not a multi-consumer worker pool by itself. Define how work is dispatched and how tasks are joined. Preserve the unsent command when a failed send makes recovery useful, as in [Tokio's `SendError<T>`](resources/tokio/tokio/src/sync/mpsc/error.rs).
+An `mpsc` receiver is not a multi-consumer worker pool by itself. Define how work is dispatched and how tasks are joined. Preserve the unsent command when a failed send makes recovery useful, as in [Tokio's `SendError<T>`](reference/tokio/tokio/src/sync/mpsc/error.rs).
 
 ## Framework-Specific APIs
 

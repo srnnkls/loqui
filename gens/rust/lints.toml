@@ -19,3 +19,6 @@ dbg_macro = "warn"
 mem_forget = "warn"
 unwrap_used = "warn"
 expect_used = "warn"
+# Off by default; a pure module or crate forbids both.
+disallowed_methods = "allow"
+disallowed_types = "allow"

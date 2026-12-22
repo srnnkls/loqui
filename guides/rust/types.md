@@ -4,7 +4,7 @@ paths: "**/*.rs, **/Cargo.toml"
 
 # Rust Types
 
-Use types to express distinctions and preserve invariants that matter to the operation. Keep the representation understandable; a wrapper or extra enum is useful when it prevents a realistic mistake.
+How to lay out, build and derive types. What the types of a domain must guarantee, from parsing at the boundary to one type per state, is in [domain modeling](domain.md).
 
 ## Newtypes and Representation
 
@@ -32,51 +32,11 @@ Newtype abstraction can optimize away, but default Rust representation does not 
 pub struct WireId(pub u32);
 ```
 
-`repr(transparent)` is a layout contract, not validation of the value or an endianness conversion. Keep fields private when construction must enforce an invariant. See [type layout](https://doc.rust-lang.org/reference/type-layout.html#the-transparent-representation).
+`repr(transparent)` is a layout contract, not validation of the value or an endianness conversion. The field is public because this type mirrors a wire format; a [domain newtype](domain.md#parse-at-the-boundary) keeps it private. See [type layout](https://doc.rust-lang.org/reference/type-layout.html#the-transparent-representation).
 
-## Preserve Invariants at Boundaries
+## Name Nested Options
 
-Use constructors or `TryFrom` to validate input once, then preserve the invariant through every public operation. A simple, precise invariant is more useful than a toy validator claiming to implement a complex format:
-
-```rust
-#[derive(Debug, PartialEq, Eq)]
-pub struct NonEmptyString(String);
-
-#[derive(Debug, PartialEq, Eq)]
-pub struct EmptyString;
-
-impl TryFrom<String> for NonEmptyString {
-    type Error = EmptyString;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        if value.is_empty() { Err(EmptyString) } else { Ok(Self(value)) }
-    }
-}
-
-impl NonEmptyString {
-    pub fn as_str(&self) -> &str { &self.0 }
-}
-
-assert!(NonEmptyString::try_from(String::new()).is_err());
-assert_eq!(NonEmptyString::try_from("hello".to_owned()).unwrap().as_str(), "hello");
-```
-
-Returning `&mut String` from this type would let callers empty it and break the invariant. Likewise, derived deserialization may bypass a constructor; arrange validation in the deserialization path when necessary.
-
-## Model Distinct States
-
-Use an enum when the active state determines which data exists:
-
-```rust
-enum Connection {
-    Disconnected,
-    Connecting { attempt: u32 },
-    Connected { session: String },
-    Failed { reason: String },
-}
-```
-
-This avoids combinations such as “connected without a session.” Nested options are sometimes meaningful: `Option<Option<T>>` can distinguish an omitted patch field, explicit removal, and replacement. If that meaning is hard to remember, name it:
+`Option<Option<T>>` can distinguish an omitted patch field, explicit removal, and replacement. Name the three cases instead:
 
 ```rust
 enum Patch<T> {
@@ -86,11 +46,11 @@ enum Patch<T> {
 }
 ```
 
-An in-memory nested option does not by itself guarantee that a serialization format preserves all three states. Define and test the wire representation separately.
+The enum does not by itself guarantee that a serialization format preserves all three states. Define and test the wire representation separately.
 
 ## Make Arguments Understandable
 
-Prefer enums over anonymous booleans when a call such as `upload(data, true, false)` hides distinct modes. A named builder method such as `heading(true)` is already clear: [ripgrep's printer builder](resources/ripgrep/crates/printer/src/standard.rs) uses `heading(bool)` and `stats(bool)` for straightforward switches.
+Prefer enums over anonymous booleans when a call such as `upload(data, true, false)` hides distinct modes. A named builder method such as `heading(true)` is already clear: [ripgrep's printer builder](reference/ripgrep/crates/printer/src/standard.rs) uses `heading(bool)` and `stats(bool)` for straightforward switches.
 
 For combinable flags, consider the `bitflags` crate when its representation and unknown-bit handling fit the API. An ordinary enum describes alternatives, not arbitrary combinations.
 
@@ -132,7 +92,7 @@ let client = ClientBuilder::new("https://example.com")
 assert_eq!(client.timeout, Duration::from_secs(5));
 ```
 
-A reusable builder can instead configure through `&mut self` and build through `&self`, cloning fields that the result must own. [ripgrep's searcher builder](resources/ripgrep/crates/searcher/src/searcher/mod.rs) demonstrates this contract. Use `Result` from `build` when configuration can fail, and retain a simpler constructor when a builder adds no value.
+A reusable builder can instead configure through `&mut self` and build through `&self`, cloning fields that the result must own. [ripgrep's searcher builder](reference/ripgrep/crates/searcher/src/searcher/mod.rs) demonstrates this contract. Use `Result` from `build` when configuration can fail, and retain a simpler constructor when a builder adds no value.
 
 ## Derive Meaningful Traits
 
@@ -168,7 +128,7 @@ assert_eq!(lowercase_ascii(Cow::Borrowed("HELLO")), "hello");
 
 `to_mut` clones a borrowed value when ownership is needed and reuses an already owned value. The function above defines ASCII normalization, not full Unicode case folding or filesystem path normalization.
 
-[Serde's deserializer interface](resources/serde/serde_core/src/de/mod.rs) distinguishes borrowed, transient, and owned input. A borrowed field can avoid allocation when the format and deserializer support it; some transformations, such as unescaping strings, require storage. See [deserializer lifetimes](https://serde.rs/lifetimes.html).
+[Serde's deserializer interface](reference/serde/serde_core/src/de/mod.rs) distinguishes borrowed, transient, and owned input. A borrowed field can avoid allocation when the format and deserializer support it; some transformations, such as unescaping strings, require storage. See [deserializer lifetimes](https://serde.rs/lifetimes.html).
 
 ## Static and Local Initialization
 
@@ -242,7 +202,8 @@ assert_eq!(identity::<_>([1, 2, 3]), [1, 2, 3]);
 
 ## Related
 
+- [Domain modeling](domain.md): parsing, states, pure decisions, crate boundaries
 - [Ownership](ownership.md): borrowed views, moves, and cloning
 - [Traits](traits.md): conversions and associated types
-- [API Guidelines: type safety](resources/api-guidelines/src/type-safety.md)
+- [API Guidelines: type safety](reference/api-guidelines/src/type-safety.md)
 - [Source catalog](resources.md): redb's typed tables and Serde's borrowed data

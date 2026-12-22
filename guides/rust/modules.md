@@ -4,15 +4,15 @@ paths: "**/*.rs, **/Cargo.toml"
 
 # Rust Modules
 
-Organize code around responsibilities and dependency boundaries. Prefer a small public interface and keep implementation details private. Domain-oriented modules often help, while technical modules such as parsers, storage engines, or protocol adapters can also be coherent boundaries.
+Group code by feature, keep the public interface small, and keep implementation details private.
 
 ## Modules and Crates
 
-Keep related types and operations together. Use a separate crate when it provides a meaningful dependency, reuse, publication, or build boundary; avoid splitting solely to hit an arbitrary size limit.
+[Split the crates](domain.md#split-the-crates) between domain and I/O first; that section has the layout and the checks that hold it. Past that boundary, add a crate where it buys a dependency, reuse, publication or build boundary; line count alone is no reason.
 
-[ripgrep's crates](resources/ripgrep/crates) separate matching, searching, printing, and directory traversal. Those are distinct responsibilities within one tool, not a rule that every application should copy the same layout.
+Within a crate, keep a type and its operations together, and name modules after what they are about. `parcel` and `review` say more than `models`, `services` or `utils`. Parsers, storage engines and protocol codecs are features of the crates that provide them: [ripgrep's crates](reference/ripgrep/crates) separate matching, searching, printing, and directory traversal.
 
-Both `foo.rs` with a `foo/` directory and `foo/mod.rs` are valid module layouts. Keep the local convention consistent and avoid unnecessary nesting. A small crate can remain mostly in `lib.rs` until its responsibilities justify splitting.
+Both `foo.rs` with a `foo/` directory and `foo/mod.rs` are valid module layouts. Keep the local convention consistent and avoid unnecessary nesting.
 
 ## Visibility and Public API
 
@@ -21,7 +21,13 @@ Default to private items. Use `pub(super)` or `pub(crate)` for intended internal
 ```rust
 mod identifiers {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub struct UserId(pub u64);
+    pub struct UserId(u64);
+
+    impl UserId {
+        pub const fn new(value: u64) -> Self {
+            Self(value)
+        }
+    }
 }
 
 pub use identifiers::UserId;
@@ -125,11 +131,11 @@ pub struct Config {
 
 Check the default build, supported minimal configurations, and relevant combinations. `--all-features` is useful only when that combined configuration is supported. Use `cargo tree -e features` to inspect activation and `cargo tree -i dependency_name` to inspect reverse dependencies.
 
-Keep core behavior independent of infrastructure when doing so improves testability and reuse. Avoid introducing a trait for every dependency merely to enforce a diagram; model the abstractions the domain actually needs.
+A feature never turns I/O on inside a domain crate. Optional I/O is an optional adapter crate, enabled by the binary.
 
 ## Unsafe Internals
 
-Keep unsafe machinery behind a small safe interface whose constructors and operations preserve the invariant. Module privacy reduces the code that must maintain that invariant; it is not a substitute for a proof. [redb's source](resources/redb/src) separates public typed tables and transactions from storage internals, while guards and lifetimes connect the two. See [unsafe](unsafe.md) for complete boundary examples.
+Keep unsafe machinery behind a small safe interface whose constructors and operations preserve the invariant. Module privacy reduces the code that must maintain that invariant; it is not a substitute for a proof. [redb's source](reference/redb/src) separates public typed tables and transactions from storage internals, while guards and lifetimes connect the two. See [unsafe](unsafe.md) for complete boundary examples.
 
 ## Validation
 
@@ -137,6 +143,7 @@ Inspect the workspace with `cargo metadata --no-deps --format-version 1`, then r
 
 ## Related
 
+- [Domain modeling](domain.md): pure crates, adapters, and the checks between them
 - [Edition 2024](edition.md): migration order and workspace settings
 - [Quality](quality.md): lint policy and documentation
 - [Macros](macros.md): exported helpers and hygiene
