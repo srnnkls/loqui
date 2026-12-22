@@ -142,7 +142,7 @@ async fn main() {
 
 In a test target, use `#[tokio::test(start_paused = true)]` for this setup. Timer granularity can make a sleep complete slightly after its requested duration, so avoid exact elapsed-time equality. Paused time does not virtualize external I/O. Prefer explicit synchronization to real sleeps for task ordering, and reserve real deadlines for detecting hangs.
 
-Test cancellation and recovery where they are part of the contract: closed channels, a dropped response receiver, partial I/O, and shutdown with active tasks. Do not assume a timeout undoes completed effects. [Tokio's channel error tests and types](resources/tokio/tokio/src/sync/mpsc/error.rs) and [select contract](resources/tokio/tokio/src/macros/select.rs) provide useful reading paths.
+Test cancellation and recovery where they are part of the contract: closed channels, a dropped response receiver, partial I/O, and shutdown with active tasks. Do not assume a timeout undoes completed effects. [Tokio's channel error tests and types](reference/tokio/tokio/src/sync/mpsc/error.rs) and [select contract](reference/tokio/tokio/src/macros/select.rs) provide useful reading paths.
 
 ## Unsafe and Macro Tests
 

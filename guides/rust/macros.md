@@ -31,7 +31,7 @@ In an exported declarative macro, use `$crate` for paths into the defining crate
 
 For example, an exported macro can refer to `$crate::__private::Vec` when the library deliberately provides a public hidden support module. `#[doc(hidden)]` hides documentation only; that helper still participates in the public expansion contract. Test the macro from a separate crate and with a renamed dependency.
 
-[Serde's derive implementation](resources/serde/serde_derive/src) is a useful example of generated paths and public support requirements. Copy the principle, not an internal layout that happens to work in one crate. See the [Reference on macro hygiene](https://doc.rust-lang.org/reference/macros-by-example.html#hygiene).
+[Serde's derive implementation](reference/serde/serde_derive/src) is a useful example of generated paths and public support requirements. Copy the principle, not an internal layout that happens to work in one crate. See the [Reference on macro hygiene](https://doc.rust-lang.org/reference/macros-by-example.html#hygiene).
 
 ## Preserve Attributes and Visibility
 
@@ -129,7 +129,7 @@ proc-macro2 = "1"
 
 This is an example configuration for Syn 2, not a requirement to use that major version. Adding bodies or broader syntax may require additional features. Leaving default features enabled while adding a feature list does not disable the defaults. Follow the chosen version's [feature documentation](https://docs.rs/syn/2/syn/#optional-features).
 
-Keep token parsing and generation separate enough to test independently. [Serde's derive sources](resources/serde/serde_derive/src) show why generic bounds, lifetimes, attributes, and crate paths need focused handling.
+Keep token parsing and generation separate enough to test independently. [Serde's derive sources](reference/serde/serde_derive/src) show why generic bounds, lifetimes, attributes, and crate paths need focused handling.
 
 ## Verify Generated Behavior
 
@@ -142,5 +142,5 @@ Do not compare expansion text as a substitute for checking behavior: Rust's hygi
 - [Edition 2024](edition.md): fragments and reserved identifiers
 - [Modules](modules.md): public support surfaces and dependencies
 - [Testing](test.md): downstream and compile-failure tests
-- [API Guidelines: macros](resources/api-guidelines/src/macros.md)
+- [API Guidelines: macros](reference/api-guidelines/src/macros.md)
 - [Source catalog](resources.md): Serde implementation examples

@@ -6,7 +6,7 @@ paths: "**/*.rs, **/Cargo.toml"
 
 Use language and library specifications for contracts, teaching material for explanations, and mature implementations for concrete design tradeoffs. A project's working code is evidence that a design can be useful; it does not establish a universal performance or style rule.
 
-The local resources live in `resources/` next to this guide and are populated through Phora; the loqui repository's README, `phora.toml` and `phora.lock` record the setup and exact revisions. These are reading snapshots rather than runtime dependencies. Filtered symlink aliases mean a snapshot is not necessarily a standalone buildable checkout.
+The local resources live in `reference/` next to this guide and are populated through Phora; the loqui repository's README, `phora.toml` and `phora.lock` record the setup and exact revisions. These are reading snapshots rather than runtime dependencies. Filtered symlink aliases mean a snapshot is not necessarily a standalone buildable checkout.
 
 ## Source Roles and Provenance
 
@@ -14,16 +14,35 @@ The revisions below identify the snapshots used for this guide. They are pins, n
 
 | Resource             | Local entry point                                                                                  | Pinned upstream revision                                                                             | Use it for                                                                   |
 | -------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Rust API Guidelines  | [Flexibility](resources/api-guidelines/src/flexibility.md)                    | [97a0969](https://github.com/rust-lang/api-guidelines/tree/97a0969cb07fe4cabb0eed8a56234053f47d83dc) | Public API flexibility, naming, interoperability, documentation              |
-| Rust Design Patterns | [Borrowing and cloning](resources/patterns/src/anti_patterns/borrow_clone.md) | [f279f35](https://github.com/rust-unofficial/patterns/tree/f279f3541c37f3cc36ac6c95ba09465c70ad5271) | Patterns, motivations, and tradeoffs                                         |
-| Idiomatic Rust       | [Index](resources/idiomatic-rust/README.md)                                   | [0c4ecad](https://github.com/mre/idiomatic-rust/tree/0c4ecadfd772c57f2e671b850bb82cd6dc926a49)       | Discovering further reading; follow claims to their original sources         |
-| Rust Book            | [Contents](resources/rust-book/src/SUMMARY.md)                                | [1500248](https://github.com/rust-lang/book/tree/1500248d8f230566e4ec9f27fcbb8fe9e2898ab1)           | Ownership, lifetimes, error handling, interior mutability, async foundations |
-| ripgrep              | [Crates](resources/ripgrep/crates)                                            | [3fce3b5](https://github.com/BurntSushi/ripgrep/tree/3fce3b5bb0236da2df6d99672afb8a719642eca7)       | Reusable builders, generic I/O, localized mutation, scoped dynamic dispatch  |
-| redb                 | [Typed tables](resources/redb/src/table.rs)                                   | [8f08680](https://github.com/cberner/redb/tree/8f08680d3d40f2a030a59ae815b7e763ea6c70d9)             | Borrowed views, consuming transactions, guard lifetimes, failure contracts   |
-| Tokio                | [Channel errors](resources/tokio/tokio/src/sync/mpsc/error.rs)                | [2025ddd](https://github.com/tokio-rs/tokio/tree/2025ddd83c1466b81f25d0be50f5334b620c51c3)           | Tasks, channels, backpressure, cancellation, blocking work                   |
-| Serde                | [Deserializer traits](resources/serde/serde_core/src/de/mod.rs)               | [a874a1b](https://github.com/serde-rs/serde/tree/a874a1b1bb1cc16cf5ee3b1b7b527af5705742bb)           | Borrowed deserialization, higher-ranked bounds, derives and generated paths  |
+| Rust API Guidelines  | [Flexibility](reference/api-guidelines/src/flexibility.md)                    | [97a0969](https://github.com/rust-lang/api-guidelines/tree/97a0969cb07fe4cabb0eed8a56234053f47d83dc) | Public API flexibility, naming, interoperability, documentation              |
+| Rust Design Patterns | [Borrowing and cloning](reference/patterns/src/anti_patterns/borrow_clone.md) | [f279f35](https://github.com/rust-unofficial/patterns/tree/f279f3541c37f3cc36ac6c95ba09465c70ad5271) | Patterns, motivations, and tradeoffs                                         |
+| Idiomatic Rust       | [Index](reference/idiomatic-rust/README.md)                                   | [0c4ecad](https://github.com/mre/idiomatic-rust/tree/0c4ecadfd772c57f2e671b850bb82cd6dc926a49)       | Discovering further reading; follow claims to their original sources         |
+| Rust Book            | [Contents](reference/rust-book/src/SUMMARY.md)                                | [1500248](https://github.com/rust-lang/book/tree/1500248d8f230566e4ec9f27fcbb8fe9e2898ab1)           | Ownership, lifetimes, error handling, interior mutability, async foundations |
+| ripgrep              | [Crates](reference/ripgrep/crates)                                            | [3fce3b5](https://github.com/BurntSushi/ripgrep/tree/3fce3b5bb0236da2df6d99672afb8a719642eca7)       | Reusable builders, generic I/O, localized mutation, scoped dynamic dispatch  |
+| redb                 | [Typed tables](reference/redb/src/table.rs)                                   | [8f08680](https://github.com/cberner/redb/tree/8f08680d3d40f2a030a59ae815b7e763ea6c70d9)             | Borrowed views, consuming transactions, guard lifetimes, failure contracts   |
+| Tokio                | [Channel errors](reference/tokio/tokio/src/sync/mpsc/error.rs)                | [2025ddd](https://github.com/tokio-rs/tokio/tree/2025ddd83c1466b81f25d0be50f5334b620c51c3)           | Tasks, channels, backpressure, cancellation, blocking work                   |
+| Serde                | [Deserializer traits](reference/serde/serde_core/src/de/mod.rs)               | [a874a1b](https://github.com/serde-rs/serde/tree/a874a1b1bb1cc16cf5ee3b1b7b527af5705742bb)           | Borrowed deserialization, higher-ranked bounds, derives and generated paths  |
 
-The existing local [Rust Style Guide snapshot](resources/rust-style-guide/src/README.md) has no managed source entry in `phora.toml`. Use the [official online Style Guide](https://doc.rust-lang.org/style-guide/) for current formatting guidance; do not infer ownership or architecture mandates from an unmanaged formatting reference.
+### Domain Modeling and Architecture
+
+`phora.lock` records these sources' revisions.
+
+| Resource | Local entry point | Use it for |
+| --- | --- | --- |
+| Pragmatic Rust Guidelines (Microsoft) | [Checklist](reference/pragmatic-rust-guidelines/src/guidelines/checklist/README.md) | [Newtypes that guard their invariants](reference/pragmatic-rust-guidelines/src/guidelines/libs/resilience/M-STRONG-TYPES-GUARD.md), [splitting crates](reference/pragmatic-rust-guidelines/src/guidelines/universal/M-SMALLER-CRATES.md), [Rust-shaped code](reference/pragmatic-rust-guidelines/src/guidelines/ai/M-RUST-SHAPED.md) |
+| Alexis King | [Parse, don't validate](reference/lexi-lambda/blog/posts/2019-11-05-parse-don-t-validate.md) | Parsing at boundaries, and [what a newtype does not prove](reference/lexi-lambda/blog/posts/2020-11-01-names-are-not-type-safety.md) |
+| F# for Fun and Profit (Scott Wlaschin) | [Making illegal states unrepresentable](reference/fsharp-for-fun-and-profit/content/posts/designing-with-types-making-illegal-states-unrepresentable/index.md) | Functional domain modeling, [one type per state](reference/fsharp-for-fun-and-profit/content/posts/designing-with-types-representing-states/index.md), [serialization at the edge](reference/fsharp-for-fun-and-profit/content/posts/serializing-your-domain-model/index.md) |
+| Domain Modeling Made Functional | [Order workflow](reference/domain-modeling-made-functional/src/OrderTaking) | The book's sample code: a workflow as a chain of stage types |
+| ploeh (Mark Seemann) | [Impureim sandwich](reference/ploeh/_posts/2020-03-02-impureim-sandwich.html) | Pure decisions between effects, without injected interfaces |
+| corrode (online) | [Illegal states](https://corrode.dev/blog/illegal-state/), [enums](https://corrode.dev/blog/enums/), [defensive programming](https://corrode.dev/blog/defensive-programming/) | The same principles in Rust, with [compile-time invariants](https://corrode.dev/blog/compile-time-invariants/) and [pitfalls of safe Rust](https://corrode.dev/blog/pitfalls-of-safe-rust/) |
+| Embedded Rust Book | [Typestate programming](reference/embedded-book/src/static-guarantees/typestate-programming.md) | States as types, with consuming transitions; background in [The Typestate Pattern in Rust](https://cliffle.com/blog/rust-typestate/) |
+| matklad | [Large Rust workspaces](reference/matklad/content/posts/2021-08-22-large-rust-workspaces.dj) | Crate layout, [decisions at the caller](reference/matklad/content/posts/2023-11-15-push-ifs-up-and-fors-down.dj), [invariants](reference/matklad/content/posts/2023-10-06-what-is-an-invariant.dj) |
+| rust-analyzer | [Architecture](reference/rust-analyzer/docs/book/src/contributing/architecture.md) | Crate boundaries with stated invariants, including where I/O is absent |
+| crux | [Effects](reference/crux/docs/src/part-2/effects.md) | A pure core that returns effects as data to a shell |
+| quinn-proto | [Crate documentation](reference/quinn/quinn-proto/src/lib.rs) | A production state machine that performs no I/O |
+| sans-IO example (Firezone) | [STUN client](reference/sans-io-example/src/bin/stun_sans_io.rs) | One client written with std, Tokio and sans-IO; explained in [sans-IO](https://www.firezone.dev/blog/sans-io) |
+
+Use the [official online Style Guide](https://doc.rust-lang.org/style-guide/) for current formatting guidance.
 
 ## ripgrep: Ownership Follows the Operation
 
@@ -72,6 +91,6 @@ For macros, read [derive path handling](https://github.com/serde-rs/serde/blob/a
 
 ## Rust Book and Contract References
 
-Use the Book's [ownership chapter](resources/rust-book/src/ch04-00-understanding-ownership.md), [lifetime chapter](resources/rust-book/src/ch10-03-lifetime-syntax.md), [panic guidance](resources/rust-book/src/ch09-03-to-panic-or-not-to-panic.md), and [interior mutability chapter](resources/rust-book/src/ch15-05-interior-mutability.md) for foundational explanations. `Rc<RefCell<T>>` is explicitly useful for shared mutable single-threaded data; assess its discipline rather than prohibiting the combination.
+Use the Book's [ownership chapter](reference/rust-book/src/ch04-00-understanding-ownership.md), [lifetime chapter](reference/rust-book/src/ch10-03-lifetime-syntax.md), [panic guidance](reference/rust-book/src/ch09-03-to-panic-or-not-to-panic.md), and [interior mutability chapter](reference/rust-book/src/ch15-05-interior-mutability.md) for foundational explanations. `Rc<RefCell<T>>` is explicitly useful for shared mutable single-threaded data; assess its discipline rather than prohibiting the combination.
 
 Resolve language-rule questions with the [Reference](https://doc.rust-lang.org/reference/), library preconditions with [std documentation](https://doc.rust-lang.org/std/), migrations with the [Edition Guide](https://doc.rust-lang.org/edition-guide/), and stabilization with [release announcements](https://blog.rust-lang.org/). Keep the [2027 watchlist](modernization.md#2027-watchlist) separate from supported stable behavior.

@@ -32,7 +32,7 @@ let text = String::from("hello");
 assert_eq!(size_generic(&text), size_dynamic(&text));
 ```
 
-Use dynamic dispatch for runtime choice, interface simplicity, or code-size constraints as well as heterogeneous collections. [ripgrep's directory walker](resources/ripgrep/crates/ignore/src/walk.rs) combines shared callbacks with trait objects and scoped visitor lifetimes.
+Use dynamic dispatch for runtime choice, interface simplicity, or code-size constraints as well as heterogeneous collections. [ripgrep's directory walker](reference/ripgrep/crates/ignore/src/walk.rs) combines shared callbacks with trait objects and scoped visitor lifetimes.
 
 ## Dyn Compatibility
 
@@ -170,7 +170,7 @@ trait LendingSource {
 
 A source reusing internal storage can return a view tied to the current borrow. A caller must stop using that view before mutably borrowing the source for the next item. Ordinary immutable slice windows do not require a lending interface: standard iterators already express them.
 
-[redb's value and table APIs](resources/redb/src/types.rs) use lifetime-parameterized associated types for typed access to stored data. Follow the value representation and guard lifetime before attempting to remove a bound. For return-position `impl Trait`, see [precise capture](ownership.md#precise-rpit-capture); a capture list and an associated type solve different problems.
+[redb's value and table APIs](reference/redb/src/types.rs) use lifetime-parameterized associated types for typed access to stored data. Follow the value representation and guard lifetime before attempting to remove a bound. For return-position `impl Trait`, see [precise capture](ownership.md#precise-rpit-capture); a capture list and an associated type solve different problems.
 
 ## Conversions and Extension Traits
 
@@ -262,4 +262,4 @@ Keep traits focused on behavior callers need. Adding required methods, removing 
 - [Ownership](ownership.md): lifetimes, `Send` task ownership, and capture
 - [Async I/O](async-io.md): Tokio examples and cancellation
 - [Source catalog](resources.md): Serde, redb, and ripgrep case studies
-- [Rust API Guidelines: flexibility](resources/api-guidelines/src/flexibility.md)
+- [Rust API Guidelines: flexibility](reference/api-guidelines/src/flexibility.md)

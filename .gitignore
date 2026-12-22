@@ -1,2 +1,3 @@
 .worktrees/
-guides/*/resources/
+guides/*/reference/
+!guides/bash/reference/

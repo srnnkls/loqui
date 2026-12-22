@@ -12,12 +12,13 @@ Start with the topic relevant to the change. For an edition upgrade, use the [mi
 
 | Guide                                          | Use it for                                                              |
 | ---------------------------------------------- | ----------------------------------------------------------------------- |
+| [Domain modeling](domain.md)                   | Parsing, states as types, pure decisions, crate splits, no I/O          |
 | [Ownership](ownership.md)                      | Borrowed views, ownership transfer, cloning, lifetimes, precise capture |
-| [Types](types.md)                              | Newtypes, invariants, builders, collections, lazy initialization        |
+| [Types](types.md)                              | Newtypes, builders, derives, collections, lazy initialization           |
 | [Errors](errors.md)                            | Recoverable failures, error contracts, context, panics                  |
 | [Traits](traits.md)                            | Dispatch, conversions, GATs, async `Send` and dynamic dispatch          |
-| [Modules](modules.md)                          | Crate boundaries, workspace inheritance, resolver and MSRV              |
-| [Quality](quality.md)                          | Naming, control flow, lint policy, public documentation                 |
+| [Modules](modules.md)                          | Visibility, workspace inheritance, features, resolver and MSRV          |
+| [Quality](quality.md)                          | Naming, control flow, C and C++ habits, lint policy, documentation      |
 | [Async I/O](async-io.md)                       | Blocking work, task lifetimes, cancellation, channels, async closures   |
 | [Testing](test.md)                             | Unit, integration, property, snapshot, async, and documentation tests   |
 | [Unsafe](unsafe.md)                            | Safe boundaries, pointer validity, invariants, FFI                      |
@@ -34,11 +35,11 @@ Borrow for temporary access and take ownership when retaining or consuming. Pref
 
 Use field-level borrowing before changing the type structure. Choose `take` or `replace` only when the replacement state is intended. Return owned inputs on failure when useful recovery is part of the contract.
 
-### Encode Useful Invariants
+### Make Illegal States Unrepresentable
 
-Use enums and newtypes where they prevent meaningful mistakes. Parse at boundaries, then preserve the invariant through constructors and mutation APIs. A newtype's default layout is not an ABI promise; use an explicit representation when interoperability needs one.
+Read [domain modeling](domain.md) before writing a domain type or a decision; it holds the requirements for both.
 
-Named boolean builder switches can be clear. Nested options can represent distinct states, such as an omitted patch field versus an explicit removal. Prefer the representation that makes those states understandable.
+Named boolean builder switches can be clear. A newtype's default layout is not an ABI promise; use an explicit representation when interoperability needs one.
 
 ### Make Failure and Concurrency Contracts Explicit
 
@@ -48,7 +49,7 @@ Choose task ownership, cancellation, deadlines, and shutdown behavior together. 
 
 ### Keep Effects at the Edges
 
-Compute decisions in functions over owned or borrowed values. Read clocks (`Instant::now`, `SystemTime::now`), randomness, environment variables (`std::env::var`), and files in a thin layer that passes the results in. Where the core needs an effect, accept `impl Read`, `impl Write`, or a small trait, so tests supply values instead of replacing globals. Keep hidden I/O out of `Default`, `Deref`, and conversion traits, whose callers do not expect it.
+[Decide first, then act](domain.md#decide-first-then-act), and [keep I/O out of the domain](domain.md#keep-io-out-of-the-domain). Outside the domain too, keep hidden I/O out of `Default`, `Deref`, and conversion traits, whose callers do not expect it.
 
 ### Keep Mutable State Owned
 
@@ -72,6 +73,7 @@ Use the commands in [routine validation](test.md#routine-validation), including 
 
 ## Review Prompts
 
+- Does domain code meet the [domain review prompts](domain.md#review-prompts)?
 - Do parameters communicate temporary access, consumption, or shared ownership?
 - Does a clone represent independent values, or could a shorter borrow or transfer suffice?
 - Does an API refactor preserve replacement, retry, cancellation, and error behavior?

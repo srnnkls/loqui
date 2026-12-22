@@ -20,7 +20,7 @@ Treat acronyms as words: `Uuid`, `HttpRequest`. Omit `get_` from simple getters 
 
 ### Conversion Prefixes
 
-The [API Guidelines' naming chapter](resources/api-guidelines/src/naming.md) uses these conventions:
+The [API Guidelines' naming chapter](reference/api-guidelines/src/naming.md) uses these conventions:
 
 | Prefix  | Typical meaning                                         | Examples                            |
 | ------- | ------------------------------------------------------- | ----------------------------------- |
@@ -107,7 +107,28 @@ for value in squares {
 assert_eq!(total, 13);
 ```
 
-Loops are valid for transformations too, and `for_each` can deliberately express effects. Prefer clarity over a categorical imperative-versus-functional rule.
+Loops are valid for transformations too, and `for_each` can deliberately express effects.
+
+## Write Rust, Not Translated C or C++
+
+| Habit | In Rust |
+| --- | --- |
+| `-1`, `0`, `""` or `usize::MAX` for "none" | `Option<T>`; with a `NonZero` type it takes no extra space |
+| An out-parameter and a `bool` or status code | Return `Result<T, E>` and use `?` |
+| `new` then `init`, or a `Default` value filled in field by field | Compute the parts first, then build the complete value |
+| A kind field beside fields only some kinds use; downcasting through `Any` | An enum whose variants carry their data |
+| A trait with one implementation, or `Deref` to a "base" | A concrete type and functions |
+| `for i in 0..items.len()` to reach each element | Iterate over the values, with `enumerate`, `zip` or `windows` as needed |
+| `if x.is_some() { x.unwrap() }`, or a length check before indexing | `if let`, `let else`, `get` |
+| Bare `usize` handles into several collections | One index newtype per collection |
+| A getter and a setter per field | Public fields on plain data; otherwise a method that names the operation |
+| A `close` or `free` the caller has to remember | `Drop`, or a method that takes `self` when closing can fail |
+| `Rc<RefCell<T>>` on every link of an object graph | One owner that lends `&mut`, and ids for links |
+| A `Manager` or singleton that holds the program's state | An owned value passed to functions |
+| Integers combined with `\|` | The `bitflags` crate, or a struct of enums |
+| `as` between integer types | `From` when it always fits, `TryFrom` when it may not |
+
+A method that fills a caller's buffer, as `Read::read_to_end` does, is idiomatic where reusing the allocation matters.
 
 ## Lint Policy
 

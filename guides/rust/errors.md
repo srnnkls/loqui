@@ -61,7 +61,7 @@ fn read_settings(path: &Path) -> Result<String> {
 
 ## Recovery and Partial Effects
 
-Consider returning an owned input on failure if it remains available and callers can reuse it. [Tokio's channel errors](resources/tokio/tokio/src/sync/mpsc/error.rs) preserve unsent values; `String::from_utf8` preserves invalid bytes:
+Consider returning an owned input on failure if it remains available and callers can reuse it. [Tokio's channel errors](reference/tokio/tokio/src/sync/mpsc/error.rs) preserve unsent values; `String::from_utf8` preserves invalid bytes:
 
 ```rust
 let bytes = vec![0xff];
@@ -71,7 +71,7 @@ assert_eq!(error.into_bytes(), [0xff]);
 
 This is useful recovery, not a universal rule. Partial consumption, mutation, error size, or sensitive contents can make retaining the input inappropriate. A retry also needs to account for operations that may already have taken effect.
 
-[redb's `WriteTransaction::commit(self)`](resources/redb/src/transactions.rs) consumes the transaction. Its documented commit failures distinguish a poisoned transaction from other failures where changes may already have become durable. An error alone does not imply rollback or make blind retry safe. Read the specific operation's contract before deciding whether it should return its input or be retried.
+[redb's `WriteTransaction::commit(self)`](reference/redb/src/transactions.rs) consumes the transaction. Its documented commit failures distinguish a poisoned transaction from other failures where changes may already have become durable. An error alone does not imply rollback or make blind retry safe. Read the specific operation's contract before deciding whether it should return its input or be retried.
 
 For async APIs, cancellation may differ from a returned error: a canceled send future can drop its message, and canceled I/O can leave partial progress. See [async I/O](async-io.md#deadlines-and-cancellation).
 
@@ -90,7 +90,7 @@ assert_eq!(*answer, 42);
 
 Other common uses include assertions in tests, known-valid documentation examples, and short local scripts where terminating is the intended failure policy. A literal regex is still checked at runtime by `Regex::new`; its being a literal is an invariant to test, not compile-time validation by that API.
 
-A public panic condition should be documented. Do not classify ordinary malformed input as a programming bug merely to avoid returning an error. The [Rust Book's panic guidance](resources/rust-book/src/ch09-03-to-panic-or-not-to-panic.md) distinguishes recoverable failures, examples, and invariant assumptions.
+A public panic condition should be documented. Do not classify ordinary malformed input as a programming bug merely to avoid returning an error. The [Rust Book's panic guidance](reference/rust-book/src/ch09-03-to-panic-or-not-to-panic.md) distinguishes recoverable failures, examples, and invariant assumptions.
 
 Unwinding is not guaranteed in every build; `panic = "abort"` changes that behavior. `catch_unwind` cannot recover from aborting panics, and `AssertUnwindSafe` does not itself catch anything.
 
@@ -115,7 +115,7 @@ Use `# Panics` for public panic conditions and `# Safety` for unsafe caller obli
 
 ## Validate Once, Preserve the Invariant
 
-Validated types can move repeated checks to a boundary, provided their constructors, mutation methods, and deserialization preserve the invariant. Prefer that to adding unchecked APIs by default.
+[Parse at the boundary](domain.md#parse-at-the-boundary) into types whose constructors, mutation methods, and deserialization preserve the invariant. No later function repeats the check, and none needs an unchecked variant.
 
 An `_unchecked` API is justified only when its omitted checks and safety or logical obligations are precise, and a real use case needs it. If safe callers could cause undefined behavior by violating the precondition, the function must be unsafe. A `debug_assert!` is a diagnostic aid, not a release-mode proof. Measure before increasing the unsafe surface for performance.
 
@@ -134,7 +134,7 @@ impl<T: Internal> Public for T {}
 ## Related
 
 - [Ownership](ownership.md): recoverable inputs and transfer semantics
-- [Types](types.md): validated values
+- [Domain modeling](domain.md): parsing at the boundary
 - [Async I/O](async-io.md): cancellation and retry policy
-- [API Guidelines: error types](resources/api-guidelines/src/interoperability.md)
+- [API Guidelines: error types](reference/api-guidelines/src/interoperability.md)
 - [Source catalog](resources.md): Tokio and redb contracts
