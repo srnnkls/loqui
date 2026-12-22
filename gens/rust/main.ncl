@@ -24,6 +24,57 @@ let libraries =
     )
 in
 let pins = import "mise.toml" in
+let Crate = {
+  dependencies | { _ | { .. } } | default = {},
+  dev-dependencies | { _ | { .. } } | default = {},
+}
+in
+let joined = fun names => std.string.join ", " names in
+# Each member's dependencies and dev-dependencies on other members, written into its manifest,
+# once every member has an entry and every name is a member.
+let crate_manifests = fun crates =>
+  let manifests =
+    gens.facts.cargo.members
+    |> std.array.map (fun manifest =>
+      {
+        field = (std.deserialize 'Toml gens.glob."**/Cargo.toml"."%{manifest}").package.name,
+        value = manifest,
+      }
+    )
+    |> std.record.from_array
+  in
+  let named =
+    std.record.fields crates
+    @ (
+      crates
+      |> std.record.values
+      |> std.array.flat_map (fun edges => std.record.fields edges.dependencies @ std.record.fields edges.dev-dependencies)
+    )
+  in
+  let strangers =
+    named
+    |> std.array.fold_left (fun seen name => if std.array.elem name seen then seen else seen @ [name]) []
+    |> std.array.filter (fun name => !(std.record.has_field name manifests))
+  in
+  let open = std.record.fields manifests |> std.array.filter (fun name => !(std.record.has_field name crates)) in
+  let entries = fun edges => std.record.map (fun _name entry => gens.freeze ({ workspace = true } & entry)) edges in
+  let section = fun name edges => if edges == {} then {} else { "%{name}" = entries edges } in
+  if strangers != [] then
+    std.fail_with "cargo.crates: no workspace member is named %{joined strangers}"
+  else if open != [] then
+    std.fail_with "cargo.crates: no entry for the member %{joined open}; one using no other member takes `{}`"
+  else
+    crates
+    |> std.record.to_array
+    |> std.array.map (fun { field = name, value = edges } =>
+      {
+        field = manifests."%{name}",
+        value = section "dependencies" edges.dependencies & section "dev-dependencies" edges.dev-dependencies,
+      }
+    )
+    |> std.array.filter (fun manifest => manifest.value != {})
+    |> std.record.from_array
+in
 {
   cargo =
     gens.defaults {
@@ -46,24 +97,31 @@ let pins = import "mise.toml" in
         | default
         = gens.host.git.repository,
       package.license | default = license.spdx,
-      outputs = {
-        "Cargo.toml" =
-          {
-            lints = cargo.lints,
-            package = cargo.package,
-            workspace = cargo.workspace,
-            profile = cargo.profile,
-          }
-          # A license granting none keeps the crates off every registry, unless the project
-          # names one.
-          & (if license.private then { package.publish | default = false } else {}),
-        "rust-toolchain.toml" = {
-          toolchain = {
-            channel = mise.tools.rust.version,
-            components = mise.tools.rust.components,
+      crates
+        | doc "The workspace's crates by package name, each with the members it may use, in `dependencies` and `dev-dependencies`"
+        | { _ | Crate }
+        | default
+        = {},
+      outputs =
+        (if crates == {} then {} else crate_manifests crates)
+        & {
+          "Cargo.toml" =
+            {
+              lints = cargo.lints,
+              package = cargo.package,
+              workspace = cargo.workspace,
+              profile = cargo.profile,
+            }
+            # A license granting none keeps the crates off every registry, unless the project
+            # names one.
+            & (if license.private then { package.publish | default = false } else {}),
+          "rust-toolchain.toml" = {
+            toolchain = {
+              channel = mise.tools.rust.version,
+              components = mise.tools.rust.components,
+            },
           },
         },
-      },
     },
 
   rustfmt =
