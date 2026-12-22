@@ -24,6 +24,18 @@ The package keeps each tool's values under the tool's name: `cargo` for `Cargo.t
 
 Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
+## Pure modules
+
+`clippy.toml` lists the standard library's portable I/O, clocks, environment, processes, threads and random hashing under `disallowed-methods` and `disallowed-types`. Both lints are `allow` in the lint table, so the lists bind only code that forbids them, as [domain modeling](../../guides/rust/domain.md#forbid-io-where-no_std-does-not-fit) describes.
+
+A project adds the I/O of its own dependencies to the package's lists, and the `std::os` types it could reach, which the package leaves out because Clippy warns about a path the target lacks:
+
+```nickel
+clippy.disallowed-types = loqui.rust.clippy.disallowed-types @ ["gix::Repository", "std::os::unix::net::UnixStream"],
+```
+
+A ban on a type in all of the project's code replaces the list and raises the lint that reads it, `clippy.disallowed-types = ["gix::Repository"]` with `cargo.lints.clippy.disallowed_types = "deny"`; `disallowed-methods` and `disallowed_methods` pair the same way.
+
 ## Rust release
 
 The `rust` package releases a Cargo workspace with [release-plz](https://release-plz.dev), and its binaries with [cargo-dist](https://axodotdev.github.io/cargo-dist/):
