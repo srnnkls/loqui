@@ -24,9 +24,15 @@ The package keeps each tool's values under the tool's name: `cargo` for `Cargo.t
 
 Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
-## Pure modules
+## I/O is denied by default
 
-`clippy.toml` lists the standard library's portable I/O, clocks, environment, processes, threads and random hashing under `disallowed-methods` and `disallowed-types`. Both lints are `allow` in the lint table, so the lists bind only code that forbids them, as [domain modeling](../../guides/rust/domain.md#forbid-io-where-no_std-does-not-fit) describes.
+Every crate is pure until it says otherwise. The lint table denies `disallowed_methods`, `disallowed_types`, `print_stdout` and `print_stderr`, and `clippy.toml` lists the standard library's portable I/O, clocks, environment, processes, threads and random hashing for the first two. A crate that performs I/O names the lints it needs at the top of its root file, and [domain modeling](../../guides/rust/domain.md#mark-the-crates-that-perform-io) says which crates may:
+
+```rust
+#![expect(clippy::disallowed_methods, reason = "adapter: reads parcel files")]
+```
+
+A binary, each file in `tests/` and each example is a crate of its own. An `expect` whose lint never fires fails the gate, so a crate that stops performing I/O loses the line. Printing in tests is allowed. `std::fs::set_times` exists from Rust 1.99; Clippy on an older toolchain warns that it cannot find it.
 
 A project adds the I/O of its own dependencies to the package's lists, and the `std::os` types it could reach, which the package leaves out because Clippy warns about a path the target lacks:
 
@@ -34,7 +40,7 @@ A project adds the I/O of its own dependencies to the package's lists, and the `
 clippy.disallowed-types = loqui.rust.clippy.disallowed-types @ ["gix::Repository", "std::os::unix::net::UnixStream"],
 ```
 
-A ban on a type in all of the project's code replaces the list and raises the lint that reads it, `clippy.disallowed-types = ["gix::Repository"]` with `cargo.lints.clippy.disallowed_types = "deny"`; `disallowed-methods` and `disallowed_methods` pair the same way.
+A project that is not ready for this sets the lints back in `gens.ncl`, as in `cargo.lints.clippy.disallowed_methods = "allow"`.
 
 ## Rust release
 

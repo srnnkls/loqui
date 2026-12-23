@@ -39,6 +39,21 @@ Language guidelines for writing code with eloquence and style.
 
 ---
 
+:::head
+
+## The Four Rules
+
+Code written under these guides must follow all four. They outrank the rest of the guides, the style of existing code, and convenience; a change that breaks one is not done. When a rule cannot hold, stop and ask before writing the code.
+
+1. Functional core, imperative shell. Every decision is a pure function that takes values and returns the decision. Domain code performs no I/O, reads no clock, and takes no interface that stands in for either; the shell reads, calls the decision, and acts on the result. Details: [explicit side effects](#explicit-side-effects).
+2. Illegal states cannot be built. Each state is its own type and carries only the data that state has. No flag beside optional fields, no combination of values that means nothing. Details: [model the domain in types](#model-the-domain-in-types).
+3. Parse, don't validate. Input becomes a domain type once, at the boundary, or it is rejected there. No `is_valid` check whose result is thrown away, no second check inside. Details: [parse at boundaries](#parse-at-boundaries).
+4. Write the language itself. No other language's idioms in its syntax: Rust is not C or C++ with a borrow checker. Details: the language's README.
+
+Before writing Rust, read [its four rules](guides/rust/README.md#the-four-rules) and [domain modeling](guides/rust/domain.md). Before writing another language, read its README.
+
+:::
+
 ## Location
 
 Read the guidelines with `henia show`:
