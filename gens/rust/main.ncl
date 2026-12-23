@@ -30,6 +30,23 @@ let Crate = {
 }
 in
 let joined = fun names => std.string.join ", " names in
+# Each crate's dependents, by dependencies and dev-dependencies alike, since cargo-deny's wrappers
+# count both; a crate nobody uses wraps itself, as no wrappers bans it outright.
+let crate_bans = fun crates =>
+  std.record.fields crates
+  |> std.array.fold_left
+    (fun bans name =>
+      let dependents =
+        std.record.fields crates
+        |> std.array.filter (fun user =>
+          std.record.has_field name crates."%{user}".dependencies
+          || std.record.has_field name crates."%{user}".dev-dependencies
+        )
+      in
+      bans & { "%{name}".wrappers | default = if dependents == [] then [name] else dependents }
+    )
+    {}
+in
 # Each member's dependencies and dev-dependencies on other members, written into its manifest,
 # once every member has an entry and every name is a member.
 let crate_manifests = fun crates =>
@@ -134,7 +151,11 @@ in
 
   cargo-deny =
     gens.defaults (import "deny.toml")
-    & { outputs | not_exported = { "deny.toml" = cargo-deny } },
+    & {
+      bans.deny | gens.Keyed "crate" | optional,
+      outputs | not_exported = { "deny.toml" = cargo-deny },
+    }
+    & (if cargo.crates == {} then {} else { bans.deny = crate_bans cargo.crates }),
 
   release-plz =
     gens.defaults {
