@@ -1,2 +1,5 @@
+[package]
+fills = ["code.style", "code.validation", "scope.bootstrap"]
+
 [resources]
 link = true
