@@ -6,7 +6,16 @@ paths: "**/*.rs, **/Cargo.toml"
 
 Practical guidance for Rust 1.98.1 and edition 2024, checked against the stable toolchain available on 2026-09-13. Projects supporting older compilers should keep their own minimum supported Rust version (MSRV) and check the stabilization versions in [modernization](modernization.md).
 
-Start with the topic relevant to the change. For an edition upgrade, use the [migration procedure](edition.md); routine development uses read-only checks, not automatic edition fixes.
+## The Four Rules
+
+Rust code must follow all four. They outrank the rest of this guide, the style of existing code, and convenience; a change that breaks one is not done. When a rule cannot hold, stop and ask before writing the code.
+
+1. Functional core, imperative shell. [Decide in pure functions, then act](domain.md#decide-first-then-act). Domain code performs [no I/O](domain.md#keep-io-out-of-the-domain) and defines no trait that stands in for it. It lives in a [crate of its own](domain.md#split-the-crates); only adapters and binaries [opt out](domain.md#mark-the-crates-that-perform-io) of the lints that deny I/O.
+2. Illegal states do not compile. [Each state is its own type](domain.md#give-each-state-its-own-type), left by consuming it. No kind field, `bool` or `Option` beside fields that only some states use. Domain enums are [matched exhaustively](domain.md#match-exhaustively), without a `_` arm.
+3. Parse, don't validate. Input becomes a domain type [once, at the boundary](domain.md#parse-at-the-boundary), through a constructor that returns `Result`. No `is_valid`, no second check inside, no derived `Deserialize` on a domain type.
+4. Write Rust, not C or C++ in Rust syntax. No sentinel values, out-parameters, `new` followed by `init`, getter and setter pairs, or trait hierarchies. The [table of habits](quality.md#write-rust-not-translated-c-or-c) names the Rust for each.
+
+Read [domain modeling](domain.md) and the table before writing Rust, then the topic the change touches. For an edition upgrade, use the [migration procedure](edition.md); routine development uses read-only checks, not automatic edition fixes.
 
 ## Topics
 
@@ -35,21 +44,15 @@ Borrow for temporary access and take ownership when retaining or consuming. Pref
 
 Use field-level borrowing before changing the type structure. Choose `take` or `replace` only when the replacement state is intended. Return owned inputs on failure when useful recovery is part of the contract.
 
-### Make Illegal States Unrepresentable
-
-Read [domain modeling](domain.md) before writing a domain type or a decision; it holds the requirements for both.
-
-Named boolean builder switches can be clear. A newtype's default layout is not an ABI promise; use an explicit representation when interoperability needs one.
-
 ### Make Failure and Concurrency Contracts Explicit
 
 Use `Result` for expected failures. An invariant-backed `expect` can be appropriate; document public panic conditions. Recovering inputs and adding context should help the caller act on the failure.
 
 Choose task ownership, cancellation, deadlines, and shutdown behavior together. Native async trait methods do not automatically promise a `Send` future. A trait's `Send` bound and dynamic-dispatch support are separate decisions.
 
-### Keep Effects at the Edges
+### Keep Effects Visible
 
-[Decide first, then act](domain.md#decide-first-then-act), and [keep I/O out of the domain](domain.md#keep-io-out-of-the-domain). Outside the domain too, keep hidden I/O out of `Default`, `Deref`, and conversion traits, whose callers do not expect it.
+Outside the domain too, keep hidden I/O out of `Default`, `Deref`, and conversion traits, whose callers do not expect it.
 
 ### Keep Mutable State Owned
 
@@ -73,7 +76,7 @@ Use the commands in [routine validation](test.md#routine-validation), including 
 
 ## Review Prompts
 
-- Does domain code meet the [domain review prompts](domain.md#review-prompts)?
+- Does the change follow all [four rules](#the-four-rules), and domain code the [domain review prompts](domain.md#review-prompts)?
 - Do parameters communicate temporary access, consumption, or shared ownership?
 - Does a clone represent independent values, or could a shorter borrow or transfer suffice?
 - Does an API refactor preserve replacement, retry, cancellation, and error behavior?

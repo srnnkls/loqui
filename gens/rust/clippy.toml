@@ -1,6 +1,7 @@
 allow-dbg-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
+allow-print-in-tests = true
 allow-unwrap-in-tests = true
 disallowed-methods = [
   "std::env::args",
@@ -32,6 +33,7 @@ disallowed-methods = [
   "std::fs::remove_file",
   "std::fs::rename",
   "std::fs::set_permissions",
+  "std::fs::set_times",
   "std::fs::symlink_metadata",
   "std::fs::write",
   "std::io::pipe",
@@ -54,11 +56,13 @@ disallowed-methods = [
   "std::process::exit",
   "std::process::id",
   "std::thread::available_parallelism",
+  "std::thread::current",
   "std::thread::park",
   "std::thread::park_timeout",
   "std::thread::scope",
   "std::thread::sleep",
   "std::thread::spawn",
+  "std::thread::yield_now",
   "std::time::Instant::elapsed",
   "std::time::Instant::now",
   "std::time::SystemTime::elapsed",

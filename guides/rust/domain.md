@@ -50,7 +50,7 @@ impl FromStr for PickupCode {
 }
 ```
 
-`TrackingNumber`, `Compartment` and `Day` below are newtypes built the same way.
+`TrackingNumber`, `Compartment` and `Day` below are newtypes built the same way; `Compartment` and `Day` wrap an integer and derive `Copy` as well.
 
 - Keep the field private, so the parser is the only way in. A newtype without an invariant keeps it private too: a public field cannot gain one later without breaking callers.
 - Implement `FromStr` or `TryFrom` when construction can fail. A `From` that panics and an `is_valid` method beside an open constructor both let bad values through.
@@ -309,11 +309,21 @@ deny = [
 
 Publishing changes nothing about the split. `cargo publish --workspace` uploads every member in dependency order, and [uv](https://crates.io/crates/uv-fs) and [rust-analyzer](https://crates.io/crates/ra_ap_base_db) both publish their internals. Path dependencies then need a `version` beside the `path`. Keep an internal crate at `0.0.x`, where every release counts as breaking, and say in its description that it is a component without a stable API.
 
-## Forbid I/O Where `no_std` Does Not Fit
+## Mark the Crates That Perform I/O
 
-A pure crate whose dependencies need `std`, and a pure module in code that is not split yet, forbid I/O through Clippy instead. The attribute goes at the top of the crate or of each pure module's file, where no nested `expect` can lift it:
+With the [rust package](../../gens/rust/README.md#io-is-denied-by-default), Clippy denies I/O and printing in every crate. An adapter or a binary opts out at the top of its root file and says what it does:
 
 ```rust
+// crates/parcel-files/src/lib.rs
+#![expect(clippy::disallowed_methods, reason = "adapter: reads and writes parcel files")]
+```
+
+Never put this line in a crate that holds decisions, and never lift the lint on a single function there; move the I/O to an adapter instead.
+
+Code that is not split into crates yet has one root file, which opts out for all of it. Each pure module then takes the denial back, and no nested `expect` can lift it:
+
+```rust
+// src/review.rs
 #![forbid(
     clippy::disallowed_methods,
     clippy::disallowed_types,
@@ -321,8 +331,6 @@ A pure crate whose dependencies need `std`, and a pure module in code that is no
     clippy::print_stderr
 )]
 ```
-
-The [rust package](../../gens/rust/README.md#pure-modules) supplies the lists of portable standard-library I/O in `clippy.toml` and allows both `disallowed` lints everywhere else. Add the I/O of the project's own dependencies, and of `std::os`, to the lists.
 
 Clippy sees direct calls only: a pure module that calls a helper which reads a file passes. A pure module therefore imports only pure modules and pure crates. `HashMap::new` passes as well; use `BTreeMap`.
 
@@ -339,6 +347,7 @@ Clippy sees direct calls only: a pure module that calls a helper which reads a f
 - Which combinations of flags and options does no feature produce?
 - Would a new variant fail to compile everywhere it needs a decision?
 - Does the domain name a clock, a file, a trait for either, or a serialization attribute?
+- Does a crate or function that holds decisions opt out of the I/O lints?
 - Do the `wasm32v1-none` build and `cargo deny` run in CI?
 
 ## Related
