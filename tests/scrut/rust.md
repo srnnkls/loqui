@@ -496,10 +496,11 @@ release_always = false
 ## A workspace declaring its crates
 
 `cargo.crates` names, per crate, the members it may use. Each member's manifest gets the whole
-entry, inherited from `[workspace.dependencies]`.
+entry, inherited from `[workspace.dependencies]`, and `deny.toml` the inverse: each crate's
+dependents as its `wrappers`.
 
 ```scrut
-$ crate kiln && printf '\n[workspace]\nmembers = ["crates/*"]\n\n[workspace.dependencies]\nkiln-glaze = { path = "crates/glaze" }\nkiln-fire = { path = "crates/fire" }\n' >>kiln/Cargo.toml && crate kiln/crates/glaze && crate kiln/crates/fire && sed -i.bak 's/^name = .*/name = "kiln-glaze"/' kiln/crates/glaze/Cargo.toml && sed -i.bak 's/^name = .*/name = "kiln-fire"/' kiln/crates/fire/Cargo.toml && project kiln '  cargo.crates = { kiln = { dependencies.kiln-fire = {}, dev-dependencies.kiln-glaze = {} }, kiln-fire.dependencies.kiln-glaze.features = ["oxide"], kiln-glaze = {} },' && gens_sync kiln | grep -oE '^[^ ]+#(dev-)?dependencies[^:]*: [a-z]+'
+$ crate kiln && printf '\n[workspace]\nmembers = ["crates/*"]\n\n[workspace.dependencies]\nkiln-glaze = { path = "crates/glaze" }\nkiln-fire = { path = "crates/fire" }\n' >>kiln/Cargo.toml && crate kiln/crates/glaze && crate kiln/crates/fire && sed -i.bak 's/^name = .*/name = "kiln-glaze"/' kiln/crates/glaze/Cargo.toml && sed -i.bak 's/^name = .*/name = "kiln-fire"/' kiln/crates/fire/Cargo.toml && project kiln '  cargo.crates = { kiln = { dependencies.kiln-fire = {}, dev-dependencies.kiln-glaze = {} }, kiln-fire.dependencies.kiln-glaze.features = ["oxide"], kiln-glaze = {} }, cargo-deny.bans.deny.redb.wrappers = ["kiln-glaze"],' && gens_sync kiln | grep -oE '^[^ ]+#(dev-)?dependencies[^:]*: [a-z]+'
 Cargo.toml#dependencies.kiln-fire: created
 Cargo.toml#dev-dependencies.kiln-glaze: created
 crates/fire/Cargo.toml#dependencies.kiln-glaze: created
@@ -516,11 +517,29 @@ workspace = true
 clean
 ```
 
-A dependency dropped from `gens.ncl` leaves the manifest.
+cargo-deny counts dev-dependencies as wrappers too. A crate nobody uses, as the binary, wraps
+itself, since a crate without wrappers is banned outright. The project's own bans sit beside the
+generated ones.
 
 ```scrut
-$ project kiln '  cargo.crates = { kiln.dependencies.kiln-fire = {}, kiln-fire.dependencies.kiln-glaze.features = ["oxide"], kiln-glaze = {} },' && gens_sync kiln | grep -oE '^[^ ]+#(dev-)?dependencies[^:]*: [a-z]+'
+$ grep -E '^(crate|wrappers) = ' kiln/deny.toml
+crate = "kiln"
+wrappers = ["kiln"]
+crate = "kiln-fire"
+wrappers = ["kiln"]
+crate = "kiln-glaze"
+wrappers = ["kiln", "kiln-fire"]
+crate = "redb"
+wrappers = ["kiln-glaze"]
+```
+
+A dependency dropped from `gens.ncl` leaves the manifest and the dependent's wrappers.
+
+```scrut
+$ project kiln '  cargo.crates = { kiln.dependencies.kiln-fire = {}, kiln-fire.dependencies.kiln-glaze.features = ["oxide"], kiln-glaze = {} }, cargo-deny.bans.deny.redb.wrappers = ["kiln-glaze"],' && gens_sync kiln | grep -oE '^[^ ]+#(dev-)?dependencies[^:]*: [a-z]+' && grep -A1 '"kiln-glaze"$' kiln/deny.toml
 Cargo.toml#dev-dependencies.kiln-glaze: removed
+crate = "kiln-glaze"
+wrappers = ["kiln-fire"]
 ```
 
 Once `cargo.crates` is set, every member needs an entry, and every crate it names must be a
