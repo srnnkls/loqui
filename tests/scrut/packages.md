@@ -193,7 +193,7 @@ mise pins no gens: before the gate, the job installs globally the oldest gens th
 
 ```scrut
 $ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/ci.yml && grep -c 'srnnkls/gens' gate/mise.toml
-["MISE_LOCKED=0 mise use -g github:srnnkls/gens@0.4.1","hk check --all"]
+["MISE_LOCKED=0 mise use -g github:srnnkls/gens@0.4.2","hk check --all"]
 0
 [1]
 ```
