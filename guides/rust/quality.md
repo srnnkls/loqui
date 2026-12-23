@@ -109,26 +109,26 @@ assert_eq!(total, 13);
 
 Loops are valid for transformations too, and `for_each` can deliberately express effects.
 
-## Write Rust, Not Translated C or C++
+## Idiomatic Rust by Need
 
-| Habit | In Rust |
+| Need | In Rust |
 | --- | --- |
-| `-1`, `0`, `""` or `usize::MAX` for "none" | `Option<T>`; with a `NonZero` type it takes no extra space |
-| An out-parameter and a `bool` or status code | Return `Result<T, E>` and use `?` |
-| `new` then `init`, or a `Default` value filled in field by field | Compute the parts first, then build the complete value |
-| A kind field beside fields only some kinds use; downcasting through `Any` | An enum whose variants carry their data |
-| A trait with one implementation, or `Deref` to a "base" | A concrete type and functions |
-| `for i in 0..items.len()` to reach each element | Iterate over the values, with `enumerate`, `zip` or `windows` as needed |
-| `if x.is_some() { x.unwrap() }`, or a length check before indexing | `if let`, `let else`, `get` |
-| Bare `usize` handles into several collections | One index newtype per collection |
-| A getter and a setter per field | Public fields on plain data; otherwise a method that names the operation |
-| A `close` or `free` the caller has to remember | `Drop`, or a method that takes `self` when closing can fail |
-| `Rc<RefCell<T>>` on every link of an object graph | One owner that lends `&mut`, and ids for links |
-| A `Manager` or singleton that holds the program's state | An owned value passed to functions |
-| Integers combined with `\|` | The `bitflags` crate, or a struct of enums |
-| `as` between integer types | `From` when it always fits, `TryFrom` when it may not |
+| A value that may be missing | `Option<T>`; with a `NonZero` type it takes no extra space |
+| An operation that may fail | Return `Result<T, E>` and use `?` |
+| A value built from several parts | Compute the parts first, then build the complete value |
+| One of several kinds, each with its own data | An enum whose variants carry their data |
+| Behavior with one implementation | A concrete type and functions |
+| Work on each element of a collection | Iterate over the values, with `enumerate`, `zip` or `windows` as needed |
+| A value from an `Option` or an index | `if let`, `let else`, `get` |
+| Handles into several collections | One index newtype per collection |
+| Access to a struct's data | Public fields on plain data; otherwise a method that names the operation |
+| The release of a resource | `Drop`, or a method that takes `self` when closing can fail |
+| Objects that link to each other | One owner that lends `&mut`, and ids for links |
+| State the whole program uses | An owned value passed to functions |
+| A set of flags | The `bitflags` crate, or a struct of enums |
+| A conversion between integer types | `From` when it always fits, `TryFrom` when it may not |
 
-A method that fills a caller's buffer, as `Read::read_to_end` does, is idiomatic where reusing the allocation matters.
+A method that fills a caller's buffer, as `Read::read_to_end` does, fits where reusing the allocation matters.
 
 ## Lint Policy
 
