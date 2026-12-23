@@ -355,5 +355,5 @@ Clippy sees direct calls only: a pure module that calls a helper which reads a f
 - [Types](types.md): newtype layout, builders, derives
 - [Errors](errors.md): error types for callers, recovering inputs
 - [Modules](modules.md): visibility, workspaces, features
-- [Quality](quality.md#write-rust-not-translated-c-or-c): Rust in place of C and C++ habits
+- [Quality](quality.md#idiomatic-rust-by-need): the Rust form for each common need
 - [Source catalog](resources.md#domain-modeling-and-architecture): King, Wlaschin, rust-analyzer's crate invariants

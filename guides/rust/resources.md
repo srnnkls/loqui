@@ -10,6 +10,8 @@ The local resources live in `reference/` next to this guide and are populated th
 
 ## Source Roles and Provenance
 
+A source counts for what its "Use it for" cell names. Where a source and these guides differ, the guides win; [known differences](#where-sources-differ) are listed below.
+
 The revisions below identify the snapshots used for this guide. They are pins, not claims about the projects' latest releases. Local links require the resource sync; upstream revision links also work when reading this guide on GitHub.
 
 | Resource             | Local entry point                                                                                  | Pinned upstream revision                                                                             | Use it for                                                                   |
@@ -29,7 +31,8 @@ The revisions below identify the snapshots used for this guide. They are pins, n
 
 | Resource | Local entry point | Use it for |
 | --- | --- | --- |
-| Pragmatic Rust Guidelines (Microsoft) | [Checklist](reference/pragmatic-rust-guidelines/src/guidelines/checklist/README.md) | [Newtypes that guard their invariants](reference/pragmatic-rust-guidelines/src/guidelines/libs/resilience/M-STRONG-TYPES-GUARD.md), [splitting crates](reference/pragmatic-rust-guidelines/src/guidelines/universal/M-SMALLER-CRATES.md), [Rust-shaped code](reference/pragmatic-rust-guidelines/src/guidelines/ai/M-RUST-SHAPED.md) |
+| Comprehensive Rust (Google) | [Invariants at construction](reference/comprehensive-rust/src/idiomatic/leveraging-the-type-system/newtype-pattern/parse-don-t-validate.md) | Newtypes that guard an invariant, with [their whole surface](reference/comprehensive-rust/src/idiomatic/leveraging-the-type-system/newtype-pattern/is-it-encapsulated.md); [typestate](reference/comprehensive-rust/src/idiomatic/leveraging-the-type-system/typestate-pattern.md); [Rust from an object-oriented background](reference/comprehensive-rust/src/idiomatic/from-oop-to-rust.md) |
+| Effective Rust (David Drysdale, online) | [Express data structures in types](https://effective-rust.com/use-types.html) | Idiomatic Rust for programmers who know C++, with [newtypes](https://effective-rust.com/newtype.html) |
 | Alexis King | [Parse, don't validate](reference/lexi-lambda/blog/posts/2019-11-05-parse-don-t-validate.md) | Parsing at boundaries, and [what a newtype does not prove](reference/lexi-lambda/blog/posts/2020-11-01-names-are-not-type-safety.md) |
 | F# for Fun and Profit (Scott Wlaschin) | [Making illegal states unrepresentable](reference/fsharp-for-fun-and-profit/content/posts/designing-with-types-making-illegal-states-unrepresentable/index.md) | Functional domain modeling, [one type per state](reference/fsharp-for-fun-and-profit/content/posts/designing-with-types-representing-states/index.md), [serialization at the edge](reference/fsharp-for-fun-and-profit/content/posts/serializing-your-domain-model/index.md) |
 | Domain Modeling Made Functional | [Order workflow](reference/domain-modeling-made-functional/src/OrderTaking) | The book's sample code: a workflow as a chain of stage types |
@@ -41,6 +44,16 @@ The revisions below identify the snapshots used for this guide. They are pins, n
 | crux | [Effects](reference/crux/docs/src/part-2/effects.md) | A pure core that returns effects as data to a shell |
 | quinn-proto | [Crate documentation](reference/quinn/quinn-proto/src/lib.rs) | A production state machine that performs no I/O |
 | sans-IO example (Firezone) | [STUN client](reference/sans-io-example/src/bin/stun_sans_io.rs) | One client written with std, Tokio and sans-IO; explained in [sans-IO](https://www.firezone.dev/blog/sans-io) |
+
+### Where Sources Differ
+
+| Source | What it shows | What these guides ask for |
+| --- | --- | --- |
+| Rust API Guidelines | [Newtypes with a public field](reference/api-guidelines/src/type-safety.md) | [A private field behind a parser](domain.md#parse-at-the-boundary) |
+| Rust Book | [The state pattern with trait objects](reference/rust-book/src/ch18-03-oo-design-patterns.md), then states as types | [States as types](domain.md#give-each-state-its-own-type) |
+| Domain Modeling Made Functional | [Lookups passed into the workflow as functions](reference/domain-modeling-made-functional/src/OrderTaking/PlaceOrder.Api.fs) | [The looked-up values as arguments](domain.md#decide-first-then-act) |
+| Comprehensive Rust | [In-place mutation weighed case by case](https://google.github.io/comprehensive-rust/idiomatic/leveraging-the-type-system.html) against functional design | [Decisions as pure functions](domain.md#decide-first-then-act) |
+| Effective Rust | Edition 2018 and Rust 1.70, without async | The [current edition and toolchain](modernization.md) |
 
 Use the [official online Style Guide](https://doc.rust-lang.org/style-guide/) for current formatting guidance.
 

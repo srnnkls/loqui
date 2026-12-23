@@ -1,12 +1,12 @@
 version = 1
 
 [[sources]]
-name = "pragmatic-rust-guidelines"
-git = "https://github.com/microsoft/rust-guidelines.git"
+name = "comprehensive-rust"
+git = "https://github.com/google/comprehensive-rust.git"
 resolved = "main"
-commit = "28f83063c12243ff21247bf19f7d746328b5c293"
-digest = "blake3:6493676332c6e4475ae32292bf7c062e8de4afa60dee92b2214b64e3ca5acb83"
-config_digest = "blake3:1c455f1db151bfca0fee0c8da8f061c20b97d0134f23318953fb4de70bbccc47"
+commit = "b1e42e52ed99a07801b5b53327cabadace10ce7f"
+digest = "blake3:99b82a63efe0ba43ed65279e826a18d3d83005b229a3ec4c32cf4052165009f6"
+config_digest = "blake3:fb66f8afdb6d89d17a56653c23ae94cf623fedab9d7038738fce2a77f1719b40"
 
 [[sources]]
 name = "emacs-lisp-manual-tips"

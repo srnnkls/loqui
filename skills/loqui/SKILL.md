@@ -43,14 +43,14 @@ Language guidelines for writing code with eloquence and style.
 
 ## The Four Rules
 
-Code written under these guides must follow all four. They outrank the rest of the guides, the style of existing code, and convenience; a change that breaks one is not done. When a rule cannot hold, stop and ask before writing the code.
+Code written under these guides must follow all four. They come before the rest of the guides, the style of existing code, and convenience. Where a rule does not seem to fit, ask before writing the code.
 
-1. Functional core, imperative shell. Every decision is a pure function that takes values and returns the decision. Domain code performs no I/O, reads no clock, and takes no interface that stands in for either; the shell reads, calls the decision, and acts on the result. Details: [explicit side effects](#explicit-side-effects).
-2. Illegal states cannot be built. Each state is its own type and carries only the data that state has. No flag beside optional fields, no combination of values that means nothing. Details: [model the domain in types](#model-the-domain-in-types).
-3. Parse, don't validate. Input becomes a domain type once, at the boundary, or it is rejected there. No `is_valid` check whose result is thrown away, no second check inside. Details: [parse at boundaries](#parse-at-boundaries).
-4. Write the language itself. No other language's idioms in its syntax: Rust is not C or C++ with a borrow checker. Details: the language's README.
+1. Model the domain in types and functions. Name each concept with a type, in the domain's own words, and write each workflow as a function from one state to the next. Group the code by domain feature. Details: [feature-based organization](#feature-based-organization).
+2. Make illegal states unrepresentable. Give each state its own type, with exactly the data that state has. Details: [model the domain in types](#model-the-domain-in-types).
+3. Parse, don't validate. Turn input into a domain type once, at the boundary, and trust the type from there on. Details: [parse at boundaries](#parse-at-boundaries).
+4. Functional core, imperative shell. Make every decision a pure function that takes values and returns the decision. The shell reads input and the clock, calls the function, and carries out the result. Details: [explicit side effects](#explicit-side-effects).
 
-Before writing Rust, read [its four rules](guides/rust/README.md#the-four-rules) and [domain modeling](guides/rust/domain.md). Before writing another language, read its README.
+Write all four in the language's own idiom. For Rust, first read [the rules in Rust](guides/rust/README.md#the-four-rules) and [domain modeling](guides/rust/domain.md); for another language, its README.
 
 :::
 

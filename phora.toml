@@ -73,10 +73,19 @@ exclude = [
 git = "https://github.com/rust-lang/book.git"
 branch = "main"
 
-[sources.pragmatic-rust-guidelines]
-repo = "microsoft/rust-guidelines"
+[sources.comprehensive-rust]
+repo = "google/comprehensive-rust"
 branch = "main"
-include = ["/LICENSE.md", "/src/**"]
+include = [
+  "/LICENSE",
+  "/LICENSE-CC-BY",
+  "/src/idiomatic/from-oop-to-rust.md",
+  "/src/idiomatic/from-oop-to-rust/**",
+  "/src/idiomatic/leveraging-the-type-system/newtype-pattern.md",
+  "/src/idiomatic/leveraging-the-type-system/newtype-pattern/**",
+  "/src/idiomatic/leveraging-the-type-system/typestate-pattern.md",
+  "/src/idiomatic/leveraging-the-type-system/typestate-pattern/**",
+]
 
 [sources.lexi-lambda]
 repo = "lexi-lambda/lexi-lambda.github.io"
@@ -166,7 +175,7 @@ sources = [
   "tokio",
   "serde",
   "rust-book",
-  "pragmatic-rust-guidelines",
+  "comprehensive-rust",
   "lexi-lambda",
   "fsharp-for-fun-and-profit",
   "domain-modeling-made-functional",
