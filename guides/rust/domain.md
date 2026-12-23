@@ -11,10 +11,10 @@ Requirements for domain code, the part of a program that holds its decisions:
 3. Match domain enums exhaustively, without a catch-all arm.
 4. Keep wire and storage shapes in the adapter that owns the format.
 5. Decide in pure functions that return the decision; carry it out elsewhere.
-6. Perform no I/O in the domain, and define no traits that stand in for it.
+6. Keep the domain sans-I/O: it performs none, and defines no traits that stand in for it.
 7. Give each feature a pure crate, and each kind of I/O an adapter crate.
 
-Code without decisions of its own, such as a client for one API, needs no domain crate; it still parses its input and gives each state a type. The examples model a parcel locker and build on each other.
+Code without decisions of its own, such as a client for one API, needs no domain crate; it still parses its input and gives each state a type. The examples model a parcel locker and build on each other; the protocol example is a STUN client.
 
 ## Parse at the Boundary
 
@@ -245,8 +245,85 @@ fn review_all(files: &mut ParcelFiles, sms: &SmsGateway, policy: HoldPolicy) -> 
 
 - Define no `ParcelRepository`, `Clock` or other port trait in the domain. The call would still sit in the middle of the decision, and testing it would take a fake. A returned `Review` is compared with `assert_eq!`.
 - When a decision needs a second read that depends on the first, make it two pure functions with the read between them.
-- When reads and decisions alternate many times, as in a protocol, write a state machine that takes the last input and returns the next effect. [quinn-proto](reference/quinn/quinn-proto/src/lib.rs) and [crux](reference/crux/docs/src/part-2/effects.md) work this way.
+- When reads and decisions alternate many times, [write a state machine](#write-protocols-sans-io).
 - Take `&[u8]`, `&str` or an iterator of values where a parser would otherwise take `impl Read`.
+
+## Write Protocols Sans-I/O
+
+In a protocol, each decision depends on the last answer: send, wait, then resend, finish or give up. Write it as a state machine that takes one input and returns the next step. The machine never touches a socket or a clock, which is what [sans-I/O](https://www.firezone.dev/blog/sans-io) means. One read, one decision and one action need only the [plain function](#decide-first-then-act) above.
+
+A STUN client asks a server for its own public address over UDP, where packets get lost:
+
+```rust
+// crates/stun/src/lib.rs
+use core::{net::SocketAddr, time::Duration};
+
+const RESEND_AFTER: Duration = Duration::from_millis(500);
+
+/// A request is out, and no answer has arrived.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Waiting {
+    resend_at: Uptime,
+    resends_left: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Input {
+    Answer(SocketAddr),
+    Woke(Uptime),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Step {
+    Wait(Waiting),
+    Resend(Waiting),
+    Found(SocketAddr),
+    GiveUp,
+}
+
+impl Waiting {
+    #[must_use]
+    pub fn step(self, input: Input) -> Step {
+        match input {
+            Input::Answer(address) => Step::Found(address),
+            Input::Woke(now) if now < self.resend_at => Step::Wait(self),
+            Input::Woke(now) => match self.resends_left.checked_sub(1) {
+                None => Step::GiveUp,
+                Some(resends_left) => {
+                    Step::Resend(Self { resend_at: now.after(RESEND_AFTER), resends_left })
+                }
+            },
+        }
+    }
+}
+```
+
+`Uptime` is the time since the program started. The shell measures it, parses each packet into an `Input`, and carries out each `Step`:
+
+```rust
+// crates/public-ip/src/main.rs
+fn public_address(stun: &StunSocket) -> Result<Option<SocketAddr>, ShellError> {
+    stun.send_request()?;
+    let mut waiting = Waiting::since(clock::uptime());
+    loop {
+        let input = stun.receive_until(waiting.resend_at())?;
+        waiting = match waiting.step(input) {
+            Step::Wait(next) => next,
+            Step::Resend(next) => {
+                stun.send_request()?;
+                next
+            }
+            Step::Found(address) => return Ok(Some(address)),
+            Step::GiveUp => return Ok(None),
+        };
+    }
+}
+```
+
+- Test a timeout by passing a later `Uptime`. The test needs no socket, no runtime and no sleep.
+- The same machine runs under blocking I/O and under Tokio; only the loop changes.
+- When one input can cause several effects, queue them in the machine and let the shell drain the queue. Firezone's [STUN client](reference/sans-io-example/src/bin/stun_sans_io.rs) and [its version with a timer](reference/sans-io-example/src/bin/stun_sans_io_time.rs) show that interface: `handle_input`, `poll_transmit`, `poll_timeout`, `handle_timeout`. [quinn-proto](reference/quinn/quinn-proto/src/connection/mod.rs) uses it for all of QUIC.
+- For an application instead of a protocol, [crux](reference/crux/docs/src/part-2/effects.md) returns effects as data in the same way.
 
 ## Keep I/O out of the Domain
 
@@ -346,6 +423,7 @@ Clippy sees direct calls only: a pure module that calls a helper which reads a f
 - Does a function check something its parameter type could have guaranteed?
 - Which combinations of flags and options does no feature produce?
 - Would a new variant fail to compile everywhere it needs a decision?
+- Does a protocol wait, send or read the time inside its state machine?
 - Does the domain name a clock, a file, a trait for either, or a serialization attribute?
 - Does a crate or function that holds decisions opt out of the I/O lints?
 - Do the `wasm32v1-none` build and `cargo deny` run in CI?
@@ -356,4 +434,4 @@ Clippy sees direct calls only: a pure module that calls a helper which reads a f
 - [Errors](errors.md): error types for callers, recovering inputs
 - [Modules](modules.md): visibility, workspaces, features
 - [Quality](quality.md#idiomatic-rust-by-need): the Rust form for each common need
-- [Source catalog](resources.md#domain-modeling-and-architecture): King, Wlaschin, rust-analyzer's crate invariants
+- [Source catalog](resources.md#domain-modeling-and-architecture): King, Wlaschin, sans-I/O examples, rust-analyzer's crate invariants

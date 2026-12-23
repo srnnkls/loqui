@@ -13,7 +13,7 @@ Rust code must follow all four. They come before the rest of this guide, the sty
 1. Model the domain in types and functions. Each concept is a type named in the domain's own words, and each workflow is a function [from one state to the next](domain.md#give-each-state-its-own-type). Each feature has [a pure crate of its own](domain.md#split-the-crates).
 2. Make illegal states unrepresentable. [Each state is its own type](domain.md#give-each-state-its-own-type), with exactly the data it has, and leaving it consumes it. A `match` on a domain enum [names every variant](domain.md#match-exhaustively).
 3. Parse, don't validate. Input becomes a domain type [once, at the boundary](domain.md#parse-at-the-boundary), through a constructor that returns `Result`, and the code inside trusts the type. The adapter owns [the wire shape](domain.md#keep-wire-shapes-in-the-adapter) and converts it.
-4. Functional core, imperative shell. [Decide in pure functions, then act](domain.md#decide-first-then-act). The core takes [every value it needs](domain.md#keep-io-out-of-the-domain) as an argument, the current time included. Adapters and binaries perform the I/O and [say so in their root file](domain.md#mark-the-crates-that-perform-io).
+4. Functional core, imperative shell. [Decide in pure functions, then act](domain.md#decide-first-then-act). The core is [sans-I/O](https://www.firezone.dev/blog/sans-io): it takes [every value it needs](domain.md#keep-io-out-of-the-domain) as an argument, the current time included, and a protocol is [a state machine that the shell drives](domain.md#write-protocols-sans-io). Adapters and binaries perform the I/O and [say so in their root file](domain.md#mark-the-crates-that-perform-io).
 
 Write all four in [idiomatic Rust](quality.md#idiomatic-rust-by-need). Read that table and [domain modeling](domain.md) before writing Rust, then the topic the change touches. For an edition upgrade, use the [migration procedure](edition.md); routine development uses read-only checks, not automatic edition fixes.
 
@@ -21,7 +21,7 @@ Write all four in [idiomatic Rust](quality.md#idiomatic-rust-by-need). Read that
 
 | Guide                                          | Use it for                                                              |
 | ---------------------------------------------- | ----------------------------------------------------------------------- |
-| [Domain modeling](domain.md)                   | Parsing, states as types, pure decisions, crate splits, no I/O          |
+| [Domain modeling](domain.md)                   | Parsing, states as types, pure decisions, sans-I/O, crate splits        |
 | [Ownership](ownership.md)                      | Borrowed views, ownership transfer, cloning, lifetimes, precise capture |
 | [Types](types.md)                              | Newtypes, builders, derives, collections, lazy initialization           |
 | [Errors](errors.md)                            | Recoverable failures, error contracts, context, panics                  |
