@@ -6,12 +6,13 @@ The `rust` package, `gens/rust/main.ncl`, writes into the project:
 |---|---|---|
 | `Cargo.toml` | the lint table, `package.edition`, `package.license` from the [license package](../../gens/common/README.md#license), `package.repository`, `package.publish = false` under a license granting none, `workspace.resolver`, `[profile.dist]` | gens; `package.rust-version` is the minor version of the `rust` pin unless `gens.ncl` sets an older one |
 | `rustfmt.toml`, `clippy.toml`, `deny.toml` | format, clippy and cargo-deny policy | gens |
-| `mise.toml` | `[tools]` pins for rust with its clippy and rustfmt components, cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
+| `lints/core/clippy.toml`, when `cargo.crates` marks a [core](#cores) | the clippy policy for the cores | gens |
+| `mise.toml` | `[tools]` pins for rust with its clippy and rustfmt components and, with a core, the `wasm32v1-none` target, cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
 | `hk.pkl` | the Rust gate steps, `hk.layers.rust` | gens, through common's gate |
 | `cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
 | `release-plz.toml` | release settings | seeded, then the project's |
 | `.github/workflows/ci.yml` | `Swatinem/rust-cache` in the gate job, as `github-actions.setup.rust-cache` | gens, through the `ci` package |
-| `rust-toolchain.toml` | `channel` and `components` from mise's `rust` pin, so rustup builds the release on a runner without mise | gens, per value; the project's own components and `targets` stay beside them |
+| `rust-toolchain.toml` | `channel`, `components` and, with a core, `targets` from mise's `rust` pin, so rustup builds the release on a runner without mise | gens, per value; the project's own components and `targets` stay beside them |
 | `dist-workspace.toml`, when a package builds a binary | cargo-dist settings | seeded, then the project's; gens keeps `[dist] cargo-dist-version` on the pinned cargo-dist, and `[dist] dist = true` while gens writes `publish = false` into `Cargo.toml` |
 
 gens edits these files in place and keeps every key it did not write. In a workspace, the lint table and `[package]` keys go into `[workspace.lints]` and `[workspace.package]`, and the root package and every member inherit them; `layouts."Cargo.toml".lints = 'package` gives each member its own `[lints]`. A member that holds lints of its own conflicts, `--replace` included, since cargo cannot combine them with inherited ones; they move to `gens.ncl` or to `#[expect(lint, reason = "...")]` in source.
@@ -43,6 +44,38 @@ clippy.disallowed-types = loqui.rust.clippy.disallowed-types @ ["gix::Repository
 ```
 
 A project that is not ready for this sets the lints back in `gens.ncl`, as in `cargo.lints.clippy.disallowed_methods = "allow"`.
+
+## Cores
+
+`cargo.crates.<name>.core = true` marks a member as a pure crate, as [domain modeling](../../guides/rust/domain.md#split-the-crates) describes it. Its root file then needs no Clippy lines; the gate checks it:
+
+```nickel
+cargo.crates = {
+  parcel.core = true,
+  parcel-files.dependencies.parcel = {},
+  lockers.dependencies = { parcel = {}, parcel-files = {} },
+},
+```
+
+| Gate step | Runs on | Checks |
+|---|---|---|
+| `rust-core` | every core, without its tests | the lints in `cargo.core.lints`, and the entries of `lints/core/clippy.toml` |
+| `rust-core-build`, heavy | every core | the build for `wasm32v1-none`, a target without `std` |
+| `rust-shell` | every binary with a core in its `dependencies` | the lints in `cargo.shell.lints` |
+
+`lints/core/clippy.toml` is the value `clippy-core`: the project's `clippy`, its own entries included, plus the cells and atomics, the macros of `log` and `tracing`, and the calls that panic although a checked counterpart exists, such as `Vec::with_capacity`.
+
+A core depends on cores only and builds no binary; `gens sync` refuses anything else. Its `dev-dependencies` are free.
+
+A lint at `"allow"` leaves its step, as `rest_pattern_accessible_field` must on a Clippy older than 1.99. An entry leaves the file by a filter:
+
+```nickel
+cargo.shell.lints.rest_pattern_accessible_field = "allow",
+clippy-core.disallowed-methods =
+  loqui.rust.clippy-core.disallowed-methods |> std.array.filter (fun path => path != "str::split_at"),
+```
+
+The filtered list holds the package's entries only, so a project that extends `clippy.disallowed-methods` appends its own here as well. In the source, `#[expect]` exempts a place from a lint in `cargo.core.lints`. It cannot exempt one from an entry that only `clippy-core` lists: `rust-clippy` does not have the entry and reports the `expect` as unfulfilled.
 
 ## Rust release
 

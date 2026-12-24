@@ -555,6 +555,141 @@ $ project kiln '  cargo.crates = { kiln.dependencies.kiln-ash = {}, kiln-fire.de
 cargo.crates: no workspace member is named kiln-ash
 ```
 
+## A workspace marking its cores
+
+`core = true` marks a pure member. A workspace without one gets no file, target or step for it.
+
+```scrut
+$ crate oven && echo 'fn main() {}' >oven/src/main.rs && printf '\n[workspace]\nmembers = ["crates/*"]\n\n[workspace.dependencies]\noven-heat = { path = "crates/oven-heat" }\noven-dial = { path = "crates/oven-dial" }\n' >>oven/Cargo.toml && crate oven/crates/oven-heat && crate oven/crates/oven-dial && project oven '  cargo.crates = { oven.dependencies.oven-heat = {}, oven-heat.dependencies.oven-dial = {}, oven-dial = {} },' && gens_sync oven | grep -E 'wasm32v1|lints/core'; layers oven | jq -c '[.fast, .heavy | keys[] | select(startswith("rust-"))]'
+["rust-clippy","rust-dist","rust-fmt","rust-deny","rust-test"]
+```
+
+With cores, `rust-core` lints each without its tests, `rust-core-build` builds each for a target
+without `std`, and `rust-shell` lints each binary that uses one.
+
+```scrut
+$ project oven '  cargo.crates = { oven.dependencies.oven-heat = {}, oven-heat = { core = true, dependencies.oven-dial = {} }, oven-dial.core = true },' && gens_sync oven >/dev/null && layers oven | jq -r '.fast."rust-core".check, .heavy."rust-core-build".check, .fast."rust-shell".check' | sed 's/ -D clippy::/\n  /g'
+CLIPPY_CONF_DIR=lints/core cargo clippy -p oven-dial -p oven-heat --lib --no-deps -- -D warnings
+  arithmetic_side_effects
+  as_conversions
+  expect_used
+  indexing_slicing
+  match_wildcard_for_single_variants
+  panic
+  string_slice
+  unreachable
+  unwrap_used
+  wildcard_enum_match_arm
+cargo build -p oven-dial -p oven-heat --target wasm32v1-none
+cargo clippy -p oven --no-deps -- -D warnings
+  let_underscore_must_use
+  match_wildcard_for_single_variants
+  rest_pattern_accessible_field
+  unneeded_field_pattern
+  wildcard_enum_match_arm
+```
+
+```scrut
+$ grep -h targets oven/mise.toml oven/rust-toolchain.toml
+targets = ["wasm32v1-none"]
+targets = ["wasm32v1-none"]
+```
+
+`lints/core/clippy.toml` holds the project's Clippy policy and what only a core does without.
+
+```scrut
+$ core_only() { yq -p toml -o json oven/lints/core/clippy.toml | jq -r --slurpfile all <(yq -p toml -o json oven/clippy.toml) '(."disallowed-types" - $all[0]."disallowed-types")[], (."disallowed-methods" - $all[0]."disallowed-methods")[], (."disallowed-macros"[] | "\(.path)! \(."allow-invalid")")'; } && core_only
+core::cell::Cell
+core::cell::LazyCell
+core::cell::OnceCell
+core::cell::RefCell
+core::cell::UnsafeCell
+core::sync::atomic::AtomicBool
+core::sync::atomic::AtomicI16
+core::sync::atomic::AtomicI32
+core::sync::atomic::AtomicI64
+core::sync::atomic::AtomicI8
+core::sync::atomic::AtomicIsize
+core::sync::atomic::AtomicPtr
+core::sync::atomic::AtomicU16
+core::sync::atomic::AtomicU32
+core::sync::atomic::AtomicU64
+core::sync::atomic::AtomicU8
+core::sync::atomic::AtomicUsize
+alloc::string::String::with_capacity
+alloc::vec::Vec::reserve
+alloc::vec::Vec::with_capacity
+core::iter::Iterator::product
+core::iter::Iterator::sum
+core::time::Duration::from_secs_f32
+core::time::Duration::from_secs_f64
+slice::split_at
+slice::split_at_mut
+str::split_at
+log::debug! true
+log::error! true
+log::info! true
+log::log! true
+log::trace! true
+log::warn! true
+tracing::debug! true
+tracing::error! true
+tracing::event! true
+tracing::info! true
+tracing::span! true
+tracing::trace! true
+tracing::warn! true
+```
+
+```scrut
+$ jq -cn --slurpfile core <(yq -p toml -o json oven/lints/core/clippy.toml) --slurpfile all <(yq -p toml -o json oven/clippy.toml) '($all[0]."disallowed-types" - $core[0]."disallowed-types") + ($all[0]."disallowed-methods" - $core[0]."disallowed-methods")'
+[]
+```
+
+An entry the project adds to `clippy` reaches the cores too. A lint at `allow` leaves its step, and
+an entry taken out of `clippy-core` leaves the file.
+
+```scrut
+$ project oven '  cargo.crates = { oven.dependencies.oven-heat = {}, oven-heat = { core = true, dependencies.oven-dial = {} }, oven-dial.core = true }, clippy.disallowed-types = loqui.rust.clippy.disallowed-types @ ["gix::Repository", "core::cell::Cell"], clippy.disallowed-macros = ["std::println"], cargo.core.lints.as_conversions = "allow", cargo.shell.lints.rest_pattern_accessible_field = "allow", clippy-core.disallowed-methods = loqui.rust.clippy-core.disallowed-methods |> std.array.filter (fun path => path != "str::split_at"),' && gens_sync oven | grep '^lints/core' | sed 's/, .*//'
+lints/core/clippy.toml#disallowed-macros[path="std::println"]: created { path = "std::println" }
+lints/core/clippy.toml#disallowed-methods[="str::split_at"]: removed "str::split_at"
+lints/core/clippy.toml#disallowed-types[="gix::Repository"]: created "gix::Repository"
+```
+
+```scrut
+$ layers oven | grep -cE 'as_conversions|rest_pattern_accessible_field'
+0
+[1]
+```
+
+A project's list may hold tables, frozen or keyed, with a core and without.
+
+```scrut
+$ project oven '  cargo.crates = { oven = {}, oven-heat.core = true, oven-dial = {} }, clippy.disallowed-types = (import gens).freeze [{ path = "gix::Repository", reason = "opens the disk" }, "core::cell::Cell"], clippy.disallowed-macros | (import gens).Keyed "path" = { "std::println".reason = "prints" },' && gens_sync oven >/dev/null && yq -p toml -o json oven/lints/core/clippy.toml | jq -c '."disallowed-types"[0:3], (."disallowed-macros"[] | select(.reason))' && sed -i.bak 's/oven-heat.core = true/oven-heat = {}/' oven/gens.ncl && gens_sync oven >/dev/null && test ! -e oven/lints && echo gone
+[{"path":"gix::Repository","reason":"opens the disk"},"core::cell::Cell","core::cell::LazyCell"]
+{"path":"std::println","reason":"prints"}
+gone
+```
+
+A binary that uses no core gets no `rust-shell`.
+
+```scrut
+$ project oven '  cargo.crates = { oven = {}, oven-heat = { core = true, dev-dependencies.oven-dial = {} }, oven-dial = {} },' && gens_sync oven >/dev/null && layers oven | jq -c '.fast | keys | map(select(test("core|shell")))'
+["rust-core"]
+```
+
+A core depends on cores only, beyond its tests, and builds no binary.
+
+```scrut
+$ project oven '  cargo.crates = { oven = {}, oven-heat = { core = true, dependencies.oven-dial = {} }, oven-dial = {} },' && gens_sync oven 2>&1 | grep -m1 -o 'cargo.crates: .*'
+cargo.crates: the core oven-heat depends on oven-dial, which is no core
+```
+
+```scrut
+$ project oven '  cargo.crates = { oven.core = true, oven-heat = {}, oven-dial = {} },' && gens_sync oven 2>&1 | grep -m1 -o 'cargo.crates: .*'
+cargo.crates: the core oven builds a binary
+```
+
 ## A workspace member with lints of its own
 
 Cargo refuses `lints.workspace = true` beside a member's own lints, so the sync refuses too,

@@ -619,9 +619,11 @@ extern crate std;
 #![deny(clippy::rest_pattern_accessible_field)]
 ```
 
+With the [rust package](../../gens/rust/README.md#cores), leave the Clippy lines out of both files and mark the core in `gens.ncl`, as in `cargo.crates.parcel.core = true`. The gate then runs these lints on every core and on every binary that uses one, and builds the cores without `std`.
+
 `alloc` has `String`, `Vec`, `Box` and `BTreeMap`; it has no `HashMap`. Dependencies need their `std` feature off, as in `thiserror = { version = "2", default-features = false }`.
 
-`#![no_std]` covers the crate itself, and a dependency can bring `std` back. Building for a target that has no `std` checks the whole graph, so run it in CI:
+`#![no_std]` covers the crate itself, and a dependency can bring `std` back. Building for a target that has no `std` checks the whole graph, so run it in CI unless `core = true` does it:
 
 ```bash
 rustup target add wasm32v1-none
@@ -659,7 +661,7 @@ Move one decision at a time:
 
 1. Pick a decision that is buried between reads and writes. Collect what it reads into arguments and what it does into a result, and move the function into a pure crate.
 2. Build that crate without `std`, and add the build to CI.
-3. Switch on the lints at the top of its root file. What cannot be fixed at once gets `#[expect(lint, reason = "…")]`.
+3. Switch on the lints at the top of its root file. What cannot be fixed at once gets `#[expect(lint, reason = "…")]`. With the rust package, `core = true` does this step and the one before.
 4. Give a workflow that waits its steps, and let the shell become a loop.
 
 Until a module has moved, it can take back the opt-out of its crate, and no nested `expect` can lift this:
