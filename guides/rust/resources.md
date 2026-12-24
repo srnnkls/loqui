@@ -42,7 +42,11 @@ The revisions below identify the snapshots used for this guide. They are pins, n
 | matklad | [Large Rust workspaces](reference/matklad/content/posts/2021-08-22-large-rust-workspaces.dj) | Crate layout, [decisions at the caller](reference/matklad/content/posts/2023-11-15-push-ifs-up-and-fors-down.dj), [invariants](reference/matklad/content/posts/2023-10-06-what-is-an-invariant.dj) |
 | rust-analyzer | [Architecture](reference/rust-analyzer/docs/book/src/contributing/architecture.md) | Crate boundaries with stated invariants, including where I/O is absent |
 | crux | [Effects](reference/crux/docs/src/part-2/effects.md) | A pure core that returns effects as data to a shell |
-| quinn-proto | [Crate documentation](reference/quinn/quinn-proto/src/lib.rs) | A production state machine that performs no I/O |
+| quinn-proto | [Crate documentation](reference/quinn/quinn-proto/src/lib.rs) | A production state machine that performs no I/O and takes the time as an argument |
+| str0m (online) | [README](https://github.com/algesten/str0m#readme) | One place for all input: network, time and the user |
+| gen_statem (Erlang, online) | [State machines](https://www.erlang.org/doc/system/statem.html) | `State x Event -> Actions, State'`, and events kept for a later state |
+| webrtc-rs (online) | [`SpedState::on`](https://github.com/webrtc-rs/rtc/blob/master/rtc-ice/src/sped/state.rs) | A step in Rust that consumes its state and returns the effects |
+| Let futures be futures (online) | [Article](https://without.boats/blog/let-futures-be-futures/) | How a workflow is cut into states at its waits |
 | sans-IO example (Firezone) | [STUN client](reference/sans-io-example/src/bin/stun_sans_io.rs) | One client written with std, Tokio and sans-IO; explained in [sans-IO](https://www.firezone.dev/blog/sans-io) |
 
 ### Where Sources Differ
@@ -51,8 +55,12 @@ The revisions below identify the snapshots used for this guide. They are pins, n
 | --- | --- | --- |
 | Rust API Guidelines | [Newtypes with a public field](reference/api-guidelines/src/type-safety.md) | [A private field behind a parser](domain.md#parse-at-the-boundary) |
 | Rust Book | [The state pattern with trait objects](reference/rust-book/src/ch18-03-oo-design-patterns.md), then states as types | [States as types](domain.md#give-each-state-its-own-type) |
-| Domain Modeling Made Functional | [Lookups passed into the workflow as functions](reference/domain-modeling-made-functional/src/OrderTaking/PlaceOrder.Api.fs) | [The looked-up values as arguments](domain.md#decide-first-then-act) |
-| Comprehensive Rust | [In-place mutation weighed case by case](https://google.github.io/comprehensive-rust/idiomatic/leveraging-the-type-system.html) against functional design | [Decisions as pure functions](domain.md#decide-first-then-act) |
+| Domain Modeling Made Functional | [Lookups passed into the workflow as functions](reference/domain-modeling-made-functional/src/OrderTaking/PlaceOrder.Api.fs) | [The looked-up values as arguments](domain.md#values-in-values-out) |
+| Comprehensive Rust | [In-place mutation weighed case by case](https://google.github.io/comprehensive-rust/idiomatic/leveraging-the-type-system.html) against functional design | [Decisions as pure functions](domain.md#values-in-values-out) |
+| quinn-proto, str0m, the Firezone example | A machine behind `&mut self` with a queue that the shell drains through `poll_*` | [A step that returns everything the shell has to do](domain.md#one-call-one-step) |
+| webrtc-rs | The next state and its effects in a tuple | [An enum with named fields](domain.md#one-call-one-step), so that Clippy reports an effect left out |
+| gen_statem | An engine that carries out the actions | [A loop in the shell](domain.md#one-call-one-step) |
+| Let futures be futures | `async fn` as the state machine that the compiler writes | [A state with a name](domain.md#keep-io-out-of-the-domain) that a test can build and compare |
 | Effective Rust | Edition 2018 and Rust 1.70, without async | The [current edition and toolchain](modernization.md) |
 
 Use the [official online Style Guide](https://doc.rust-lang.org/style-guide/) for current formatting guidance.
