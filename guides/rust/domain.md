@@ -4,17 +4,33 @@ paths: "**/*.rs, **/Cargo.toml"
 
 # Rust Domain Modeling
 
-Requirements for domain code, the part of a program that holds its decisions:
+The part of a program that holds its decisions is its domain, and each feature's domain is a core. Code without decisions of its own, such as a client for one API, needs no core. The examples model a parcel locker and build on each other.
 
-1. Parse input once, at the boundary, into types that are valid by construction.
-2. Give each state its own type, and leave a state by consuming it.
-3. Match domain enums exhaustively, without a catch-all arm.
-4. Keep wire and storage shapes in the adapter that owns the format.
-5. Decide in pure functions that return the decision; carry it out elsewhere.
-6. Keep the domain sans-I/O: it performs none, and defines no traits that stand in for it.
-7. Give each feature a pure crate, and each kind of I/O an adapter crate.
+## The Core
 
-Code without decisions of its own, such as a client for one API, needs no domain crate; it still parses its input and gives each state a type. The examples model a parcel locker and build on each other; the protocol example is a STUN client.
+A core is a function from what has happened to what to do next. It reads as the domain's workflow. It can be stopped at every point where it needs the world, and what it is then is a value: printed, compared, built in a test. It does not know who runs it.
+
+The shell is one loop, short enough to read at a glance. It does what the step says, waits as long as the step says, and hands in what happened.
+
+Take the first shape that fits:
+
+1. Everything the decision needs is there: [a function](#values-in-values-out) from values to a value. Most cores are this and nothing more.
+2. An answer is missing, and until it arrives or its deadline passes, everything else can wait, as bytes wait unread in a socket: [a struct for the wait](#one-wait-one-type), with a method that takes the answer.
+3. Something else has to be handled meanwhile, such as a user or a second connection: a state that takes [every input](#one-enum-for-everything-that-can-arrive), and [a value for each request](#a-request-under-way-is-a-value) under way.
+
+A core that waits is also called sans-I/O. It is the same workflow, cut where it needs the world.
+
+| | Rule | Checked by |
+| --- | --- | --- |
+| Every core | [A pure crate of its own](#split-the-crates) | the compiler, a build without `std` |
+| | [Values in, values out](#values-in-values-out) | review |
+| | [Every match names every variant](#match-exhaustively) | Clippy, except `matches!` and `if let` |
+| | [Bad input is an error value](#bad-input-is-an-error-value) | Clippy, for the forms it knows |
+| A core that waits | [One wait, one type](#one-wait-one-type) | the compiler, once the type exists |
+| | [One call, one step](#one-call-one-step) that names everything the core asks for | Clippy, in the shell |
+| | [One enum for everything that can arrive](#one-enum-for-everything-that-can-arrive), parsed | the compiler |
+| | [A request under way is a value](#a-request-under-way-is-a-value) | the compiler |
+| | [Every deadline moves](#every-deadline-moves) | a test |
 
 ## Parse at the Boundary
 
@@ -50,18 +66,18 @@ impl FromStr for PickupCode {
 }
 ```
 
-`TrackingNumber`, `Compartment` and `Day` below are newtypes built the same way; `Compartment` and `Day` wrap an integer and derive `Copy` as well.
+`TrackingNumber` below is built the same way. `Compartment` and `Day` wrap an integer that cannot be wrong, so they have a `new` that cannot fail, and derive `Copy` as well.
 
-- Keep the field private, so the parser is the only way in. A newtype without an invariant keeps it private too: a public field cannot gain one later without breaking callers.
-- Implement `FromStr` or `TryFrom` when construction can fail. A `From` that panics and an `is_valid` method beside an open constructor both let bad values through.
+- Keep the field private, so the parser is the only way in.
+- Implement `FromStr` or `TryFrom` when construction can fail. A name, a path or an address can be wrong; only a text that may say anything, such as `struct Source(String)`, has a constructor that accepts everything.
 - Hand out borrowed views and domain operations. `&mut` access to the representation, or `Deref` to it, reopens the type.
 - Prefer a structure that cannot hold the bad value to a wrapper that checked for it. `[u8; 6]` needs no length check after parsing, and a non-empty list is `struct Shelves { first: Shelf, rest: Vec<Shelf> }`.
 - Demand the parsed type as the parameter. A domain function that returns an error for malformed input has a parameter type that is too weak.
-- Never derive `Deserialize` on a domain type, since the derive fills private fields without calling the parser. Convert from a [record](#keep-wire-shapes-in-the-adapter). Code without a domain crate may deserialize a type directly when the derive goes through its `TryFrom<String>` with `#[serde(try_from = "String")]`.
+- Convert a domain type from a [record](#keep-wire-shapes-in-the-adapter). A derived `Deserialize` fills private fields without calling the parser. Without a domain crate, `#[serde(try_from = "String")]` sends the derive through the parser.
 
 ## Give Each State Its Own Type
 
-A flag, a status beside data fields, or options that are only ever `Some` together mark a state that has no type yet:
+A flag, a status beside data fields, or options that are only ever `Some` together mark a state that has no type yet, in a private buffer as in a public type:
 
 ```rust,ignore
 // Wrong: 16 combinations of flag and options, three of which are parcels.
@@ -73,7 +89,7 @@ struct Parcel {
 }
 ```
 
-Write one struct per state with exactly the data that state has. The enum over them is for places that hold a parcel in any state:
+Write one struct per state with exactly the data that state has. A state without data is a bare variant. The enum over them is for places that hold a parcel in any state:
 
 ```rust
 // crates/parcel/src/lib.rs
@@ -110,38 +126,44 @@ A transition takes `self`, so the old state is gone once it succeeds. A transiti
 
 ```rust
 // crates/parcel/src/lib.rs
+/// A parcel whose code has matched, so its door may open.
 #[derive(Debug, PartialEq, Eq)]
 #[must_use]
-pub struct Release {
-    compartment: Compartment,
-}
-
-impl Release {
-    #[must_use]
-    pub fn compartment(&self) -> Compartment {
-        self.compartment
-    }
-}
+pub struct Opening(Stored);
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct WrongCode(pub Stored);
 
 impl Stored {
-    pub fn collect(self, presented: &PickupCode, on: Day) -> Result<(Collected, Release), WrongCode> {
-        if self.code != *presented {
-            return Err(WrongCode(self));
+    pub fn collect(self, presented: &PickupCode) -> Result<Opening, WrongCode> {
+        if self.code == *presented {
+            Ok(Opening(self))
+        } else {
+            Err(WrongCode(self))
         }
-        let release = Release { compartment: self.compartment };
-        Ok((Collected { tracking: self.tracking, on }, release))
+    }
+}
+
+impl Opening {
+    #[must_use]
+    pub fn compartment(&self) -> Compartment {
+        self.0.compartment
+    }
+
+    #[must_use]
+    pub fn opened(self, on: Day) -> Collected {
+        Collected { tracking: self.0.tracking, on }
     }
 }
 ```
 
-`Release` is a proof. Its field is private and it has no public constructor, so a locker driver whose `open` takes a `Release` cannot open a compartment before a code has matched. Use such a token wherever one operation may only follow another, and `pub(in path)` where only one module may call.
+`Opening` is a proof. Its field is private and it has no public constructor, so a locker driver whose `open` takes an `&Opening` cannot open a compartment before a code has matched. Use such a type wherever one operation may only follow another, and `pub(in path)` where only one module may call.
+
+A case that cannot happen but still needs an arm shows a type that is too weak. One map from a file to a struct of what is known about it has no such cases; three maps over the same files do.
 
 ## Match Exhaustively
 
-A new variant has to break the build at every place that must decide about it:
+Name every variant in a `match`, so that a new one breaks the build at every place that must decide about it:
 
 ```rust
 // crates/parcel/src/lib.rs
@@ -154,13 +176,13 @@ pub fn occupied(parcel: &Parcel) -> Option<Compartment> {
 }
 ```
 
-`_ =>`, a binding such as `other =>`, and `matches!`, which expands to a `_` arm, all hide the new variant. Deny `clippy::wildcard_enum_match_arm` in domain crates; it reports the first two and misses `matches!`.
+`_ =>`, a binding such as `other =>`, `matches!` and `if let` all hide the new variant. Clippy reports the first two, with `wildcard_enum_match_arm` and `match_wildcard_for_single_variants`. It does not look into a tuple or an `Option`, so write out the variants there.
 
 Leave `#[non_exhaustive]` off domain enums, because it forces a `_` arm on every adapter. A published API that reserves room for new variants is the exception.
 
 ## Keep Wire Shapes in the Adapter
 
-The crate that owns a format owns its shape. It deserializes into a record of primitives and converts that into the domain type:
+The adapter deserializes into a record of primitives and converts that into the domain type:
 
 ```rust
 // crates/parcel-files/src/lib.rs
@@ -194,18 +216,34 @@ impl TryFrom<ParcelRecord> for Parcel {
 }
 ```
 
-Writing is the total direction, `From<&Parcel> for ParcelRecord`. Domain types can then change without touching the file format, and older formats are read in this one conversion. The domain crate has no serde dependency.
+Writing is the total direction, `From<&Parcel> for ParcelRecord`. Older formats are read in this one conversion. The domain crate has no serde dependency.
 
-## Decide First, Then Act
+A format takes part in a decision when it says what to read next, or when its size limits what fits. Its parser and its encoder then belong to [the core](#the-core) and work on bytes in memory.
 
-A decision is a function from values to a value. Time, randomness and configuration arrive as arguments:
+## Values In, Values Out
+
+Every value a decision needs is an argument, the time, the random seed and the bytes read included. What a port trait such as `ParcelRepository` or `Clock` would fetch is an argument as well. The result is a value.
 
 ```rust
 // crates/parcel/src/lib.rs
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HoldPolicy {
-    pub remind_after: u32,
-    pub return_after: u32,
+    remind_after: u32,
+    return_after: u32,
+}
+
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
+#[error("a parcel would go back before anyone is reminded")]
+pub struct RemindsTooLate;
+
+impl HoldPolicy {
+    pub fn new(remind_after: u32, return_after: u32) -> Result<Self, RemindsTooLate> {
+        if remind_after < return_after {
+            Ok(Self { remind_after, return_after })
+        } else {
+            Err(RemindsTooLate)
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -243,14 +281,56 @@ fn review_all(files: &mut ParcelFiles, sms: &SmsGateway, policy: HoldPolicy) -> 
 }
 ```
 
-- Define no `ParcelRepository`, `Clock` or other port trait in the domain. The call would still sit in the middle of the decision, and testing it would take a fake. A returned `Review` is compared with `assert_eq!`.
-- When a decision needs a second read that depends on the first, make it two pure functions with the read between them.
-- When reads and decisions alternate many times, [write a state machine](#write-protocols-sans-io).
-- Take `&[u8]`, `&str` or an iterator of values where a parser would otherwise take `impl Read`.
+Public functions of a core take data: owned values, `&T`, `&str` and `&[T]`. A closure, a function pointer, a trait object, a bounded type parameter, a reader or a future is code of the caller, and calling it runs the shell inside the decision. Inside the crate, closures and generics are free to use.
 
-## Write Protocols Sans-I/O
+A private function follows the same rule: what it changes, it takes by value and returns, together with what it found out. A parameter that it fills in for its caller, such as `effects: &mut Vec<Effect>`, is a result in the wrong place.
 
-In a protocol, each decision depends on the last answer: send, wait, then resend, finish or give up. Write it as a state machine that takes one input and returns the next step. The machine never touches a socket or a clock, which is what [sans-I/O](https://www.firezone.dev/blog/sans-io) means. One read, one decision and one action need only the [plain function](#decide-first-then-act) above.
+## One Wait, One Type
+
+Write the workflow first as if it could wait for the world. Where a later step uses the answer, the function ends and returns two things: what it needs, and a struct with what it has to remember. The struct is named for what it waits for. Its method takes `self` and the answer, and runs to the next wait or to the end.
+
+A reminder goes out by text message. Without a phone number, the address has to be looked up first:
+
+```rust
+// crates/parcel/src/lib.rs
+#[derive(Debug, PartialEq, Eq)]
+#[must_use]
+pub enum Remind {
+    Send { reminder: Reminder },
+    FindAddress { recipient: Recipient, next: FindingAddress },
+}
+
+#[derive(Debug, PartialEq, Eq)]
+#[must_use]
+pub struct FindingAddress {
+    days_left: u32,
+}
+
+pub fn remind(recipient: Recipient, phone: Option<Phone>, days_left: u32) -> Remind {
+    match phone {
+        Some(to) => Remind::Send { reminder: Reminder::Text { to, days_left } },
+        None => Remind::FindAddress { recipient, next: FindingAddress { days_left } },
+    }
+}
+
+impl FindingAddress {
+    #[must_use]
+    pub fn found(self, to: Address) -> Reminder {
+        Reminder::Letter { to, days_left: self.days_left }
+    }
+}
+```
+
+- Several waits in one workflow are several structs. When they ask for different things, each variant of the step carries its own struct as `next`. When all ask for the same, such as a range of bytes, `next` is an enum over them.
+- A wait with a deadline takes an enum: the answer, or `Woke` once the time has come. The STUN client below is one.
+- Ask for everything that can be asked for now. A walk over packages asks for all manifests still missing, takes them in one map, and orders the packages once none is missing. The shell reports a read that failed as an error of its own, never as a missing entry.
+- Ask for a range of bytes that fits the memory limit, and check every offset and length against the size of the file before asking. A result that can outgrow the memory leaves in pieces, as a field of the steps that can have one.
+
+## One Call, One Step
+
+A call takes the state and one thing that happened. It consumes the state and returns a step, an enum. Everything the core wants from the shell is a field of the step: what to send, what to look up, until when to wait. The state that goes on is the field `next`.
+
+The shell can then reach `next` only through a pattern, and Clippy reports a pattern that hides another field behind `..` or `_`. This is why a variant names its fields, why `Send` carries the request, and why a step is an enum even if it has a single variant.
 
 A STUN client asks a server for its own public address over UDP, where packets get lost:
 
@@ -262,83 +342,244 @@ const RESEND_AFTER: Duration = Duration::from_millis(500);
 
 /// A request is out, and no answer has arrived.
 #[derive(Debug, PartialEq, Eq)]
+#[must_use]
 pub struct Waiting {
+    request: Request,
     resend_at: Uptime,
     resends_left: u8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Input {
-    Answer(SocketAddr),
-    Woke(Uptime),
+    Answer { to: Request, address: SocketAddr },
+    Woke,
 }
 
 #[derive(Debug, PartialEq, Eq)]
+#[must_use]
 pub enum Step {
-    Wait(Waiting),
-    Resend(Waiting),
-    Found(SocketAddr),
-    GiveUp,
+    Send { request: Request, until: Uptime, next: Waiting },
+    Wait { until: Uptime, next: Waiting },
+    Found { address: SocketAddr },
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct NoAnswer;
+
+pub fn ask_address(request: Request, now: Uptime) -> Step {
+    send(request, 2, now)
+}
+
+fn send(request: Request, resends_left: u8, now: Uptime) -> Step {
+    let resend_at = now.after(RESEND_AFTER);
+    Step::Send { request, until: resend_at, next: Waiting { request, resend_at, resends_left } }
 }
 
 impl Waiting {
-    #[must_use]
-    pub fn step(self, input: Input) -> Step {
+    pub fn step(self, input: Input, now: Uptime) -> Result<Step, NoAnswer> {
         match input {
-            Input::Answer(address) => Step::Found(address),
-            Input::Woke(now) if now < self.resend_at => Step::Wait(self),
-            Input::Woke(now) => match self.resends_left.checked_sub(1) {
-                None => Step::GiveUp,
-                Some(resends_left) => {
-                    Step::Resend(Self { resend_at: now.after(RESEND_AFTER), resends_left })
-                }
-            },
+            Input::Answer { to, address } if to == self.request => Ok(Step::Found { address }),
+            Input::Answer { .. } | Input::Woke if now < self.resend_at => {
+                Ok(Step::Wait { until: self.resend_at, next: self })
+            }
+            Input::Answer { .. } | Input::Woke => {
+                let resends_left = self.resends_left.checked_sub(1).ok_or(NoAnswer)?;
+                Ok(send(self.request, resends_left, now))
+            }
         }
     }
 }
 ```
 
-`Uptime` is the time since the program started. The shell measures it, parses each packet into an `Input`, and carries out each `Step`:
+`Request` holds the random id that the shell drew for it, and an answer counts only if it names that id. `Uptime` is the time since the program started; `after` adds to it without overflow. The shell is the loop, under blocking I/O and under Tokio alike:
 
 ```rust
 // crates/public-ip/src/main.rs
-fn public_address(stun: &StunSocket) -> Result<Option<SocketAddr>, ShellError> {
-    stun.send_request()?;
-    let mut waiting = Waiting::since(clock::uptime());
+fn public_address(stun: &StunSocket) -> Result<SocketAddr, ShellError> {
+    let mut step = ask_address(random::request(), clock::uptime());
     loop {
-        let input = stun.receive_until(waiting.resend_at())?;
-        waiting = match waiting.step(input) {
-            Step::Wait(next) => next,
-            Step::Resend(next) => {
-                stun.send_request()?;
-                next
+        let (until, waiting) = match step {
+            Step::Send { request, until, next } => {
+                stun.send(request)?;
+                (until, next)
             }
-            Step::Found(address) => return Ok(Some(address)),
-            Step::GiveUp => return Ok(None),
+            Step::Wait { until, next } => (until, next),
+            Step::Found { address } => return Ok(address),
         };
+        let input = stun.receive_until(until)?;
+        step = waiting.step(input, clock::uptime())?;
     }
 }
 ```
 
-- Test a timeout by passing a later `Uptime`. The test needs no socket, no runtime and no sleep.
-- The same machine runs under blocking I/O and under Tokio; only the loop changes.
-- When one input can cause several effects, queue them in the machine and let the shell drain the queue. Firezone's [STUN client](reference/sans-io-example/src/bin/stun_sans_io.rs) and [its version with a timer](reference/sans-io-example/src/bin/stun_sans_io_time.rs) show that interface: `handle_input`, `poll_transmit`, `poll_timeout`, `handle_timeout`. [quinn-proto](reference/quinn/quinn-proto/src/connection/mod.rs) uses it for all of QUIC.
-- For an application instead of a protocol, [crux](reference/crux/docs/src/part-2/effects.md) returns effects as data in the same way.
+- A failure that ends the work and owes nothing more is the `Err` of a `Result`. One that still owes something, such as a last reply or the entries already read, is a variant of the step. A failure that the work survives is an input.
+- Several effects of one call are a list in the step, `effects: Vec<Effect>`, and `Effect` names its fields as well. The shell carries out the whole list before it hands in the next input.
+- When what is sent depends on the moment of sending, "ready to send" is an input, and its step carries the packet.
+- Put `#[must_use]` on the type of a state or step; a function that returns one then needs none.
+- `Input`, `Step` and `Effect` are the words that every core shares. All other names come from the domain.
+- The shell keeps the state in a local variable of its loop. Where a framework keeps it in a field, `std::mem::take` lends it out for the call, and its default is a legal state that does nothing.
+
+## One Enum for Everything That Can Arrive
+
+A packet, a key press, the time and a finished request are variants of one `Input`. The shell decides how to wait for them: a read timeout, a channel or `select!`. In a core with a deadline, the time comes beside every input, because any of them can start one.
+
+The adapter parses what it can parse alone. Bytes that only the state can make sense of, such as half a line or an encrypted packet, are an input too, and the core parses them. Input that is malformed is an input of its own when the domain answers it, as a server answers a bad request, or when its arrival alone means something, as it does for a timer that measures silence. Otherwise the adapter drops it.
+
+An input can arrive in a state that has no use for it:
+
+- It means nothing here, such as an answer to somebody else's request. It shares the arms of `Woke`, as in the STUN client.
+- It comes too early, such as the next request while the last one is being answered. Keep it in a field of the state, and handle it in the step that makes room for it.
+- It comes too late, after the deadline but before the shell reports it. Take it, unless the limit is part of an agreement, such as "within one second"; then guard the arm of the answer with `now`.
+
+## A Request Under Way Is a Value
+
+When other things go on until the answer arrives, the state goes on by itself, and the request is a small value of its own. It leaves in an effect and comes back with its answer in an input:
+
+```rust
+// crates/parcel/src/lib.rs
+/// A payment that is under way.
+#[derive(Debug, PartialEq, Eq)]
+#[must_use]
+pub struct Charging {
+    tracking: TrackingNumber,
+    fee: Cents,
+}
+
+impl Charging {
+    #[must_use]
+    pub fn fee(&self) -> Cents {
+        self.fee
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+#[must_use]
+pub struct Station {
+    parcels: BTreeMap<TrackingNumber, Stored>,
+    fee: Cents,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Input {
+    Entered(PickupCode),
+    Paid(Charging),
+    Declined(Charging),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Effect {
+    Charge { charging: Charging },
+    Open { opening: Opening },
+    Refund { amount: Cents },
+    Show { message: Message },
+}
+
+#[derive(Debug, PartialEq, Eq)]
+#[must_use]
+pub enum Step {
+    Go { next: Station, effects: Vec<Effect> },
+}
+
+impl Station {
+    pub fn step(mut self, input: Input) -> Step {
+        let effects = match input {
+            Input::Entered(code) => vec![self.charge(&code)],
+            Input::Paid(charging) => match self.parcels.remove(&charging.tracking) {
+                Some(parcel) => vec![
+                    Effect::Open { opening: Opening(parcel) },
+                    Effect::Show { message: Message::TakeParcel },
+                ],
+                None => vec![Effect::Refund { amount: charging.fee }],
+            },
+            Input::Declined(_) => vec![Effect::Show { message: Message::Declined }],
+        };
+        Step::Go { next: self, effects }
+    }
+
+    fn charge(&self, code: &PickupCode) -> Effect {
+        match self.parcels.values().find(|parcel| parcel.code == *code) {
+            Some(parcel) => {
+                let charging = Charging { tracking: parcel.tracking.clone(), fee: self.fee };
+                Effect::Charge { charging }
+            }
+            None => Effect::Show { message: Message::UnknownCode },
+        }
+    }
+}
+```
+
+```rust
+// crates/lockers/src/main.rs
+fn serve(mut station: Station, panel: &Panel, payments: &Payments) -> Result<(), ShellError> {
+    while let Some(input) = panel.next_input()? {
+        let Step::Go { next, effects } = station.step(input);
+        station = next;
+        for effect in effects {
+            match effect {
+                Effect::Charge { charging } => payments.start(charging),
+                Effect::Open { opening } => panel.open(&opening)?,
+                Effect::Refund { amount } => payments.refund(amount)?,
+                Effect::Show { message } => panel.show(message)?,
+            }
+        }
+    }
+    Ok(())
+}
+```
+
+- `Charging` has private fields and is not `Clone`, so an answer without a request, or a second answer to one, does not compile.
+- By the time an answer returns, the state has moved on. Find what it belongs to by something that never repeats, and return what an outdated answer calls for, here `Refund`. A tracking number never repeats; a text does, so an editor counts its edits and compares the count.
+- The shell keeps the request and gives the worker a copy of what it reads from it. When the worker dies, the shell still has the request to report as failed. Report it only when it can no longer succeed: a payment that may still go through stays under way. A time limit belongs to the core only when the core does something at that moment, such as sending again.
+- An effect whose failure matters to the domain is a request as well. If the door can jam, the `Opening` comes back in an input, and the parcel inside it returns to the station.
+
+## Every Deadline Moves
+
+After every step, `until` is later than `now`, or there is no deadline. Whatever arrives after the deadline therefore also does the work that is due, unless it is what the deadline waited for: a user who goes on typing does not hold up the ping, and a late pong still counts. A failed attempt moves the deadline as well, and a state that can do nothing at its deadline has none. Test it with a loop that sleeps exactly until the deadline:
+
+```rust
+#[test]
+fn a_silent_server_gets_three_requests() {
+    let (mut now, mut sent_at) = (Uptime::START, Vec::new());
+    let mut step = ask_address(REQUEST, now);
+    loop {
+        let (until, waiting) = match step {
+            Step::Send { request, until, next } => {
+                sent_at.push((now, request));
+                (until, next)
+            }
+            Step::Wait { until, next } => (until, next),
+            Step::Found { address } => panic!("nobody answered as {address}"),
+        };
+        assert!(until > now);
+        now = until;
+        step = match waiting.step(Input::Woke, now) {
+            Ok(step) => step,
+            Err(NoAnswer) => break,
+        };
+    }
+    let second = Uptime::START.after(RESEND_AFTER);
+    let third = second.after(RESEND_AFTER);
+    assert_eq!(sent_at, [Uptime::START, second, third].map(|at| (at, REQUEST)));
+}
+```
+
+A core with several inputs also gets a [property test](test.md#fixtures-and-repeatability): random inputs at random times, late ones included, and after every step a check of what must always hold: the deadline lies ahead, and no parcel is opened twice.
+
+## Bad Input Is an Error Value
+
+Every index, sum and conversion in a core has a form that returns `Option` or `Result`: `get`, `checked_add`, `split_at_checked`, `try_from`. The parser turns the failure into the error that names what was wrong.
+
+The lints below cover indexing, arithmetic, `as`, `unwrap` and `panic!`. These calls panic as well, among others, and no lint knows them: `map[&key]`, `sum`, `product`, `remove`, `drain`, `split_at`, `copy_from_slice`, `chunks`, `BTreeMap::range`, `Duration::from_secs_f64`, and `with_capacity` or `vec![0; n]` with a length taken from the input. Nested input overflows the stack of a function that calls itself, and dropping a deeply nested value does so too: limit the depth.
 
 ## Keep I/O out of the Domain
 
-I/O is anything that makes two calls with equal arguments differ, or that something outside the call can observe:
+I/O is anything that makes two calls with equal arguments differ, or that something outside the call can observe. In a crate without `std`, review looks for what is left: a static or a cell that changes, the address of a value, `log` and `tracing`, the code of a caller, and code under a `cfg` that the build without `std` skips.
 
-- files, sockets, processes and environment variables;
-- `now()` and `elapsed()` on `Instant` and `SystemTime`;
-- random numbers, including the iteration order of `HashMap` and `HashSet`;
-- `println!`, `log` and `tracing`;
-- threads, sleeping and `async fn`;
-- statics that change.
+An `async fn` performs no I/O by itself. It stays out of a core because its paused state is hidden: it has no name, and cannot be printed, compared or built in a test.
 
 ## Split the Crates
 
-Cargo checks this boundary on every build. Each feature gets a pure crate, each kind of I/O an adapter crate, and the binary wires them together:
+Cargo checks this boundary on every build. Each feature gets a pure crate, each outside system an adapter crate, such as one file format or one service, and the binary wires them together. The clock, the arguments and the threads belong to the binary:
 
 ```text
 crates/
@@ -348,19 +589,34 @@ crates/
 └── lockers/        # binary: arguments, configuration, wiring
 ```
 
-Adapters depend on the domain, never on each other. The domain depends on no adapter, its own or another feature's.
+Adapters depend on the domain, never on each other. The domain depends on no adapter, its own or another feature's. What several cores share, such as `Uptime`, is a pure crate too.
 
-The pure crate gives up `std`:
+The root file of a pure crate:
 
 ```rust
 // crates/parcel/src/lib.rs
 #![no_std]
 #![forbid(unsafe_code)]
-#![deny(clippy::wildcard_enum_match_arm)]
+#![deny(missing_debug_implementations)]
+#![cfg_attr(not(test), deny(clippy::wildcard_enum_match_arm))]
+#![cfg_attr(not(test), deny(clippy::match_wildcard_for_single_variants))]
+#![cfg_attr(not(test), deny(clippy::arithmetic_side_effects, clippy::as_conversions))]
+#![cfg_attr(not(test), deny(clippy::indexing_slicing, clippy::string_slice))]
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
+#![cfg_attr(not(test), deny(clippy::panic, clippy::unreachable))]
 
 extern crate alloc;
 #[cfg(test)]
 extern crate std;
+```
+
+`not(test)` leaves the tests free to panic. The crate that runs a core has lines of its own. The last needs Clippy 1.99; leave it out on an older toolchain:
+
+```rust
+// crates/lockers/src/main.rs
+#![deny(clippy::let_underscore_must_use, clippy::unneeded_field_pattern)]
+#![deny(clippy::wildcard_enum_match_arm, clippy::match_wildcard_for_single_variants)]
+#![deny(clippy::rest_pattern_accessible_field)]
 ```
 
 `alloc` has `String`, `Vec`, `Box` and `BTreeMap`; it has no `HashMap`. Dependencies need their `std` feature off, as in `thiserror = { version = "2", default-features = false }`.
@@ -384,49 +640,51 @@ deny = [
 ]
 ```
 
-Publishing changes nothing about the split. `cargo publish --workspace` uploads every member in dependency order, and [uv](https://crates.io/crates/uv-fs) and [rust-analyzer](https://crates.io/crates/ra_ap_base_db) both publish their internals. Path dependencies then need a `version` beside the `path`. Keep an internal crate at `0.0.x`, where every release counts as breaking, and say in its description that it is a component without a stable API.
+With the [rust package](../../gens/rust/README.md), `cargo.crates` declares the edges between members, and gens writes these entries.
 
 ## Mark the Crates That Perform I/O
 
-With the [rust package](../../gens/rust/README.md#io-is-denied-by-default), Clippy denies I/O and printing in every crate. An adapter or a binary opts out at the top of its root file and says what it does:
+With the [rust package](../../gens/rust/README.md#io-is-denied-by-default), Clippy denies I/O and printing in every crate. The package's `clippy.toml` holds the list; without the list the lint has nothing to deny. An adapter or a binary opts out at the top of its root file and says what it does:
 
 ```rust
 // crates/parcel-files/src/lib.rs
 #![expect(clippy::disallowed_methods, reason = "adapter: reads and writes parcel files")]
 ```
 
-Never put this line in a crate that holds decisions, and never lift the lint on a single function there; move the I/O to an adapter instead.
+A decision that needs this line sits in the wrong crate; move the I/O to an adapter.
 
-Code that is not split into crates yet has one root file, which opts out for all of it. Each pure module then takes the denial back, and no nested `expect` can lift it:
+## Bring Existing Code There
+
+Move one decision at a time:
+
+1. Pick a decision that is buried between reads and writes. Collect what it reads into arguments and what it does into a result, and move the function into a pure crate.
+2. Build that crate without `std`, and add the build to CI.
+3. Switch on the lints at the top of its root file. What cannot be fixed at once gets `#[expect(lint, reason = "…")]`.
+4. Give a workflow that waits its steps, and let the shell become a loop.
+
+Until a module has moved, it can take back the opt-out of its crate, and no nested `expect` can lift this:
 
 ```rust
 // src/review.rs
-#![forbid(
-    clippy::disallowed_methods,
-    clippy::disallowed_types,
-    clippy::print_stdout,
-    clippy::print_stderr
-)]
+#![forbid(clippy::disallowed_methods, clippy::disallowed_types)]
 ```
 
-Clippy sees direct calls only: a pure module that calls a helper which reads a file passes. A pure module therefore imports only pure modules and pure crates. `HashMap::new` passes as well; use `BTreeMap`.
+Clippy sees direct calls only: a module that calls a helper which reads a file passes.
 
 ## What Types Do Not Carry
 
+- That the shell carries out every effect needs a test of the shell, with a fake in place of the world, that fails when an effect stays undone.
 - Uniqueness across records, and agreement between a record and the disk, are pure predicates with tests.
 - A parcel past its return date is undesirable and legal. Represent it, and let a decision handle it.
 - A checked wrapper is only as sound as the module around it. Cover its parser with [property tests](test.md#fixtures-and-repeatability).
 
 ## Review Prompts
 
+- Is this the first of the three shapes that fits?
 - Can any public constructor, field, `&mut` accessor or derive produce an invalid value?
-- Does a function check something its parameter type could have guaranteed?
-- Which combinations of flags and options does no feature produce?
-- Would a new variant fail to compile everywhere it needs a decision?
-- Does a protocol wait, send or read the time inside its state machine?
-- Does the domain name a clock, a file, a trait for either, or a serialization attribute?
-- Does a crate or function that holds decisions opt out of the I/O lints?
-- Do the `wasm32v1-none` build and `cargo deny` run in CI?
+- Which combinations of flags, options or maps does no feature produce?
+- Does the shell act on every field of the step?
+- Which answer could arrive late or never, and what happens then?
 
 ## Related
 
