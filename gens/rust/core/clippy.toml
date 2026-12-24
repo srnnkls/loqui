@@ -1,0 +1,46 @@
+disallowed-methods = [
+  "alloc::string::String::with_capacity",
+  "alloc::vec::Vec::reserve",
+  "alloc::vec::Vec::with_capacity",
+  "core::iter::Iterator::product",
+  "core::iter::Iterator::sum",
+  "core::time::Duration::from_secs_f32",
+  "core::time::Duration::from_secs_f64",
+  "slice::split_at",
+  "slice::split_at_mut",
+  "str::split_at",
+]
+disallowed-types = [
+  "core::cell::Cell",
+  "core::cell::LazyCell",
+  "core::cell::OnceCell",
+  "core::cell::RefCell",
+  "core::cell::UnsafeCell",
+  "core::sync::atomic::AtomicBool",
+  "core::sync::atomic::AtomicI16",
+  "core::sync::atomic::AtomicI32",
+  "core::sync::atomic::AtomicI64",
+  "core::sync::atomic::AtomicI8",
+  "core::sync::atomic::AtomicIsize",
+  "core::sync::atomic::AtomicPtr",
+  "core::sync::atomic::AtomicU16",
+  "core::sync::atomic::AtomicU32",
+  "core::sync::atomic::AtomicU64",
+  "core::sync::atomic::AtomicU8",
+  "core::sync::atomic::AtomicUsize",
+]
+
+[disallowed-macros]
+"log::debug".allow-invalid = true
+"log::error".allow-invalid = true
+"log::info".allow-invalid = true
+"log::log".allow-invalid = true
+"log::trace".allow-invalid = true
+"log::warn".allow-invalid = true
+"tracing::debug".allow-invalid = true
+"tracing::error".allow-invalid = true
+"tracing::event".allow-invalid = true
+"tracing::info".allow-invalid = true
+"tracing::span".allow-invalid = true
+"tracing::trace".allow-invalid = true
+"tracing::warn".allow-invalid = true
