@@ -34,9 +34,7 @@ let loqui = import loqui in
       "guides/bash/**",
       "guides/elisp/**",
       "guides/go/**",
-      "guides/python/**",
       "guides/zig/**",
-      "skills/loqui/SKILL.md",
     ]
     in
     # Sources are for lookup, so the form of a guide's page does not hold for them.

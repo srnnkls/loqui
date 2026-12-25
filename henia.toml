@@ -8,5 +8,4 @@ link = true
 disable = [
   "duplicate-content",    # satz holds it
   "duplicate-heading",    # satz holds it
-  "relative-skill-link",  # until SKILL.md gives `henia show` addresses
 ]
