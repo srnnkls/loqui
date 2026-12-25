@@ -66,7 +66,7 @@ Use these implementations as contextual examples when assessing the guides; thei
 - *[Rust](guides/rust/)* — One type per state, parsers at the boundary, decisions in cores without I/O
 - *[Zig](guides/zig/)* — Bounded state transitions, explicit ownership, executable invariants
 - *[Bash](guides/bash/)* — Command patterns, shell scripting, explicit error handling
-- *[Emacs Lisp](guides/elisp/)* — Functional core, explicit editor effects, lexical binding
+- *[Emacs Lisp](guides/elisp/)* — One struct per state, input parsed once at the boundary, decisions in functions without editor effects
 
 ## Principles
 
