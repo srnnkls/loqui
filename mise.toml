@@ -8,11 +8,16 @@
 "github:facebookincubator/scrut" = "0.4.3"
 hk = "2.14.0"
 jactionlint = "2.7.1"
+lychee = "0.24.2"
 ruff = "0.17.6"
 shellcheck = "0.11.0"
 ty = "0.0.107"
 uv = "0.13.9"
 yq = "4.54.3"
+
+[tasks.links]
+description = "Check the web links of every page"
+run = "git ls-files '*.md' ':!tests' | lychee --no-progress --files-from -"
 
 [tasks."test:scrut"]
 description = "Run the scrut suites against the gens on PATH"
