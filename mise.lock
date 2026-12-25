@@ -53,6 +53,23 @@ checksum_source = "mise-versions"
 url = "https://github.com/srnnkls/fas/releases/download/v0.1.0-alpha.15/fas_0.1.0-alpha.15_macos_arm64.tar.gz"
 url_api = "https://api.github.com/repos/srnnkls/fas/releases/assets/647352080"
 
+[[tools."github:srnnkls/henia"]]
+version = "0.1.4"
+backend = "github:srnnkls/henia"
+specifiers = ["0.1.4"]
+
+[tools."github:srnnkls/henia"."platforms.linux-x64"]
+checksum = "sha256:4fb966fb97cf9caa1fcb0633a8af384feb03933e436fdfb0298f0ce61235763a"
+url = "https://github.com/srnnkls/henia/releases/download/v0.1.4/henia-cli-x86_64-unknown-linux-gnu.tar.xz"
+url_api = "https://api.github.com/repos/srnnkls/henia/releases/assets/926486535"
+provenance = "github-attestations"
+
+[tools."github:srnnkls/henia"."platforms.macos-arm64"]
+checksum = "sha256:27556f6fb4ae9f65d046e35dd0a5f67d08732790635dc5458c3bc59fd91b9ff9"
+url = "https://github.com/srnnkls/henia/releases/download/v0.1.4/henia-cli-aarch64-apple-darwin.tar.xz"
+url_api = "https://api.github.com/repos/srnnkls/henia/releases/assets/926486419"
+provenance = "github-attestations"
+
 [[tools."github:srnnkls/nickel"]]
 version = "1.18.0-gens.3"
 backend = "github:srnnkls/nickel"
@@ -85,6 +102,23 @@ provenance = "github-attestations"
 checksum = "sha256:881a41be2312e0cbe2c65fd27ef3b08a0e80fde84132e74d10936afb26c0fdd6"
 url = "https://github.com/srnnkls/phora/releases/download/v0.8.0/phora-aarch64-apple-darwin.tar.xz"
 url_api = "https://api.github.com/repos/srnnkls/phora/releases/assets/913346730"
+provenance = "github-attestations"
+
+[[tools."github:srnnkls/satz"]]
+version = "0.3.1"
+backend = "github:srnnkls/satz"
+specifiers = ["0.3.1"]
+
+[tools."github:srnnkls/satz"."platforms.linux-x64"]
+checksum = "sha256:c2a063b321a46e71497354580048b4f5f09b85f4aac556672021defe09f79f07"
+url = "https://github.com/srnnkls/satz/releases/download/v0.3.1/satz-cli-x86_64-unknown-linux-gnu.tar.xz"
+url_api = "https://api.github.com/repos/srnnkls/satz/releases/assets/912941489"
+provenance = "github-attestations"
+
+[tools."github:srnnkls/satz"."platforms.macos-arm64"]
+checksum = "sha256:9fa18d0587b2f1704b11f7de27da2948f6e93cbb8d06f3dbe4bcfd57c5885da0"
+url = "https://github.com/srnnkls/satz/releases/download/v0.3.1/satz-cli-aarch64-apple-darwin.tar.xz"
+url_api = "https://api.github.com/repos/srnnkls/satz/releases/assets/912941421"
 provenance = "github-attestations"
 
 [[tools.hk]]

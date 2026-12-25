@@ -94,6 +94,14 @@ hooks {
 local data = ###"""
 {
   "fast": {
+    "henia": {
+      "check": "henia lint --strict {{ files }}",
+      "glob": [
+        "skills/**/*.md",
+        "guides/**/*.md",
+        "gens/*/README.md"
+      ]
+    },
     "nickel-format": {
       "check": "nickel format --check {{ files }}",
       "exclude": [
@@ -136,6 +144,127 @@ local data = ###"""
         "pyproject.toml",
         "ruff.toml",
         "ty.toml"
+      ]
+    },
+    "satz-bash": {
+      "check": "satz lint --strict {{ files }}",
+      "exclude": [
+        "gens/common/README.md",
+        "guides/bash/**",
+        "guides/elisp/**",
+        "guides/go/**",
+        "guides/python/**",
+        "guides/zig/**",
+        "skills/loqui/SKILL.md",
+        "guides/*/references.md"
+      ],
+      "glob": [
+        "skills/**/*.md",
+        "guides/bash/**/*.md",
+        "gens/common/README.md",
+        "gens/bash/README.md"
+      ]
+    },
+    "satz-elisp": {
+      "check": "satz lint --strict {{ files }}",
+      "exclude": [
+        "gens/common/README.md",
+        "guides/bash/**",
+        "guides/elisp/**",
+        "guides/go/**",
+        "guides/python/**",
+        "guides/zig/**",
+        "skills/loqui/SKILL.md",
+        "guides/*/references.md"
+      ],
+      "glob": [
+        "skills/**/*.md",
+        "guides/elisp/**/*.md",
+        "gens/common/README.md",
+        "gens/elisp/README.md"
+      ]
+    },
+    "satz-go": {
+      "check": "satz lint --strict {{ files }}",
+      "exclude": [
+        "gens/common/README.md",
+        "guides/bash/**",
+        "guides/elisp/**",
+        "guides/go/**",
+        "guides/python/**",
+        "guides/zig/**",
+        "skills/loqui/SKILL.md",
+        "guides/*/references.md"
+      ],
+      "glob": [
+        "skills/**/*.md",
+        "guides/go/**/*.md",
+        "gens/common/README.md",
+        "gens/go/README.md"
+      ]
+    },
+    "satz-python": {
+      "check": "satz lint --strict {{ files }}",
+      "exclude": [
+        "gens/common/README.md",
+        "guides/bash/**",
+        "guides/elisp/**",
+        "guides/go/**",
+        "guides/python/**",
+        "guides/zig/**",
+        "skills/loqui/SKILL.md",
+        "guides/*/references.md"
+      ],
+      "glob": [
+        "skills/**/*.md",
+        "guides/python/**/*.md",
+        "gens/common/README.md",
+        "gens/python/README.md"
+      ]
+    },
+    "satz-rules": {
+      "check": "satz lint test",
+      "glob": [
+        ".satz/lint/**/*.md",
+        "satz.toml"
+      ]
+    },
+    "satz-rust": {
+      "check": "satz lint --strict {{ files }}",
+      "exclude": [
+        "gens/common/README.md",
+        "guides/bash/**",
+        "guides/elisp/**",
+        "guides/go/**",
+        "guides/python/**",
+        "guides/zig/**",
+        "skills/loqui/SKILL.md",
+        "guides/*/references.md"
+      ],
+      "glob": [
+        "skills/**/*.md",
+        "guides/rust/**/*.md",
+        "gens/common/README.md",
+        "gens/rust/README.md"
+      ]
+    },
+    "satz-zig": {
+      "check": "satz lint --strict {{ files }}",
+      "exclude": [
+        "gens/common/README.md",
+        "guides/bash/**",
+        "guides/elisp/**",
+        "guides/go/**",
+        "guides/python/**",
+        "guides/zig/**",
+        "skills/loqui/SKILL.md",
+        "guides/*/references.md"
+      ],
+      "glob": [
+        "skills/**/*.md",
+        "guides/zig/**/*.md",
+        "gens/common/README.md",
+        "gens/zig/README.md"
       ]
     }
   },

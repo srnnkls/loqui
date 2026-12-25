@@ -28,6 +28,7 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 | `gens/ai/` | the agent packages: `henia` installs the loqui skill and the fas hooks into each harness, `fas` holds the rules they run |
 | `gens.ncl` | the gens registry's name and package directories, and loqui's own gate as a gens project |
 | `skills/loqui/` | the agent skill serving the guides and packages |
+| `.satz/lint/` | the rules the gate holds the skill, guides and package READMEs to, with their limits; `satz.toml` and `henia.toml` choose which run |
 
 ## Resources
 
