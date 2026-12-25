@@ -103,12 +103,12 @@ Read [processes](processes.md) before code that starts a program, a timer or a t
 - Replace a file in one step:
 
 ```elisp
-(defun parcel-write-file (file text)
-  "Replace the contents of FILE by TEXT in one step."
+(defun parcel-write-file (file text &optional coding)
+  "Replace the contents of FILE by TEXT in one step, in CODING or UTF-8."
   (let* ((target (file-truename file))
          (temp (make-temp-file (concat target "."))))
     (unwind-protect
-        (let ((coding-system-for-write 'utf-8-unix)
+        (let ((coding-system-for-write (or coding 'utf-8-unix))
               (write-region-inhibit-fsync nil))
           (write-region text nil temp nil 'silent)
           (set-file-modes temp (or (file-modes target)
@@ -117,7 +117,7 @@ Read [processes](processes.md) before code that starts a program, a timer or a t
       (when (file-exists-p temp) (delete-file temp)))))
 ```
 
-Read it with `coding-system-for-read` bound to `utf-8-unix` around `insert-file-contents`: otherwise one stray byte makes the whole file Latin-1, and the write garbles it.
+Read it with `coding-system-for-read` bound to `utf-8` around `insert-file-contents`: otherwise one stray byte makes the whole file Latin-1, and the write garbles it. Pass `last-coding-system-used` of that read as CODING: a file with Windows line ends keeps them, and your code never sees them.
 
 ## Loading, modes and keys
 
