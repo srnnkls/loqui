@@ -1,14 +1,10 @@
 ---
-description: Form of documents only agents read. Lint one reading path at a time, the skill with the guide of one language; languages repeat each other by design.
+description: Form of documents only agents read. Lint one reading path at a time, the pages one agent reads together; pages of two paths may repeat each other.
 params:
   over-budget: {max-paragraph: 100}
   restated: {min-words: 5, similarity: 0.2}
 data:
-  max-page:
-    .md: 600
-    README.md: 1800
-    guides/rust/README.md: 2500
-    guides/rust/domain.md: 1200
+  max-page: {}
   recap-titles: [summary, recap, takeaways, checklist, review prompts, review questions]
   pointer-titles: [related, see also, further reading, references, sources, primary sources, supporting documentation]
   rule-words: [read, run, put, ask, use, prefer, avoid, never, must, should, do not, keep, choose, make, write, group, treat, only, nothing]
@@ -175,7 +171,7 @@ Target Go 1.27.
 
 ## over-budget
 
-Prose words of a page and of a paragraph; code spans, code blocks and links' destinations are left out. `max-page` maps a part of a page's path to its limit; the largest that matches holds.
+Prose words of a page and of a paragraph; code spans, code blocks and links' destinations are left out. `max-page` in `satz.toml` maps a part of a page's path to its limit; the largest that matches holds.
 
 ```sq
 (rule over-budget

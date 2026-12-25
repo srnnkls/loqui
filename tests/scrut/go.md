@@ -45,6 +45,16 @@ $ go_project own-go 'release-please.release = '"'"'Off, mise.tools.go = "1.26.4"
 clean
 ```
 
+## The lint settings
+
+`golangci-lint.config` holds golangci-lint's settings as values. The module's path fills the two
+settings that name it, and a project extends a list with `@`.
+
+```scrut
+$ go_project linted 'release-please.release = '"'"'Off, golangci-lint.config.linters.settings.gosec.excludes = loqui.go.golangci-lint.config.linters.settings.gosec.excludes @ ["G404"],' && gens_sync linted >/dev/null && yq -o json -I 0 '[.formatters.settings.goimports.local-prefixes, .linters.settings.wrapcheck.ignore-package-globs, .linters.settings.gosec.excludes, .linters.settings.gochecksumtype]' linted/.golangci.yml
+[["example.com/linted"],["example.com/linted/*"],["G204","G304","G404"],{"default-signifies-exhaustive":false}]
+```
+
 ## The release a module declares
 
 `release-please.release` names what a release builds and the version it counts from; a sync never reads git

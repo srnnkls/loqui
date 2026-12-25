@@ -26,9 +26,9 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 | `gens/cli/` | the command-line test packages: `scrut` starts each block of a scrut suite without git's hook environment, in a home of its own |
 | `gens/git/` | the git packages: `gh-settings` holds the default branch to CI's gate checks |
 | `gens/ai/` | the agent packages: `henia` installs the loqui skill and the fas hooks into each harness, `fas` holds the rules they run |
+| `gens/agent-docs/` | the lint of the text agents read, with satz and henia: its [rules, limits and options](gens/agent-docs/README.md) |
 | `gens.ncl` | the gens registry's name and package directories, and loqui's own gate as a gens project |
 | `skills/loqui/` | the agent skill serving the guides and packages |
-| `.satz/lint/` | the rules the gate holds the skill, guides and package READMEs to, with their limits; `satz.toml` and `henia.toml` choose which run |
 
 ## Resources
 
@@ -65,12 +65,12 @@ Use these implementations as contextual examples when assessing the guides; thei
 
 ## Languages
 
-- *[Python](guides/python/)* — Types first, composition over inheritance, feature-based organization
-- *[Go](guides/go/)* — Interfaces for abstraction, packages for namespacing, errors as values
+- *[Python](guides/python/)* — One type per state, input parsed once at the boundary, decisions in modules without I/O
+- *[Go](guides/go/)* — One type per state, input parsed once at the boundary, decisions in packages without I/O
 - *[Rust](guides/rust/)* — One type per state, parsers at the boundary, decisions in cores without I/O
 - *[Zig](guides/zig/)* — Bounded state transitions, explicit ownership, executable invariants
 - *[Bash](guides/bash/)* — Command patterns, shell scripting, explicit error handling
-- *[Emacs Lisp](guides/elisp/)* — Functional core, explicit editor effects, lexical binding
+- *[Emacs Lisp](guides/elisp/)* — One struct per state, input parsed once at the boundary, decisions in functions without editor effects
 
 ## Principles
 

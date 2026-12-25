@@ -45,9 +45,13 @@ in
           gens.facts.go.module
         else
           std.fail_with "golangci-lint.module: the project has no go.mod declaring a module; set golangci-lint.module in gens.ncl",
-    outputs = {
-      ".golangci.yml" = (import "golangci.yml" as 'Template) { module = golangci-lint.module },
-    },
+    config =
+      gens.defaults (import "golangci.yml")
+      & {
+        formatters.settings.goimports.local-prefixes | default = [golangci-lint.module],
+        linters.settings.wrapcheck.ignore-package-globs | default = ["%{golangci-lint.module}/*"],
+      },
+    outputs | not_exported = { ".golangci.yml" = std.serialize 'Yaml golangci-lint.config },
   },
 
   goreleaser =

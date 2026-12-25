@@ -3,3 +3,9 @@ enable = ["bold-run-in-head", "bold-emphasis", "caps-emphasis"]
 
 [lint.config.duplicate-content]
 min-words = 5
+
+[lint.config.over-budget.max-page]
+".md" = 600
+"README.md" = 1800
+"guides/rust/README.md" = 2500
+"guides/rust/domain.md" = 1200

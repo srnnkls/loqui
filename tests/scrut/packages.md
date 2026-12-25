@@ -19,7 +19,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 LICENSE created
    1 hk.pkl created
   23 mise.toml created
-  17 ruff.toml created
+  29 ruff.toml created
    1 ty.toml created
 ```
 
@@ -166,8 +166,8 @@ A module set in `gens.ncl` overrides it, and, with `mise.tools.go`, stands in fo
 $ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n& { golangci-lint.module = "example.com/demo", mise.tools.go = "1.27.0" }\n' >gomod/gens.ncl && gens_sync gomod | grep -E '^\.golangci\.yml|golangci-lint:' && grep -n 'example.com' gomod/.golangci.yml
 .golangci.yml: created, set through the package, from values the project sets
 mise.toml#tools.golangci-lint: created "2.15.0", set through the package, from values the project sets
-18:        - example.com/demo
-66:        - example.com/demo/*
+12:      - example.com/demo
+75:      - example.com/demo/*
 ```
 
 Without either, the sync fails and writes none of the packages' files.

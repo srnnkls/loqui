@@ -1,162 +1,91 @@
 ---
-paths: "**/*.py, **/pyproject.toml"
+paths: "**/*.py"
 ---
 
-# Python Async/IO
+# Python: async and waiting
 
-Async/await patterns, I/O operations, streaming data, and concurrency.
+Read the [opening page](README.md) first: its rules hold here too.
 
-## Core Commands
+## Tasks
 
-### Async ONLY for I/O-Bound Operations
+- Make a function `async` only when it awaits I/O, not because its caller is.
+- Start concurrent work in an `asyncio.TaskGroup`, not with `gather`. One failure cancels the rest and arrives in an `ExceptionGroup`: `except LoanError` around the group misses it, `except* LoanError` takes it. Write no `return`, `break`, `continue` or `raise` inside `except*`: keep the group in a name and go on after it.
+- Let a task that may fail alone catch its own failure by name and return it.
+- Bound running tasks with `asyncio.Semaphore(n)` and queued work with `asyncio.Queue(maxsize=n)`. End the workers with `queue.shutdown()` once every producer is done, and let each return on `asyncio.QueueShutDown`: in a `TaskGroup` it cancels those still at work.
+- Close an async generator that a loop may leave early, `async with aclosing(rows()) as items:`; otherwise its `finally` runs at some later time.
+- Keep a reference to every task and look at its result; the failure of one that nobody awaits is reported only at garbage collection.
+- What was read before an `await` can be out of date after it: ten tasks that each add 1 gave 1. Check again under an `asyncio.Lock`, or change the value without an `await` between.
 
-```python
-# ✓ Async for I/O
-async def fetch_user_data(user_id: str) -> UserData:
-    async with httpx.AsyncClient() as client:
-        return await client.get(f"/users/{user_id}")
+## Deadlines
 
+- Put one `asyncio.timeout(seconds)` around every whole request. The timeout of httpx or of a socket bounds single reads, so a server that sends a byte now and then holds the client for ever.
+- Catch both `TimeoutError` and `httpx.TimeoutException` around it, and call `raise_for_status()`.
+- A deadline cancels the wait, not the work. A thread of `to_thread` runs on; for a child process call `kill()` and `wait()` in `finally` while its `returncode` is `None`; on one that has ended `kill()` raises. Code that never awaits outlasts its deadline.
+- A deadline fires once: give an `await` in `finally` or in a rollback its own.
+- Never swallow `CancelledError`: `except BaseException` raises again, and `suppress(asyncio.CancelledError)` loses the deadline. Wait for a task you cancelled yourself with `asyncio.wait({task})`.
+- In synchronous code compare `time.monotonic()` after each chunk.
 
-# ✘ WRONG: Blocking I/O
-async def bad():
-    return requests.get(url)  # Blocks event loop!
-```
+## Blocking work
 
-**Use async for:** Network I/O, async file I/O, concurrent operations
-**DON'T use for:** CPU-bound work, pure computation
+- Call nothing that blocks in `async def`. The lints see `open`, `time.sleep` and `subprocess`, but neither `sqlite3` nor a plain function of your own that performs I/O. Put the whole job into one `asyncio.to_thread`, with `sqlite3` from connect to close.
+- Run a long computation in `asyncio.to_thread` to keep the loop alive, in a `ProcessPoolExecutor` to make it faster too.
 
-### ALWAYS Set Timeouts
+## Transactions
 
-```python
-# ✓ MUST have timeout
-async def fetch(url: str) -> Response:
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        return await client.get(url)
-```
-
-### USE TaskGroup for Structured Concurrency
+Roll back on `BaseException`: a deadline arrives as `CancelledError`, which `except Exception` lets pass.
 
 ```python
-# ✓ TaskGroup for concurrent ops
-async def process_users(user_ids: list[str]) -> list[UserData]:
-    async with asyncio.TaskGroup() as group:
-        tasks = [group.create_task(fetch_user_data(uid)) for uid in user_ids]
-    return [task.result() for task in tasks]
-```
-
-**TaskGroup cancels remaining tasks if any fails. Document this behavior.**
-
-### NEVER Mix Blocking I/O
-
-**Blocking I/O freezes the event loop.**
-
-```python
-# ✘ WRONG: Blocks event loop
-async def bad():
-    requests.get(url)  # FORBIDDEN
-    open("file").read()  # FORBIDDEN
-    time.sleep(1)  # FORBIDDEN
-
-
-# ✓ Use async alternatives
-async def good():
-    async with httpx.AsyncClient() as client:
-        await client.get(url)
-    await asyncio.sleep(1)
-```
-
-### Keep Async Boundaries Explicit
-
-**CPU logic stays sync. Only I/O is async.**
-
-```python
-# ✓ Explicit boundaries
-async def handle_request(request: Request) -> Response:
-    user_data = await fetch_user_data(request.user_id)  # Async I/O
-    result = process_data(user_data)  # Sync CPU work
-    await save_result(result)  # Async I/O
-    return Response(data=result)
-
-
-def process_data(data: UserData) -> ProcessedData:
-    """Sync - no I/O."""
-    return ProcessedData(...)
-```
-
-**DON'T make functions async just because caller is async.**
-
-### Generators vs Lists
-
-**Generators for streams, lists for small collections.**
-
-```python
-# ✓ Generator for large streams
-def read_logs(path: Path) -> Iterator[LogEntry]:
-    with path.open() as f:
-        for line in f:
-            if entry := parse_log_line(line):
-                yield entry
-
-
-# ✓ List for small, reusable data
-def get_active_users(users: list[User]) -> list[User]:
-    return [u for u in users if u.is_active]
-```
-
-**Pydantic: Use `Sequence[T]` NOT `Iterable[T]` (Iterable becomes generator!)**
-
-### Async Context Managers & Generators
-
-```python
-# ✓ Async context manager
 @asynccontextmanager
-async def database_transaction(pool: Pool) -> AsyncIterator[Connection]:
-    conn = await pool.acquire()
+async def transaction(connection: Connection) -> AsyncGenerator[None]:
+    await connection.execute("BEGIN")
     try:
-        await conn.execute("BEGIN")
-        yield conn
-        await conn.execute("COMMIT")
-    except Exception:
-        await conn.execute("ROLLBACK")
+        yield
+        await connection.execute("COMMIT")
+    except BaseException:
+        async with asyncio.timeout(5):
+            await connection.execute("ROLLBACK")
         raise
-    finally:
-        await pool.release(conn)
-
-
-# ✓ Async generator for streaming
-async def stream_logs(source: str) -> AsyncIterator[LogEntry]:
-    async with httpx.AsyncClient() as client:
-        async with client.stream("GET", f"/logs/{source}") as response:
-            async for line in response.aiter_lines():
-                if entry := parse_log_line(line):
-                    yield entry
 ```
 
----
+Finish writes that belong together in one task you keep: `await asyncio.shield(task)`, and on `CancelledError` run `await asyncio.wait({task})` and `task.result()` before you raise again. The end of the loop cancels a task that nobody awaits.
 
-## Summary
+## A core that waits
 
-- **DO** use async ONLY for I/O-bound operations
-- **DO** ALWAYS set timeouts on async I/O
-- **DO** use TaskGroup for structured concurrency
-- **DO** document TaskGroup cancellation behavior
-- **DO** keep async boundaries explicit (CPU work stays sync)
-- **DO** use generators for large streams, lists for small collections
-- **DO** use `Sequence[T]` in Pydantic models (NOT `Iterable[T]`)
-- **DO** use async context managers for resource lifecycle
-- **DO** use async generators for streaming data
-- **NEVER** mix blocking I/O in async functions (`requests`, `open()`, `time.sleep()`)
-- **NEVER** make functions async unnecessarily (no awaits = shouldn't be async)
-- **NEVER** forget timeouts (can hang indefinitely)
+Also called sans-I/O. Where the program waits between attempts, write one frozen dataclass per wait. Its method takes the failure and returns the next attempt or the end; the shell sleeps and sends. Where something else can arrive meanwhile, write `step(self, message, now)`, which returns a union of steps. A coroutine is no core, and neither is a generator that awaits.
 
----
+```python
+PAUSES = (1.0, 5.0)
+LONGEST = 60.0
 
-## Related
 
-- **python-errors**: Result types for async error coordination
-- **python-control-flow**: Generators vs lists
+@dataclass(frozen=True, kw_only=True)
+class Sending:
+    pauses_left: tuple[float, ...]
 
-## Supporting Documentation
+    def failed(self, why: NotSent) -> Attempt | GaveUp:
+        match why:
+            case UnknownNumber():
+                return GaveUp()
+            case Busy(retry_after=retry_after):
+                if not self.pauses_left:
+                    return GaveUp()
+                pause, *rest = self.pauses_left
+                after = pause if retry_after is None else min(retry_after, LONGEST)
+                return Attempt(after=after, next=Sending(pauses_left=tuple(rest)))
+            case _:
+                assert_never(why)
 
-- `patterns.md`: TaskGroups, async context managers, async generators
-- `pitfalls.md`: Event loop blocking, exhausted generators, missing timeouts
+
+@dataclass(frozen=True, kw_only=True)
+class Attempt:
+    after: float
+    next: Sending
+
+
+def first_attempt() -> Attempt:
+    return Attempt(after=0.0, next=Sending(pauses_left=PAUSES))
+```
+
+## Tests
+
+Order tasks in a test by events, not by sleeping, and hand the shell the function that sleeps.
