@@ -54,20 +54,20 @@ url = "https://github.com/srnnkls/fas/releases/download/v0.1.0-alpha.15/fas_0.1.
 url_api = "https://api.github.com/repos/srnnkls/fas/releases/assets/647352080"
 
 [[tools."github:srnnkls/henia"]]
-version = "0.1.4"
+version = "0.1.5"
 backend = "github:srnnkls/henia"
-specifiers = ["0.1.4"]
+specifiers = ["0.1.5"]
 
 [tools."github:srnnkls/henia"."platforms.linux-x64"]
-checksum = "sha256:4fb966fb97cf9caa1fcb0633a8af384feb03933e436fdfb0298f0ce61235763a"
-url = "https://github.com/srnnkls/henia/releases/download/v0.1.4/henia-cli-x86_64-unknown-linux-gnu.tar.xz"
-url_api = "https://api.github.com/repos/srnnkls/henia/releases/assets/926486535"
+checksum = "sha256:a86de014529a7388e5a8c77b6bc296ab2d394e76b95ea2d30fc241a387c1fe61"
+url = "https://github.com/srnnkls/henia/releases/download/v0.1.5/henia-cli-x86_64-unknown-linux-gnu.tar.xz"
+url_api = "https://api.github.com/repos/srnnkls/henia/releases/assets/943024289"
 provenance = "github-attestations"
 
 [tools."github:srnnkls/henia"."platforms.macos-arm64"]
-checksum = "sha256:27556f6fb4ae9f65d046e35dd0a5f67d08732790635dc5458c3bc59fd91b9ff9"
-url = "https://github.com/srnnkls/henia/releases/download/v0.1.4/henia-cli-aarch64-apple-darwin.tar.xz"
-url_api = "https://api.github.com/repos/srnnkls/henia/releases/assets/926486419"
+checksum = "sha256:4bb7cff9a3e64e58eaef65df0f9f1706744053596260339550959fbfc4af44c9"
+url = "https://github.com/srnnkls/henia/releases/download/v0.1.5/henia-cli-aarch64-apple-darwin.tar.xz"
+url_api = "https://api.github.com/repos/srnnkls/henia/releases/assets/943024182"
 provenance = "github-attestations"
 
 [[tools."github:srnnkls/nickel"]]
