@@ -29,13 +29,13 @@ Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
 ## I/O is denied by default
 
-Every crate is pure until it says otherwise. The lint table denies `disallowed_methods`, `disallowed_types`, `print_stdout` and `print_stderr`, and `clippy.toml` lists the standard library's portable I/O, clocks, environment, processes, threads and random hashing for the first two. An adapter names the lints it needs at the top of its file, and [domain modeling](../../guides/rust/domain.md#mark-the-crates-that-perform-io) says which crates may:
+Every crate is pure until it says otherwise. The lint table denies `disallowed_methods`, `disallowed_types`, `print_stdout` and `print_stderr`, and `clippy.toml` lists the standard library's portable I/O, clocks, environment, processes and threads for the first two, and `RandomState`, which a `HashMap` uses without naming it. An adapter names the lints it needs [at the top of its file](../../guides/rust/README.md#lints):
 
 ```rust
 #![expect(clippy::disallowed_methods, reason = "adapter: reads parcel files")]
 ```
 
-A binary, each file in `tests/` and each example is a crate of its own. An `expect` whose lint never fires fails the gate, so a crate that stops performing I/O loses the line. Printing in tests is allowed. `std::fs::set_times` exists from Rust 1.99; Clippy on an older toolchain warns that it cannot find it.
+A binary, each file in `tests/` and each example is a crate of its own. An `expect` whose lint never fires fails the gate, so a crate that stops performing I/O loses the line. `#[test]` functions and `#[cfg(test)]` modules may print; a helper outside them may not. `std::fs::set_times` exists from Rust 1.99; Clippy on an older toolchain warns that it cannot find it.
 
 A project adds the I/O of its own dependencies to the package's lists, and the `std::os` types it could reach, which the package leaves out because Clippy warns about a path the target lacks:
 
@@ -47,7 +47,7 @@ A project that is not ready for this sets the lints back in `gens.ncl`, as in `c
 
 ## Cores
 
-`cargo.crates.<name>.core = true` marks a member as a pure crate, as [domain modeling](../../guides/rust/domain.md#split-the-crates) describes it. Its root file then needs no Clippy lines; the gate checks it:
+`cargo.crates.<name>.core = true` marks a member as a pure crate, as [the guide](../../guides/rust/README.md#crates) describes it. Its root file then needs no Clippy lines; the gate checks it:
 
 ```nickel
 cargo.crates = {

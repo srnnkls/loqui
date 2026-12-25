@@ -2,196 +2,43 @@
 paths: "**/*.rs, **/Cargo.toml"
 ---
 
-# Rust Unsafe
+# Unsafe, Foreign Functions and Macros
 
-A safe API must uphold its safety invariants for every input that safe Rust can supply. Keep unsafe operations small, document the proof, and prefer an existing safe abstraction when it meets the requirement.
+Use the safe operation first: `get`, `fill`, `std::array::from_fn`, and outside a core `copy_from_slice`. Write a function, a generic or a `const fn` before a macro.
 
-## Establish a Sound Boundary
+## Unsafe
 
-A comment saying “the caller ensures the pointer is valid” cannot make a safe function accepting arbitrary raw pointers sound. Accept a slice when that expresses the operation:
+- Keep unsafe code in one small module with a safe interface and private fields. A core forbids it, so there it moves to a crate of its own, marked as a core too, without the line `#![forbid(unsafe_code)]`.
+- Make a safe function sound for every input that safe code can pass. Otherwise it is an `unsafe fn` whose `# Safety` section names every duty.
+- Check unconditionally: a release build leaves `debug_assert!` out.
+- Trust no `Ord`, `len`, `Clone` or closure of a caller: it may lie or panic, so set a length after the writes. Trust no destructor either: `mem::forget` is safe.
+- Name in `// SAFETY:` the fact relied on: allocation, initialization, lifetime, aliasing or synchronization.
+- Give `from_raw_parts` a non-null, aligned pointer even for a length of zero, `NonNull::dangling()`. The range is one allocation, initialized, at most `isize::MAX` bytes, and nothing else writes it meanwhile, nor reads it for `from_raw_parts_mut`; a check of the address range proves none of this.
+- Borrow a view as a slice. Tie a stored raw pointer to its source with `PhantomData<&'a [T]>`. Return no lifetime that no input carries.
+- Write `unsafe impl Send` or `Sync` only with the fact that makes it true, never to silence an error.
+- Call `assume_init` only where every path has written the value. `MaybeUninit` drops nothing: clean up with `std::mem::DropGuard`. Write a field of uninitialized memory in two blocks, `let field = unsafe { &raw mut (*pointer).field };` and `unsafe { field.write(value) };`, not through a reference or with `=`.
+- Zeroed memory is no valid reference, `NonZero`, function pointer or enum without a variant 0; arbitrary bytes are no valid `bool`, `char` or enum.
+- Use `get_unchecked` only after a measurement of the real workload.
+- Test empty buffers, zero-sized types and the limits of the arithmetic, all with valid input, under `cargo +nightly miri test`. Miri checks only what ran.
 
-```rust
-fn clear(bytes: &mut [u8]) {
-    bytes.fill(0);
-}
+## Foreign functions
 
-let mut bytes = [1, 2, 3];
-clear(&mut bytes);
-assert_eq!(bytes, [0, 0, 0]);
-```
+- Write `unsafe extern "C" { … }`, with `safe fn` for a function without preconditions.
+- Write `#[unsafe(no_mangle)]`, and the same for `export_name`, `link_section` and `naked`. Say in `// SAFETY:` who keeps an exported name unique in the program.
+- Generate the declarations with `bindgen`, and the header of your own functions with `cbindgen`. Compare a signature written by hand with the foreign header; the compiler cannot. A newtype that crosses, or that a pointer cast reaches, is `repr(transparent)`, a struct `repr(C)`.
+- Take a C enum as its integer and convert it, and a function pointer that may be null as `Option<extern "C" fn(…)>`.
+- Free memory on the side that allocated it: export a function that takes the pointer back, and give `from_raw` only what this program's `into_raw` returned.
+- Catch a panic inside an `extern "C"` function with `catch_unwind` and return an error code: one that leaves it ends the process.
+- Detect a CPU feature before the call of a `#[target_feature]` function.
+- Take `&raw mut X` of a `static mut`.
 
-If interoperability requires raw inputs, expose the caller obligations through an `unsafe fn` and a complete contract:
+## Macros
 
-```rust
-#![deny(unsafe_op_in_unsafe_fn)]
-
-/// Clears a caller-owned buffer.
-///
-/// # Safety
-///
-/// `ptr` must be non-null and aligned, even when `len` is zero. It must
-/// identify `len` initialized bytes within one allocation, valid for reads
-/// and writes for this call. No other pointer may access those bytes during
-/// the call. `len` must not exceed `isize::MAX`, and the addressed range
-/// must not wrap around the address space.
-pub unsafe fn clear_raw(ptr: *mut u8, len: usize) {
-    // SAFETY: The caller establishes the validity, size, and exclusive-access
-    // requirements of from_raw_parts_mut for the duration of this call.
-    let bytes = unsafe { std::slice::from_raw_parts_mut(ptr, len) };
-    bytes.fill(0);
-}
-
-let mut bytes = [1, 2, 3];
-// SAFETY: This array provides initialized, exclusive storage for three bytes.
-unsafe { clear_raw(bytes.as_mut_ptr(), bytes.len()) };
-assert_eq!(bytes, [0, 0, 0]);
-```
-
-For generic `T`, initialization and alignment concern `T`, and the total byte size is `len * size_of::<T>()`. Non-null and alignment requirements also apply to zero-sized types. An address-range check alone cannot establish allocation validity or exclusivity. Use the exact contract of [`from_raw_parts_mut`](https://doc.rust-lang.org/std/slice/fn.from_raw_parts_mut.html).
-
-## Tie Views to Their Storage
-
-Prefer a normal slice for a borrowed view. When an internal representation needs a raw pointer, encode its relationship to the source rather than manufacturing an unconstrained lifetime:
-
-```rust
-use std::marker::PhantomData;
-
-struct SliceView<'a, T> {
-    ptr: *const T,
-    len: usize,
-    source: PhantomData<&'a [T]>,
-}
-
-impl<'a, T> SliceView<'a, T> {
-    fn new(slice: &'a [T]) -> Self {
-        Self { ptr: slice.as_ptr(), len: slice.len(), source: PhantomData }
-    }
-
-    fn as_slice(&self) -> &[T] {
-        // SAFETY: new obtains this range from a valid slice. The private
-        // fields preserve that range, and 'a keeps its shared borrow valid.
-        unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
-    }
-}
-
-let storage = [10, 20];
-let view = SliceView::new(&storage);
-assert_eq!(view.as_slice(), &storage);
-```
-
-`PhantomData` records a type relationship; it does not validate arbitrary raw inputs. All constructors, mutation paths, and unsafe implementations must preserve the representation's invariant. Review auto traits and variance if the abstraction grows; do not add `Send` or `Sync` implementations merely to silence an error.
-
-## Explain Every Unsafe Operation
-
-An unsafe function declares obligations for callers; an unsafe block discharges obligations for operations inside it. Edition 2024 enables `unsafe_op_in_unsafe_fn` as a warning by default. Use explicit blocks and consider denying the lint in the project:
-
-```rust
-#![deny(unsafe_op_in_unsafe_fn)]
-
-/// Reads one byte without bounds checking.
-///
-/// # Safety
-/// `index` must be less than `bytes.len()`.
-pub unsafe fn read_unchecked(bytes: &[u8], index: usize) -> u8 {
-    debug_assert!(index < bytes.len());
-    // SAFETY: The caller guarantees the index is in bounds in all builds.
-    unsafe { *bytes.get_unchecked(index) }
-}
-```
-
-The debug assertion helps detect a broken contract; it does not establish a safe API's precondition in release builds. A safe wrapper must check its inputs with an unconditional check or derive their validity from an existing invariant. Safety comments should explain the allocation, initialization, lifetime, aliasing, or synchronization facts the operation relies on.
-
-## Use Safe Operations First
-
-Safe code can often express the same work without an unsafe proof:
-
-```rust
-fn get(bytes: &[u8], index: usize) -> Option<u8> {
-    bytes.get(index).copied()
-}
-
-fn sum_range(bytes: &[u8], start: usize, end: usize) -> u8 {
-    bytes[start..end].iter().fold(0, |sum, byte| sum.wrapping_add(*byte))
-}
-
-fn copy_prefix(source: &[u8], destination: &mut [u8]) {
-    destination[..source.len()].copy_from_slice(source);
-}
-```
-
-These functions have safe failure behavior for out-of-range access. Introduce unchecked indexing only with evidence that it improves the relevant workload and a proof that covers every index. Keep synchronization, aliasing, and pointer arithmetic inside a small module whose safe interface preserves the invariant.
-
-## Initialization and Valid Representations
-
-Uninitialized storage is not an initialized value. `MaybeUninit<T>` supports staged initialization; `assume_init` requires a valid `T` on every path that reaches it:
-
-```rust
-use std::mem::MaybeUninit;
-
-let mut slots: [MaybeUninit<u32>; 4] = [const { MaybeUninit::uninit() }; 4];
-for (index, slot) in slots.iter_mut().enumerate() {
-    slot.write(index as u32);
-}
-// SAFETY: Every element was initialized by the completed loop above.
-let values = slots.map(|slot| unsafe { slot.assume_init() });
-assert_eq!(values, [0, 1, 2, 3]);
-```
-
-For types with destructors, account for initialized elements if construction fails or unwinds; `MaybeUninit` does not drop their contents automatically. Prefer `std::array::from_fn` or a `Vec` when those safe APIs suffice.
-
-Distinguish an all-zero representation from allowing every bit pattern:
-
-| Type                     | Is the all-zero representation valid?     | Are all bit patterns valid?    |
-| ------------------------ | ----------------------------------------- | ------------------------------ |
-| Primitive integers       | Yes                                       | Yes                            |
-| `bool`                   | Yes: `false`                              | No: only 0 and 1               |
-| `char`                   | Yes: `'\0'`                               | No: only Unicode scalar values |
-| References, `NonZeroU32` | No                                        | No                             |
-| Enums                    | Depends on the type's validity and layout | Depends on the type            |
-
-An unsafe trait promising zero-initializability must document precisely that guarantee; it must not conflate it with arbitrary-byte validity. Prefer an established abstraction with a suitable contract to inventing one for a single initialization site. See [`mem::zeroed`](https://doc.rust-lang.org/std/mem/fn.zeroed.html) and the [Reference's invalid-value rules](https://doc.rust-lang.org/reference/behavior-considered-undefined.html).
-
-## Foreign Interfaces and Unsafe Attributes
-
-Edition 2024 requires `unsafe extern` blocks. The author must verify the ABI and declarations against the foreign definitions. `link_name` is an ordinary attribute on a foreign item:
-
-```rust,no_run
-use std::ffi::{c_char, c_int};
-
-unsafe extern "C" {
-    #[link_name = "puts"]
-    fn c_puts(text: *const c_char) -> c_int;
-}
-
-// SAFETY: c"hello" supplies a live, NUL-terminated C string. This declaration
-// assumes the target provides the C puts function with the signature above.
-unsafe { c_puts(c"hello".as_ptr()) };
-```
-
-The attributes requiring `#[unsafe(...)]` are `no_mangle`, `export_name`, and `link_section`. Their obligations concern the linker and target environment, not just Rust types. For example, an exported name must not collide with another symbol:
-
-```rust,no_run
-// SAFETY: The embedding application's symbol namespace reserves this name
-// for this function, whose signature matches its documented C interface.
-#[unsafe(export_name = "example_rust_api_version")]
-pub extern "C" fn api_version() -> u32 {
-    1
-}
-```
-
-Changing the syntax does not verify the ABI, symbol uniqueness, or section placement. See [unsafe attributes](https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-attributes.html) and [extern blocks](https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-extern.html).
-
-A newtype is not automatically FFI-compatible with its inner type; use a suitable `repr(transparent)` or `repr(C)` contract. CPU-feature-specific functions also retain target-feature calling requirements: a safe declaration with `#[target_feature]` is not blanket permission to call it on unsupported hardware. See the [Reference on target features](https://doc.rust-lang.org/reference/attributes/codegen.html#the-target_feature-attribute).
-
-## Review and Validation
-
-Check valid ranges, alignment, initialized values, live allocations, aliasing, synchronization, and panic paths. Exercise empty buffers, zero-sized types, and boundary arithmetic using valid inputs. Do not execute examples known to cause undefined behavior as ordinary tests.
-
-Run relevant tests with Miri when supported, and use sanitizers or FFI integration tests for the boundaries they cover. A passing run checks exercised executions; it is not a proof of soundness. The [Rustonomicon](https://doc.rust-lang.org/nomicon/) provides the broader model.
-
-## Related
-
-- [Ownership](ownership.md): borrowed views and valid replacement states
-- [Edition 2024](edition.md): migration steps
-- [Testing](test.md): native validation and doctests
-- [Source examples](resources.md): redb's guarded storage APIs
+- Bind each input expression once and use the name; repeating the token runs it twice.
+- Parenthesize a `$($t:tt)*` and an interpolated `syn::Expr` before an operator. A `$x:expr` keeps its own grouping.
+- Reach the own crate by `$crate::`, everything else by a full path. For callers without `std`, re-export under `$crate::__private`; that module is part of the public contract.
+- Pass on `$(#[$attribute:meta])*` and `$visibility:vis`, for the item and its fields.
+- Put an arm that starts with `const` or `_` before the `$x:expr` arm, which takes both in edition 2024.
+- Carry the generics, bounds and lifetimes of the input through a derive.
+- Return `syn::Error::new_spanned(…).to_compile_error()` from a procedural macro. Turn the defaults of `syn` off and name its features.
+- Test an exported macro from a second crate, with the dependency renamed. Assert what the expansion does, not its text.

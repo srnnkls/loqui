@@ -23,7 +23,7 @@ henia:
     scope.bootstrap.rust: {path: gens/rust/README.md}
     scope.bootstrap.zig: {path: gens/common/README.md}
     code.validation.go: {command: go vet ./... && go build ./...}
-    code.validation.rust: {command: cargo clippy --all-targets -- -D warnings && cargo build}
+    code.validation.rust: {command: cargo clippy --workspace --all-targets -- -D warnings && cargo build --workspace}
   targets:
     codex:
       openai:
@@ -43,14 +43,14 @@ Language guidelines for writing code with eloquence and style.
 
 ## The Four Rules
 
-Code written under these guides must follow all four. They come before the rest of the guides, the style of existing code, and convenience. Where a rule does not seem to fit, ask before writing the code.
+Code written under these guides must follow all four. They come before the rest of the guides, the style of existing code, and convenience. Where one does not seem to fit, decide yourself, stay as close to it as the case allows, and say so in your report.
 
 1. Model the domain in types and functions. Name each concept with a type, in the domain's own words, and write each workflow as a function from one state to the next. Group the code by domain feature. Details: [feature-based organization](#feature-based-organization).
 2. Make illegal states unrepresentable. Give each state its own type, with exactly the data that state has. Details: [model the domain in types](#model-the-domain-in-types).
 3. Parse, don't validate. Turn input into a domain type once, at the boundary, and trust the type from there on. Details: [parse at boundaries](#parse-at-boundaries).
 4. Functional core, imperative shell. Make every decision a pure function that takes values and returns the decision. The shell reads input and the clock, calls the function, and carries out the result. Details: [explicit side effects](#explicit-side-effects).
 
-Write all four in the language's own idiom. For Rust, first read [the rules in Rust](guides/rust/README.md#the-four-rules) and [domain modeling](guides/rust/domain.md); for another language, its README.
+Write all four in the language's own idiom. Read the language's README first.
 
 :::
 
@@ -110,67 +110,67 @@ Shared across all languages. Each language guide works a principle out in its ow
 
 Spend 5x more time on names than on comments; a comment records only what no name can carry.
 
-Python [5x rule](guides/python/quality.md#the-5x-rule-naming-over-comments) · Rust [naming](guides/rust/quality.md#naming) · Go [naming](guides/go/quality.md#naming-and-organization) · Zig [naming](guides/zig/quality.md#naming-and-layout) · Emacs Lisp [comments](guides/elisp/quality.md#keep-comments-sparse-and-structural)
+Python [5x rule](guides/python/quality.md#the-5x-rule-naming-over-comments) · Rust [naming](guides/rust/README.md#1-model-the-domain-in-types-and-functions) · Go [naming](guides/go/quality.md#naming-and-organization) · Zig [naming](guides/zig/quality.md#naming-and-layout) · Emacs Lisp [comments](guides/elisp/quality.md#keep-comments-sparse-and-structural)
 
 ### Composition over inheritance
 
 Build behavior from functions, values and small interfaces; never share behavior through class hierarchies or the constructs that imitate them.
 
-Python [no behavioral inheritance](guides/python/composition.md#no-behavioral-inheritance-except-exceptions) · Rust [`Deref` is not inheritance](guides/rust/traits.md#conversions-and-extension-traits) · Go [embedding is not inheritance](guides/go/composition.md#interfaces-and-constructors) · Zig [tagged unions and direct calls](guides/zig/design.md#compose-around-the-domain) · Emacs Lisp [EIEIO only for domain dispatch](guides/elisp/domain-types.md#choose-structs-eieio-or-maps-by-semantics)
+Python [no behavioral inheritance](guides/python/composition.md#no-behavioral-inheritance-except-exceptions) · Rust [`Deref` is not inheritance](guides/rust/README.md#3-parse-dont-validate) · Go [embedding is not inheritance](guides/go/composition.md#interfaces-and-constructors) · Zig [tagged unions and direct calls](guides/zig/design.md#compose-around-the-domain) · Emacs Lisp [EIEIO only for domain dispatch](guides/elisp/domain-types.md#choose-structs-eieio-or-maps-by-semantics)
 
 ### Feature-based organization
 
 Group code by domain feature, not technical layer; within a feature, dependencies point toward its pure core, and adapters depend on the feature.
 
-Python [features](guides/python/modules.md#feature-based-organization-not-layer-based), [dependency flow](guides/python/modules.md#dependencies-flow-inward-within-a-feature) · Rust [modules and crates](guides/rust/modules.md#modules-and-crates), [crate split](guides/rust/domain.md#split-the-crates) · Go [layout and names](guides/go/modules.md#layout-and-names), [visibility and dependencies](guides/go/modules.md#visibility-and-dependencies) · Zig [organize by feature](guides/zig/design.md#compose-around-the-domain) · Emacs Lisp [files and features](guides/elisp/modules.md#align-files-features-and-dependency-direction), [toward the domain](guides/elisp/composition.md#organize-dependencies-toward-the-domain)
+Python [features](guides/python/modules.md#feature-based-organization-not-layer-based), [dependency flow](guides/python/modules.md#dependencies-flow-inward-within-a-feature) · Rust [crates and modules](guides/rust/README.md#crates) · Go [layout and names](guides/go/modules.md#layout-and-names), [visibility and dependencies](guides/go/modules.md#visibility-and-dependencies) · Zig [organize by feature](guides/zig/design.md#compose-around-the-domain) · Emacs Lisp [files and features](guides/elisp/modules.md#align-files-features-and-dependency-direction), [toward the domain](guides/elisp/composition.md#organize-dependencies-toward-the-domain)
 
 ### Model the domain in types
 
 Make illegal states unrepresentable: distinct states are distinct types, and a value of the type is proof of its validity.
 
-Python [illegal states](guides/python/domain-types.md#make-illegal-states-unrepresentable), [DDD through types](guides/python/domain-types.md#domain-driven-design-through-types) · Rust [one type per state](guides/rust/domain.md#give-each-state-its-own-type), [exhaustive matches](guides/rust/domain.md#match-exhaustively), [newtypes](guides/rust/types.md#newtypes-and-representation) · Go [domain types](guides/go/composition.md#domain-types-and-boundaries) · Zig [encode the domain](guides/zig/invariants.md#encode-the-domain) · Emacs Lisp [variants](guides/elisp/domain-types.md#model-variants-explicitly), [DDD](guides/elisp/domain-types.md#domain-driven-design-in-elisp)
+Python [illegal states](guides/python/domain-types.md#make-illegal-states-unrepresentable), [DDD through types](guides/python/domain-types.md#domain-driven-design-through-types) · Rust [one type per state](guides/rust/README.md#2-make-illegal-states-unrepresentable) · Go [domain types](guides/go/composition.md#domain-types-and-boundaries) · Zig [encode the domain](guides/zig/invariants.md#encode-the-domain) · Emacs Lisp [variants](guides/elisp/domain-types.md#model-variants-explicitly), [DDD](guides/elisp/domain-types.md#domain-driven-design-in-elisp)
 
 ### Parse at boundaries
 
 Accept permissive input at the edge and convert it to strict types once; inside, trust the type instead of re-checking it.
 
-Python [parse, don't validate](guides/python/domain-types.md#parse-dont-validate) · Go [parse at the boundary](guides/go/composition.md#domain-types-and-boundaries) · Rust [parse at the boundary](guides/rust/domain.md#parse-at-the-boundary), [wire shapes](guides/rust/domain.md#keep-wire-shapes-in-the-adapter), [validate once](guides/rust/errors.md#validate-once-preserve-the-invariant) · Zig [parse at the boundary](guides/zig/invariants.md#parse-at-the-boundary), [external bytes](guides/zig/memory.md#bytes-at-external-boundaries) · Emacs Lisp [parse at the boundary](guides/elisp/domain-types.md#parse-at-the-boundary)
+Python [parse, don't validate](guides/python/domain-types.md#parse-dont-validate) · Go [parse at the boundary](guides/go/composition.md#domain-types-and-boundaries) · Rust [parse at the boundary](guides/rust/README.md#3-parse-dont-validate) · Zig [parse at the boundary](guides/zig/invariants.md#parse-at-the-boundary), [external bytes](guides/zig/memory.md#bytes-at-external-boundaries) · Emacs Lisp [parse at the boundary](guides/elisp/domain-types.md#parse-at-the-boundary)
 
 ### Explicit errors
 
 Expected failure is part of the contract, in the language's idiom: typed exceptions in Python, error values in Rust, Go and Zig, conditions in Emacs Lisp. Failures carry their cause and are never silently swallowed.
 
-Python [exceptions](guides/python/errors.md#exceptions-are-the-default) · Rust [expected failures](guides/rust/errors.md#expected-failures-and-context), [error types](guides/rust/errors.md#choose-error-types-by-caller-needs) · Go [wrapping](guides/go/errors.md#identity-and-wrapping), [panics](guides/go/errors.md#panics-and-recovery) · Zig [failure semantics](guides/zig/invariants.md#define-failure-semantics) · Emacs Lisp [conditions](guides/elisp/errors.md#define-a-package-condition-hierarchy), [optional work](guides/elisp/errors.md#reserve-ignore-errors-for-truly-optional-work) · Bash [error handling](guides/bash/reference/scripts.md#error-handling)
+Python [exceptions](guides/python/errors.md#exceptions-are-the-default) · Rust [errors](guides/rust/README.md#errors) · Go [wrapping](guides/go/errors.md#identity-and-wrapping), [panics](guides/go/errors.md#panics-and-recovery) · Zig [failure semantics](guides/zig/invariants.md#define-failure-semantics) · Emacs Lisp [conditions](guides/elisp/errors.md#define-a-package-condition-hierarchy), [optional work](guides/elisp/errors.md#reserve-ignore-errors-for-truly-optional-work) · Bash [error handling](guides/bash/reference/scripts.md#error-handling)
 
 ### Explicit side effects
 
 Keep a functional core of value-in, value-out code; I/O, clocks, randomness and environment access live at named edges.
 
-Python [pure domain, adapters](guides/python/composition.md#rendereradapter-pattern), [async boundaries](guides/python/async-io.md#keep-async-boundaries-explicit) · Rust [values in, values out](guides/rust/domain.md#values-in-values-out), [a core that waits](guides/rust/domain.md#the-core), [no I/O in the domain](guides/rust/domain.md#keep-io-out-of-the-domain) · Go [effects at the edges](guides/go/composition.md#package-state-and-effects), [initialization](guides/go/composition.md#optional-values-and-initialization) · Zig [policy apart from effects](guides/zig/design.md#compose-around-the-domain), [effects outside comptime](guides/zig/comptime.md#generate-bounded-data-keep-effects-outside) · Emacs Lisp [functional core](guides/elisp/composition.md#build-a-functional-core-inside-the-runtime), [effects as data](guides/elisp/composition.md#return-effects-as-data-when-coordination-grows), [UI effects](guides/elisp/state-effects.md#keep-ui-effects-at-commands)
+Python [pure domain, adapters](guides/python/composition.md#rendereradapter-pattern), [async boundaries](guides/python/async-io.md#keep-async-boundaries-explicit) · Rust [values in, values out](guides/rust/README.md#4-functional-core-imperative-shell), [a core that waits](guides/rust/domain.md#one-wait-one-type) · Go [effects at the edges](guides/go/composition.md#package-state-and-effects), [initialization](guides/go/composition.md#optional-values-and-initialization) · Zig [policy apart from effects](guides/zig/design.md#compose-around-the-domain), [effects outside comptime](guides/zig/comptime.md#generate-bounded-data-keep-effects-outside) · Emacs Lisp [functional core](guides/elisp/composition.md#build-a-functional-core-inside-the-runtime), [effects as data](guides/elisp/composition.md#return-effects-as-data-when-coordination-grows), [UI effects](guides/elisp/state-effects.md#keep-ui-effects-at-commands)
 
 ### No global mutable state
 
 State that outlives a call has one owner and is passed explicitly; no module-level mutable values or hidden singletons.
 
-Python [classes for state](guides/python/composition.md#only-create-classes-for-mutable-and-encapsulated-state), [module constants](guides/python/modules.md#module-level-constants) · Rust [owned state](guides/rust/README.md#keep-mutable-state-owned) · Go [package state](guides/go/composition.md#package-state-and-effects), [mutable data](guides/go/composition.md#ownership-of-mutable-data) · Zig [state ownership](guides/zig/memory.md#state-ownership-in-the-api), [state transitions](guides/zig/design.md#centralize-state-transitions) · Emacs Lisp [runtime state](guides/elisp/modules.md#separate-options-from-mutable-runtime-state)
+Python [classes for state](guides/python/composition.md#only-create-classes-for-mutable-and-encapsulated-state), [module constants](guides/python/modules.md#module-level-constants) · Rust [owned state](guides/rust/README.md#state) · Go [package state](guides/go/composition.md#package-state-and-effects), [mutable data](guides/go/composition.md#ownership-of-mutable-data) · Zig [state ownership](guides/zig/memory.md#state-ownership-in-the-api), [state transitions](guides/zig/design.md#centralize-state-transitions) · Emacs Lisp [runtime state](guides/elisp/modules.md#separate-options-from-mutable-runtime-state)
 
 ### Explicit over implicit
 
 Dependencies, conversions and contracts are named where they are used; nothing important happens by convention alone.
 
-Python [public APIs](guides/python/modules.md#explicit-public-apis) · Rust [ownership contract](guides/rust/README.md#express-the-ownership-contract) · Go [main defaults](guides/go/README.md) · Zig [core rules](guides/zig/README.md#core-rules) · Emacs Lisp [lexical binding](guides/elisp/modernization.md#lexical-binding-is-still-explicit)
+Python [public APIs](guides/python/modules.md#explicit-public-apis) · Go [main defaults](guides/go/README.md) · Zig [core rules](guides/zig/README.md#core-rules) · Emacs Lisp [lexical binding](guides/elisp/modernization.md#lexical-binding-is-still-explicit)
 
 ### Hermetic tests
 
 A test sees only what it sets up: its own temporary directories, clock and environment. A tool a test runs, such as git, runs in that environment too, apart from whatever invoked the suite: the variables a calling git exports (`git rev-parse --local-env-vars`) removed, user and system configuration off, a fixed identity. A run from a git hook, a rebase or another machine is then the same run.
 
-Rust [fixtures](guides/rust/test.md#run-external-tools-apart-from-the-caller) · Python [subprocesses](guides/python/test.md#run-external-tools-apart-from-the-caller) · Go [subprocesses](guides/go/test.md#run-external-tools-apart-from-the-caller) · Zig [child processes](guides/zig/test.md#run-external-tools-apart-from-the-caller) · Emacs Lisp [processes](guides/elisp/test.md#run-external-tools-apart-from-the-caller)
+Rust [git in tests](guides/rust/domain.md#git-in-tests) · Python [subprocesses](guides/python/test.md#run-external-tools-apart-from-the-caller) · Go [subprocesses](guides/go/test.md#run-external-tools-apart-from-the-caller) · Zig [child processes](guides/zig/test.md#run-external-tools-apart-from-the-caller) · Emacs Lisp [processes](guides/elisp/test.md#run-external-tools-apart-from-the-caller)
 
 ### Fix lint causes
 
 A finding is fixed at its cause. An exception is the last resort: it names one rule at the smallest scope, states why the code is right as written, and reports itself once stale. An exception for a tool's own defect names the tool, the rule and the upstream issue. A rule wrong for the whole project is turned off once in the project's lint configuration, with its reason; blanket and file-wide suppressions are never used.
 
-Rust [lint policy](guides/rust/quality.md#lint-policy) · Python [lint exceptions](guides/python/quality.md#lint-exceptions) · Go [lint exceptions](guides/go/quality.md#lint-exceptions) · Emacs Lisp [byte-compiler warnings](guides/elisp/quality.md#make-byte-compiler-warnings-fail) · Bash [ShellCheck exceptions](guides/bash/reference/scripts.md#shellcheck-exceptions)
+Rust [lints](guides/rust/README.md#lints) · Python [lint exceptions](guides/python/quality.md#lint-exceptions) · Go [lint exceptions](guides/go/quality.md#lint-exceptions) · Emacs Lisp [byte-compiler warnings](guides/elisp/quality.md#make-byte-compiler-warnings-fail) · Bash [ShellCheck exceptions](guides/bash/reference/scripts.md#shellcheck-exceptions)
 
 ---
 

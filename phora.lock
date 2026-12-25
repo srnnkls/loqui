@@ -1,6 +1,22 @@
 version = 1
 
 [[sources]]
+name = "h11"
+git = "https://github.com/python-hyper/h11.git"
+resolved = "master"
+commit = "db194cfc436a6f803cc5f0640029f5453d025f0e"
+digest = "blake3:ad607fa96be8bf5ff1d14ff6f8344caca121b65324e3e23315e6a687a3f62368"
+config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
+
+[[sources]]
+name = "microsoft-rust-guidelines"
+git = "https://github.com/microsoft/rust-guidelines.git"
+resolved = "main"
+commit = "28f83063c12243ff21247bf19f7d746328b5c293"
+digest = "blake3:9d1f0d7c1b68d539a051caddc143345f59c1f3e5e19314d09496c35b1b31951b"
+config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
+
+[[sources]]
 name = "comprehensive-rust"
 git = "https://github.com/google/comprehensive-rust.git"
 resolved = "main"
@@ -23,6 +39,14 @@ resolved = "master"
 commit = "3fce3b5bb0236da2df6d99672afb8a719642eca7"
 digest = "blake3:742f2caad1599929f0b2e4d59cfecf906aa8c6c2b42e012f001f6f4bbc0b748f"
 config_digest = "blake3:770d8a6e6133e82d37b3be1b9cbfaa0e13c031634ebb4932b3d0d2c2f9c39c63"
+
+[[sources]]
+name = "str0m"
+git = "https://github.com/algesten/str0m.git"
+resolved = "main"
+commit = "032f8335ac6773f607c7dd83880f67305791b495"
+digest = "blake3:aabeb8a2371174bda9586a7418ace2845086cc700cdb0f3590207405a0657d8f"
+config_digest = "blake3:7b7015bb92cf0b318037702a6cdd81dee41224f734684c2c122cd6359cb1ee63"
 
 [[sources]]
 name = "idiomatic-rust"
