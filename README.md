@@ -26,7 +26,7 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 | `gens/cli/` | the command-line test packages: `scrut` starts each block of a scrut suite without git's hook environment, in a home of its own |
 | `gens/git/` | the git packages: `gh-settings` holds the default branch to CI's gate checks |
 | `gens/ai/` | the agent packages: `henia` installs the loqui skill and the fas hooks into each harness, `fas` holds the rules they run |
-| `gens/agent-docs/` | the lint of the text agents read, with satz and henia: its [rules, limits and options](gens/agent-docs/README.md) |
+| `gens/agent-docs/` | the lint of the text agents read, with satz and henia, and the weekly check of web links: its [rules, limits and options](gens/agent-docs/README.md) |
 | `gens.ncl` | the gens registry's name and package directories, and loqui's own gate as a gens project |
 | `skills/loqui/` | the agent skill serving the guides and packages |
 

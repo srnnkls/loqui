@@ -47,6 +47,21 @@ A page holds at most 600 words of prose, code left out, and a paragraph 100. Giv
 }
 ```
 
+## Check web links
+
+Name the pages whose web links [lychee](https://github.com/lycheeverse/lychee) checks each Monday; without any there is no workflow.
+
+```nickel
+& {
+  agent-docs.web-links = { pages = ["**/*.md"], exclude = ["tests/**"] },
+  lychee.exclude = ["^https://www\\.sciencedirect\\.com/"],
+}
+```
+
+- Run it by hand with `mise run links`. Keep it out of the gate: a site that is down says nothing about a commit.
+- Put a site that refuses the check into `lychee.exclude`, as a regex on its links.
+- Set another time at `agent-docs.web-links.workflow.on.schedule = [{ cron = "17 5 * * 3" }]`.
+
 ## Change the rules
 
 - Turn a rule off for one page in its frontmatter: `satz.lint.disable: [idle-lead]`.

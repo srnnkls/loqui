@@ -101,7 +101,7 @@ A project adds paths at `fas.managed`, as `fas.managed = loqui.ai.fas.managed @ 
 
 ## Lint the text agents read
 
-`agent-docs` lints skills, guides, `CLAUDE.md` and package READMEs with satz and henia, on the pages the project names in `gens.ncl`; see [gens/agent-docs](../../gens/agent-docs/README.md). It needs neither `ai` nor its hooks.
+`agent-docs` lints skills, guides, `CLAUDE.md` and package READMEs with satz and henia, on the pages the project names in `gens.ncl`; see [gens/agent-docs](../../gens/agent-docs/README.md). It also checks web links once a week, on the pages named for that. It needs neither `ai` nor its hooks.
 
 ## Update a project
 
@@ -270,7 +270,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | go | see [gens/go](../../gens/go/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |
 | elisp, zig | their values in `mise.toml` and gate steps in `hk.pkl` | `gens.ncl` at `hk.layers.elisp` or `hk.layers.zig` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
-| agent-docs | `.satz/lint/agent-docs.md`, its values in `satz.toml` and `henia.toml` | `gens.ncl` at `agent-docs`, `satz` and `henia.lint`; rules of the project's own in `.satz/lint/` |
+| agent-docs | `.satz/lint/agent-docs.md`, its values in `satz.toml`, `henia.toml`, `lychee.toml` and `.github/workflows/links.yml` | `gens.ncl` at `agent-docs`, `satz`, `henia.lint` and `lychee`; rules of the project's own in `.satz/lint/` |
 | cli | `tests/scrut/fixture`; `tests/scrut/fixture.md` once | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture` |
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `mise.hooks.postinstall` in `gens.ncl`.

@@ -1,14 +1,14 @@
 let gens = import gens in
+let pins = import "mise.toml" in
 let ai_pins = import "../ai/mise.toml" in
+let pathspecs = fun pages exclude =>
+  (pages |> std.array.map (fun page => "':(glob)%{page}'"))
+  @ (exclude |> std.array.map (fun page => "':(exclude,glob)%{page}'"))
+  |> std.string.join " "
+in
 # Links and repeats cross pages, so one staged page has its whole set linted. Without `-r`, GNU
 # xargs runs the lint on no page, which reads the whole directory.
-let on_all = fun lint pages exclude =>
-  let pathspecs =
-    (pages |> std.array.map (fun page => "':(glob)%{page}'"))
-    @ (exclude |> std.array.map (fun page => "':(exclude,glob)%{page}'"))
-  in
-  "git ls-files -z -- %{std.string.join " " pathspecs} | xargs -0 -r %{lint}"
-in
+let on_all = fun lint pages exclude => "git ls-files -z -- %{pathspecs pages exclude} | xargs -0 -r %{lint}" in
 {
   agent-docs = {
     reading-paths
@@ -32,8 +32,55 @@ in
       | doc "The satz rules written into .satz/lint/agent-docs.md, as Markdown"
       | default
       = import "agent-docs.md" as 'Text,
-    outputs = { ".satz/lint/agent-docs.md" = agent-docs.rules },
+    web-links =
+      gens.defaults { workflow = import "links.yml" }
+      & {
+        pages
+          | doc m%"
+            Globs of the pages whose web links a workflow checks each Monday, as
+            `agent-docs.web-links.pages = ["**/*.md"]`; with none there is no workflow
+          "%
+          | Array String
+          | default
+          = [],
+        exclude
+          | doc "Globs of the pages to leave out, as fixtures with made-up links"
+          | Array String
+          | default
+          = [],
+      },
+    outputs =
+      { ".satz/lint/agent-docs.md" = agent-docs.rules }
+      & (
+        if agent-docs.web-links.pages == [] then
+          {}
+        else
+          let workflow = agent-docs.web-links.workflow in
+          let job = workflow.jobs.links in
+          {
+            ".github/workflows/links.yml" = {
+              name = workflow.name,
+              on = gens.freeze workflow.on,
+              permissions = workflow.permissions,
+              concurrency = workflow.concurrency,
+              jobs.links = {
+                runs-on = job.runs-on,
+                timeout-minutes = job.timeout-minutes,
+                env = job.env,
+                steps = gens.freeze job.steps,
+              },
+            },
+          }
+      ),
   },
+
+  lychee =
+    gens.defaults (import "lychee.toml")
+    & {
+      outputs
+        | not_exported
+        = if agent-docs.web-links.pages == [] then {} else { "lychee.toml" = lychee },
+    },
 
   satz =
     gens.defaults (import "satz.toml")
@@ -44,8 +91,23 @@ in
     & { outputs | not_exported = { "henia.toml" = { lint = henia.lint } } },
 
   mise =
+    let satz = "github:srnnkls/satz" in
+    let henia = "github:srnnkls/henia" in
+    let { pages, exclude = excluded, .. } = agent-docs.web-links in
     gens.defaults (
-      (import "mise.toml") & { tools."github:srnnkls/henia" = ai_pins.tools."github:srnnkls/henia" }
+      { tools = { "%{satz}" = pins.tools."%{satz}", "%{henia}" = ai_pins.tools."%{henia}" } }
+      & (
+        if pages == [] then
+          {}
+        else
+          {
+            tools.lychee = pins.tools.lychee,
+            tasks.links = {
+              description = "Check the web links of the project's pages",
+              run = "git ls-files -- %{pathspecs pages excluded} | lychee --no-progress --files-from -",
+            },
+          }
+      )
     ),
 
   hk.layers.agent-docs.fast =
