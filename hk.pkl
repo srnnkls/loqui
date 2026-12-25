@@ -148,11 +148,10 @@ local data = ###"""
       ]
     },
     "satz-bash": {
-      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/bash/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/bash/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/elisp/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
+      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/bash/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/bash/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
       "exclude": [
         "gens/common/README.md",
         "guides/bash/**",
-        "guides/elisp/**",
         "guides/zig/**",
         "guides/*/references.md"
       ],
@@ -164,11 +163,10 @@ local data = ###"""
       ]
     },
     "satz-elisp": {
-      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/elisp/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/elisp/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/elisp/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
+      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/elisp/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/elisp/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
       "exclude": [
         "gens/common/README.md",
         "guides/bash/**",
-        "guides/elisp/**",
         "guides/zig/**",
         "guides/*/references.md"
       ],
@@ -180,11 +178,10 @@ local data = ###"""
       ]
     },
     "satz-go": {
-      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/go/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/go/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/elisp/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
+      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/go/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/go/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
       "exclude": [
         "gens/common/README.md",
         "guides/bash/**",
-        "guides/elisp/**",
         "guides/zig/**",
         "guides/*/references.md"
       ],
@@ -196,11 +193,10 @@ local data = ###"""
       ]
     },
     "satz-python": {
-      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/python/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/python/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/elisp/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
+      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/python/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/python/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
       "exclude": [
         "gens/common/README.md",
         "guides/bash/**",
-        "guides/elisp/**",
         "guides/zig/**",
         "guides/*/references.md"
       ],
@@ -219,11 +215,10 @@ local data = ###"""
       ]
     },
     "satz-rust": {
-      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/rust/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/rust/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/elisp/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
+      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/rust/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/rust/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
       "exclude": [
         "gens/common/README.md",
         "guides/bash/**",
-        "guides/elisp/**",
         "guides/zig/**",
         "guides/*/references.md"
       ],
@@ -235,11 +230,10 @@ local data = ###"""
       ]
     },
     "satz-zig": {
-      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/zig/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/zig/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/elisp/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
+      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/zig/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/zig/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
       "exclude": [
         "gens/common/README.md",
         "guides/bash/**",
-        "guides/elisp/**",
         "guides/zig/**",
         "guides/*/references.md"
       ],

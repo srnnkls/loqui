@@ -32,7 +32,6 @@ let loqui = import loqui in
     let unmoved = [
       "gens/common/README.md",
       "guides/bash/**",
-      "guides/elisp/**",
       "guides/zig/**",
     ]
     in
