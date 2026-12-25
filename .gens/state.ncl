@@ -78,6 +78,87 @@
     ],
     created = true,
   },
+  ".github/workflows/links.yml" = {
+    record = {
+      scheme = 'meros-1,
+      entries = {
+        "concurrency.cancel-in-progress" = { owned = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b" },
+        "concurrency.group" = { owned = "959121e7db7c692adf55e1fc9839b76ae1dcfadc72fbbd9687e90d6fc89128e1" },
+        "jobs.links.env.MISE_LOCKED" = { owned = "391552c099c101b131feaf24c5795a6a15bc8ec82015424e0d2b4274a369a0bf" },
+        "jobs.links.runs-on" = { owned = "a89f3a1c7e4302eb4860a8ef69b915548d36d68425a4fba174fcc2fcf1036018" },
+        "jobs.links.steps" = { owned = "2729aecdb8038d57f4a6349f5733c0fcbdc1dd3291e25177014b796e5931035b" },
+        "jobs.links.timeout-minutes" = { owned = "e629fa6598d732768f7c726b4b621285f9c3b85303900aa912017db7617d8bdb" },
+        name = { owned = "30a74f913836b3ac83478ba4c65d7cdf92af4ae3df6711f15f0e3ac0e55f7047" },
+        on = { owned = "8a80e17ec320210f0c3f986387ef9ab9e520122cd4d39514096021622614f8a0" },
+        "permissions.contents" = { owned = "6f3658822a73dc4c1d09ba64a062d0d1ef89fb250f5f5923c3a1755c2f63b1db" },
+      },
+      comments = {
+        "jobs.links.steps" = [
+          {
+            within = [
+              0,
+              "uses",
+            ],
+            slot = "trailing",
+            text = "v7.0.1",
+          },
+          {
+            within = [
+              1,
+              "uses",
+            ],
+            slot = "trailing",
+            text = "v5.4.0",
+          },
+        ],
+      },
+    },
+    origins = {
+      "concurrency.cancel-in-progress" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".concurrency.cancel-in-progress",
+      "concurrency.group" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".concurrency.group",
+      "jobs.links.env.MISE_LOCKED" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".jobs.links.env.MISE_LOCKED",
+      "jobs.links.runs-on" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".jobs.links.runs-on",
+      "jobs.links.steps" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".jobs.links.steps",
+      "jobs.links.timeout-minutes" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".jobs.links.timeout-minutes",
+      name = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".name",
+      on = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".on",
+      "permissions.contents" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".permissions.contents",
+    },
+    registries = {
+      agent-docs = {
+        registry = "loqui",
+      },
+    },
+    sources = {
+      "concurrency.cancel-in-progress" = 'project,
+      "concurrency.group" = 'project,
+      "jobs.links.env.MISE_LOCKED" = 'project,
+      "jobs.links.runs-on" = 'project,
+      "jobs.links.steps" = 'project,
+      "jobs.links.timeout-minutes" = 'project,
+      name = 'project,
+      on = 'project,
+      "permissions.contents" = 'project,
+    },
+    containers = {
+      concurrency = 'Members,
+      jobs = 'Members,
+      "jobs.links" = 'Members,
+      "jobs.links.env" = 'Members,
+      permissions = 'Members,
+    },
+    adopted = [
+      "concurrency.cancel-in-progress",
+      "concurrency.group",
+      "jobs.links.env.MISE_LOCKED",
+      "jobs.links.runs-on",
+      "jobs.links.steps",
+      "jobs.links.timeout-minutes",
+      "name",
+      "on",
+      "permissions.contents",
+    ],
+  },
   ".satz/lint/agent-docs.md" = {
     registries = {
       agent-docs = {
@@ -150,6 +231,48 @@
       source = 'project,
     },
   },
+  "lychee.toml" = {
+    record = {
+      scheme = 'meros-1,
+      entries = {
+        "exclude[=\"^https://www\\\\.gnu\\\\.org/software/emacs/manual/\"]" = { owned = "1a3d4a823993f889762f91ecf57251545e322c91a6e5fa69093a9ffe13e13848" },
+        include_fragments = { owned = "8141d150693fe4a7b4065d02db0c5330db2bc3596d7bba0f6566d1963c66eb72" },
+        "scheme[=\"http\"]" = { owned = "a321f717224d7f734e098a468af88534a4b8e212f49fd254a9a8475dc3b248f3" },
+        "scheme[=\"https\"]" = { owned = "f7fb094b065d000dcf7c9299b1b47ce220914f77f7dc67ea57e415e49c45997f" },
+        timeout = { owned = "624b60c58c9d8bfb6ff1886c2fd605d2adeb6ea4da576068201b6c6958ce93f4" },
+      },
+    },
+    origins = {
+      "exclude[=\"^https://www\\\\.gnu\\\\.org/software/emacs/manual/\"]" = "lychee/lychee.outputs.\"lychee.toml\".exclude",
+      include_fragments = "lychee/lychee.outputs.\"lychee.toml\".include_fragments",
+      "scheme[=\"http\"]" = "lychee/lychee.outputs.\"lychee.toml\".scheme",
+      "scheme[=\"https\"]" = "lychee/lychee.outputs.\"lychee.toml\".scheme",
+      timeout = "lychee/lychee.outputs.\"lychee.toml\".timeout",
+    },
+    registries = {
+      lychee = {
+        registry = "loqui",
+      },
+    },
+    sources = {
+      "exclude[=\"^https://www\\\\.gnu\\\\.org/software/emacs/manual/\"]" = 'project,
+      include_fragments = 'project,
+      "scheme[=\"http\"]" = 'project,
+      "scheme[=\"https\"]" = 'project,
+      timeout = 'project,
+    },
+    containers = {
+      exclude = 'Set,
+      scheme = 'Set,
+    },
+    adopted = [
+      "exclude[=\"^https://www\\\\.gnu\\\\.org/software/emacs/manual/\"]",
+      "include_fragments",
+      "scheme[=\"http\"]",
+      "scheme[=\"https\"]",
+      "timeout",
+    ],
+  },
   "mise.toml" = {
     record = {
       scheme = 'meros-1,
@@ -159,12 +282,15 @@
         "settings.lockfile" = { owned = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b" },
         "settings.lockfile_platforms[=\"linux-x64\"]" = { owned = "8def0d7e4a8dd04bd853afa8d981a0fad00544bc8fcf500a450912f130bab394" },
         "settings.lockfile_platforms[=\"macos-arm64\"]" = { owned = "b995fbcf0f43e0f868d64448ce086ce9b2be4840e5444a415c01ab493302c60f" },
+        "tasks.links.description" = { owned = "6996f55020e5fd5590a1d5a2037fcdbc3a0f23bcdeb742d9f24661e0c8b45eae" },
+        "tasks.links.run" = { owned = "86eb862576c1e2f2683f5ca8704b61a4561c580525c87bbe871a1780b43b99cc" },
         "tasks.test.depends[=\"test:*\"]" = { owned = "7f99be9a0fcfe66dd13d5880341407a252bb8192c9b33ffc1434cec9839843c6" },
         "tasks.test.description" = { owned = "b92e650084b966e3007af37522cd4e76db61b293264ce28ddf0feeaf2911f89f" },
         "tools.\"github:srnnkls/henia\"" = { owned = "f63712a18d0f00fca4b6476f06cee09b64ba4c3fe4001b921c64e5d8f787b40c" },
         "tools.\"github:srnnkls/satz\"" = { owned = "beb7795768ce14d3408406b11381cb9cea141cbd1f9c49b5ef99b4747fb0d5f9" },
         "tools.hk" = { owned = "3b269e1ece970ba24802d56fa572af6ef4cd3bc14851156a20bd38ac16b527a0" },
         "tools.jactionlint" = { owned = "4da3a32e407f0547e5f68742271d356c7f9e8fd6a02e1dff1f1c58a6310690e7" },
+        "tools.lychee" = { owned = "af3f9fef713570ac8ef200c70a169ac79520d2df14f87930523e85d099589ca5" },
         "tools.ruff" = { owned = "07ac521cccb8c1d2279a2b3c91a5383996a36b014e36ea2622bbafbcf741641f" },
         "tools.shellcheck" = { owned = "3b86e7201bc6023aba138a7b502b5a3d16d3bcc87fb95b1654b716a8a3ea2f6b" },
         "tools.ty" = { owned = "6cf872d1b49a1f5f32b2fb4d0ce52e3b016bc2e49cc34b53e2232faef7c5cd1a" },
@@ -183,12 +309,15 @@
       "settings.lockfile" = "mise/mise.settings.lockfile",
       "settings.lockfile_platforms[=\"linux-x64\"]" = "mise/mise.settings.lockfile_platforms",
       "settings.lockfile_platforms[=\"macos-arm64\"]" = "mise/mise.settings.lockfile_platforms",
+      "tasks.links.description" = "mise/mise.tasks.links.description",
+      "tasks.links.run" = "mise/mise.tasks.links.run",
       "tasks.test.depends[=\"test:*\"]" = "mise/mise.tasks.test.depends",
       "tasks.test.description" = "mise/mise.tasks.test.description",
       "tools.\"github:srnnkls/henia\"" = "mise/mise.tools.\"github:srnnkls/henia\"",
       "tools.\"github:srnnkls/satz\"" = "mise/mise.tools.\"github:srnnkls/satz\"",
       "tools.hk" = "mise/mise.tools.hk",
       "tools.jactionlint" = "mise/mise.tools.jactionlint",
+      "tools.lychee" = "mise/mise.tools.lychee",
       "tools.ruff" = "mise/mise.tools.ruff",
       "tools.shellcheck" = "mise/mise.tools.shellcheck",
       "tools.ty" = "mise/mise.tools.ty",
@@ -198,6 +327,11 @@
       mise = {
         registry = "loqui",
       },
+    },
+    sources = {
+      "tasks.links.description" = 'project,
+      "tasks.links.run" = 'project,
+      "tools.lychee" = 'project,
     },
     containers = {
       hooks = 'Members,
@@ -212,6 +346,7 @@
       "tasks.\"loqui:update\"" = 'Members,
       "tasks.\"loqui:verify\"" = 'Members,
       "tasks.\"test:pytest\"" = 'Members,
+      "tasks.links" = 'Members,
       "tasks.test" = 'Members,
       "tasks.test.depends" = 'Set,
       tools = 'Members,
@@ -222,6 +357,7 @@
       "settings.lockfile_platforms[=\"macos-arm64\"]",
       "tools.\"github:srnnkls/henia\"",
       "tools.\"github:srnnkls/satz\"",
+      "tools.lychee",
     ],
   },
   "ruff.toml" = {

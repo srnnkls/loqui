@@ -16,8 +16,8 @@ uv = "0.13.9"
 yq = "4.54.3"
 
 [tasks.links]
-description = "Check the web links of every page"
-run = "git ls-files '*.md' ':!tests' | lychee --no-progress --files-from -"
+description = "Check the web links of the project's pages"
+run = "git ls-files -- ':(glob)**/*.md' ':(exclude,glob)tests/**' | lychee --no-progress --files-from -"
 
 [tasks."test:scrut"]
 description = "Run the scrut suites against the gens on PATH"

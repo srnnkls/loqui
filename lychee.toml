@@ -1,5 +1,4 @@
 scheme = ["http", "https"]
 include_fragments = "anchor-only"
 timeout = 30
-# gnu.org refuses most requests of a run, however slow, and each refusal stretches the wait.
 exclude = ['^https://www\.gnu\.org/software/emacs/manual/']

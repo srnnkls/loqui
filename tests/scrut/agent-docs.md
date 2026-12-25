@@ -91,3 +91,37 @@ $ declare_docs '' '& loqui.ai' && gens_sync docs >/dev/null && yq -p toml -o jso
 "github:srnnkls/henia" = "0.1.5"
 "github:srnnkls/satz" = "0.3.1"
 ```
+
+## Web links
+
+A project that names no page for the link check gets no workflow, task or lychee.
+
+```scrut
+$ declare_docs '' && gens_sync docs >/dev/null && ls -d docs/.github docs/lychee.toml 2>/dev/null; grep -E 'lychee|tasks.links' docs/mise.toml || echo none
+none
+```
+
+Named pages get all three; the task reads those pages, without the excluded ones.
+
+```scrut
+$ mkdir -p docs/tests && printf '[gone](https://example.com/gone)\n' >docs/tests/links.md && git -C docs add tests && declare_docs 'agent-docs.web-links = { pages = ["**/*.md"], exclude = ["tests/**"] }' && gens_sync docs | outcomes | grep -E 'links|lychee' && bash -c "cd docs && $(yq -p toml '.tasks.links.run' docs/mise.toml | sed 's/|.*//')"
+   9 .github/workflows/links.yml created
+   4 lychee.toml created
+skills/deploy/SKILL.md
+skills/review/SKILL.md
+```
+
+The project sets the sites to skip and the time.
+
+```scrut
+$ declare_docs 'agent-docs.web-links = { pages = ["**/*.md"], workflow.on.schedule = [{ cron = "17 5 * * 3" }] }, lychee.exclude = ["^https://example\\.com/"]' && gens_sync docs >/dev/null && yq -p toml -o json -I0 '.exclude' docs/lychee.toml && yq -o json -I0 '.on' docs/.github/workflows/links.yml
+["^https://example\\.com/"]
+{"schedule":[{"cron":"17 5 * * 3"}],"workflow_dispatch":null}
+```
+
+Without pages again, the next sync removes them.
+
+```scrut
+$ declare_docs '' && gens_sync docs >/dev/null && ls -d docs/.github docs/lychee.toml 2>/dev/null; grep -E 'lychee|tasks.links' docs/mise.toml || echo none
+none
+```

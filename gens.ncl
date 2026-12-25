@@ -59,7 +59,10 @@ let loqui = import loqui in
         )
         & { agent-docs = ["gens/common/README.md", "gens/agent-docs/README.md"] },
       exclude = unmoved @ lookup,
+      web-links = { pages = ["**/*.md"], exclude = ["tests/**"] },
     },
+  # gnu.org refuses most requests of a run, however slow, and each refusal stretches the wait.
+  lychee.exclude = ["^https://www\\.gnu\\.org/software/emacs/manual/"],
   satz.lint.config.over-budget.max-page = {
     "README.md" = 1800,
     "guides/rust/README.md" = 2500,
