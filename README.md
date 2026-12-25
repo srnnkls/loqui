@@ -59,6 +59,10 @@ Use these implementations as contextual examples when assessing the guides; thei
 
 `mise exec -- phora verify` checks deployed contents against the recorded digests. These trees are Git-ignored; commit manifest and lock changes to make additions reproducible.
 
+## Web links
+
+`mise run links` checks every web link and its anchor with [lychee](https://github.com/lycheeverse/lychee), as `.github/workflows/links.yml` does each Monday. It stays out of the gate: a site that is down blocks no commit.
+
 ## Languages
 
 - *[Python](guides/python/)* — Types first, composition over inheritance, feature-based organization
