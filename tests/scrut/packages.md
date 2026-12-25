@@ -19,7 +19,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 LICENSE created
    1 hk.pkl created
   23 mise.toml created
-  27 ruff.toml created
+  29 ruff.toml created
    1 ty.toml created
 ```
 

@@ -20,6 +20,7 @@ Look here when a rule is in doubt or about to change; writing Python does not ne
 | Airflow, Zulip tests | replace the clock in a test | the time is an argument |
 | Google 2.4.4 | built-in exceptions where they fit | the feature's own exception |
 | Airflow | an exception type for each error | a subclass only for a failure that a caller handles in a way of its own: PEP 8 goes by what the catching code tells apart |
+| ruff `EM`, `TRY003` | the text in a variable or in the class | in the `raise`, and the package leaves both out |
 | Cosmic ch10 | retry what may fail | read the operation's contract first |
 | `py314/howto/logging.txt` | `print` for ordinary output | `sys.stdout.write`, since the gate refuses `print` |
 | Cosmic ch5, Zulip philosophy | tests at the edge | a test for each branch of a decision, whose functions are a stable interface here |

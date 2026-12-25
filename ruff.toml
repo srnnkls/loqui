@@ -6,7 +6,7 @@ line-length = 100
 docstring-code-format = true
 
 [lint]
-ignore = ["D203", "D213", "COM812", "ISC001", "CPY001", "S603", "D1", "PLR0911", "S607"]
+ignore = ["D203", "D213", "COM812", "ISC001", "CPY001", "S603", "D1", "PLR0911", "S607", "EM", "TRY003"]
 select = ["ALL"]
 
 [lint.per-file-ignores]

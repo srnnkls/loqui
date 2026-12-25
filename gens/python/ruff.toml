@@ -9,9 +9,11 @@ ignore = [
   "ISC001", # conflicts with ruff format
   "CPY001", # copyright headers are a per-project licensing choice
   "D1",     # a docstring on every item repeats its name
+  "EM",     # a sentence belongs into the raise that it explains
   "PLR0911", # counts the variants of a match
   "S603",   # flags every subprocess call without shell=True (astral-sh/ruff#4045)
   "S607",   # flags every program found on the PATH
+  "TRY003", # as EM, for a sentence longer than a word
 ]
 
 [lint.flake8-type-checking]
