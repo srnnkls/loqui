@@ -6,6 +6,7 @@ link = true
 
 [lint]
 disable = [
-  "duplicate-content",    # satz holds it
-  "duplicate-heading",    # satz holds it
+  # satz holds both.
+  "duplicate-content",
+  "duplicate-heading",
 ]

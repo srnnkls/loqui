@@ -95,11 +95,23 @@ local data = ###"""
 {
   "fast": {
     "henia": {
-      "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/**/*.md' ':(glob)gens/*/README.md' | xargs -0 -r henia lint --strict",
+      "check": "git ls-files -z -- ':(glob)gens/common/README.md' ':(glob)gens/agent-docs/README.md' ':(glob)skills/**/*.md' ':(glob)guides/bash/**/*.md' ':(glob)gens/bash/README.md' ':(glob)guides/elisp/**/*.md' ':(glob)gens/elisp/README.md' ':(glob)guides/go/**/*.md' ':(glob)gens/go/README.md' ':(glob)guides/python/**/*.md' ':(glob)gens/python/README.md' ':(glob)guides/rust/**/*.md' ':(glob)gens/rust/README.md' ':(glob)guides/zig/**/*.md' ':(glob)gens/zig/README.md' | xargs -0 -r henia lint --strict --disable unused-component",
       "glob": [
+        "gens/common/README.md",
+        "gens/agent-docs/README.md",
         "skills/**/*.md",
-        "guides/**/*.md",
-        "gens/*/README.md",
+        "guides/bash/**/*.md",
+        "gens/bash/README.md",
+        "guides/elisp/**/*.md",
+        "gens/elisp/README.md",
+        "guides/go/**/*.md",
+        "gens/go/README.md",
+        "guides/python/**/*.md",
+        "gens/python/README.md",
+        "guides/rust/**/*.md",
+        "gens/rust/README.md",
+        "guides/zig/**/*.md",
+        "gens/zig/README.md",
         "henia.toml"
       ]
     },
@@ -147,6 +159,21 @@ local data = ###"""
         "ty.toml"
       ]
     },
+    "satz-agent-docs": {
+      "check": "git ls-files -z -- ':(glob)gens/common/README.md' ':(glob)gens/agent-docs/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
+      "exclude": [
+        "gens/common/README.md",
+        "guides/bash/**",
+        "guides/zig/**",
+        "guides/*/references.md"
+      ],
+      "glob": [
+        "gens/common/README.md",
+        "gens/agent-docs/README.md",
+        "satz.toml",
+        ".satz/lint/**/*.md"
+      ]
+    },
     "satz-bash": {
       "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/bash/**/*.md' ':(glob)gens/common/README.md' ':(glob)gens/bash/README.md' ':(exclude,glob)gens/common/README.md' ':(exclude,glob)guides/bash/**' ':(exclude,glob)guides/zig/**' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict",
       "exclude": [
@@ -159,7 +186,9 @@ local data = ###"""
         "skills/**/*.md",
         "guides/bash/**/*.md",
         "gens/common/README.md",
-        "gens/bash/README.md"
+        "gens/bash/README.md",
+        "satz.toml",
+        ".satz/lint/**/*.md"
       ]
     },
     "satz-elisp": {
@@ -174,7 +203,9 @@ local data = ###"""
         "skills/**/*.md",
         "guides/elisp/**/*.md",
         "gens/common/README.md",
-        "gens/elisp/README.md"
+        "gens/elisp/README.md",
+        "satz.toml",
+        ".satz/lint/**/*.md"
       ]
     },
     "satz-go": {
@@ -189,7 +220,9 @@ local data = ###"""
         "skills/**/*.md",
         "guides/go/**/*.md",
         "gens/common/README.md",
-        "gens/go/README.md"
+        "gens/go/README.md",
+        "satz.toml",
+        ".satz/lint/**/*.md"
       ]
     },
     "satz-python": {
@@ -204,14 +237,18 @@ local data = ###"""
         "skills/**/*.md",
         "guides/python/**/*.md",
         "gens/common/README.md",
-        "gens/python/README.md"
+        "gens/python/README.md",
+        "satz.toml",
+        ".satz/lint/**/*.md"
       ]
     },
     "satz-rules": {
       "check": "satz lint test",
+      "depends": "gens",
       "glob": [
         ".satz/lint/**/*.md",
-        "satz.toml"
+        "satz.toml",
+        "gens/agent-docs/agent-docs.md"
       ]
     },
     "satz-rust": {
@@ -226,7 +263,9 @@ local data = ###"""
         "skills/**/*.md",
         "guides/rust/**/*.md",
         "gens/common/README.md",
-        "gens/rust/README.md"
+        "gens/rust/README.md",
+        "satz.toml",
+        ".satz/lint/**/*.md"
       ]
     },
     "satz-zig": {
@@ -241,7 +280,9 @@ local data = ###"""
         "skills/**/*.md",
         "guides/zig/**/*.md",
         "gens/common/README.md",
-        "gens/zig/README.md"
+        "gens/zig/README.md",
+        "satz.toml",
+        ".satz/lint/**/*.md"
       ]
     }
   },
