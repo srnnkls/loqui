@@ -158,6 +158,18 @@ include = ["/LICENSE-*", "/src/static-guarantees/**"]
 repo = "firezone/sans-io-blog-example"
 branch = "main"
 
+[sources.microsoft-rust-guidelines]
+repo = "microsoft/rust-guidelines"
+branch = "main"
+
+[sources.str0m]
+repo = "algesten/str0m"
+branch = "main"
+
+[sources.h11]
+repo = "python-hyper/h11"
+branch = "master"
+
 [targets.python-resources]
 path = "guides/python/reference"
 layout = "by-source"
@@ -186,6 +198,9 @@ sources = [
   "quinn",
   "embedded-book",
   "sans-io-example",
+  "microsoft-rust-guidelines",
+  "str0m",
+  "h11",
 ]
 
 [targets.elisp-resources]

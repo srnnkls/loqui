@@ -48,9 +48,11 @@ The Rust collection in `guides/rust/reference/` includes API Guidelines, Rust De
 | [ripgrep](https://github.com/BurntSushi/ripgrep) | `ripgrep/` | CLI and library boundaries, ownership, builders, and streaming I/O |
 | [redb](https://github.com/cberner/redb) | `redb/` | Transaction APIs, typed tables, storage, and durability |
 | [Tokio](https://github.com/tokio-rs/tokio) | `tokio/` | Async tasks, synchronization, cancellation, and runtime design |
+| [Pragmatic Rust Guidelines](https://github.com/microsoft/rust-guidelines) | `microsoft-rust-guidelines/` | Rules for libraries and services, with their reasons |
+| [str0m](https://github.com/algesten/str0m), [h11](https://github.com/python-hyper/h11) | `str0m/`, `h11/` | Protocols that perform no I/O |
 | [Serde](https://github.com/serde-rs/serde) | `serde/` | Trait contracts, borrowed deserialization, visitors, and derive macros |
 
-Sources on functional domain modeling and architecture are listed in the [Rust source catalog](guides/rust/resources.md#domain-modeling-and-architecture).
+[Sources of the Rust rules](guides/rust/references.md) names the source of every rule and where the sources differ from the guide.
 
 Use these implementations as contextual examples when assessing the guides; their choices reflect different API and performance requirements. The manifest excludes upstream symlink aliases while retaining their target files. These snapshots are intended for source review; building upstream packages may require restoring those aliases.
 
@@ -60,7 +62,7 @@ Use these implementations as contextual examples when assessing the guides; thei
 
 - *[Python](guides/python/)* — Types first, composition over inheritance, feature-based organization
 - *[Go](guides/go/)* — Interfaces for abstraction, packages for namespacing, errors as values
-- *[Rust](guides/rust/)* — Ownership, domain types, explicit errors, trait-based composition
+- *[Rust](guides/rust/)* — One type per state, parsers at the boundary, decisions in cores without I/O
 - *[Zig](guides/zig/)* — Bounded state transitions, explicit ownership, executable invariants
 - *[Bash](guides/bash/)* — Command patterns, shell scripting, explicit error handling
 - *[Emacs Lisp](guides/elisp/)* — Functional core, explicit editor effects, lexical binding
