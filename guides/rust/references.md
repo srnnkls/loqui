@@ -452,7 +452,7 @@ Look here when a rule is in doubt or about to change; writing Rust does not need
 | nextest | [nextest-rs/nextest](https://github.com/nextest-rs/nextest) @92865d0d `nextest-runner/src/runner/dispatcher.rs` |
 | parquet | [apache/arrow-rs](https://github.com/apache/arrow-rs) @afdb15f8 `parquet/src/` |
 | pingcap | [Style guide](https://github.com/pingcap/style-guide/tree/HEAD/docs/rust) |
-| podcast | [sans-io: meh](https://sdr-podcast.com/episodes/sans-io-meh/) |
+| podcast | [sans-io: meh](https://sdr-podcast.com/episodes/sans-io/) |
 | Polar Signals | [DST in Rust](https://www.polarsignals.com/blog/posts/2025/07/08/dst-rust) |
 | Project Primer | https://rustprojectprimer.com/organization/workspace.html |
 | qdrant | https://github.com/qdrant/qdrant/blob/HEAD/.github/review-rules.md |
