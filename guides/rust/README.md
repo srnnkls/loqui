@@ -96,7 +96,7 @@ crates/
 - Move existing code one decision at a time, [in these steps](domain.md#bring-existing-code-there).
 - Mark a core with `cargo.crates.parcel.core = true` in `gens.ncl`. Give every member an entry there with the members it uses, `cargo.crates.lockers.dependencies.parcel = {}`; without that edge the shell lints do not run. Start its root file with [the root lines](domain.md#root-files), with the rust package too.
 - Write `default-features = false` for a core's dependencies in `[workspace.dependencies]`; a member that needs more names the features, such as `std` of `thiserror` for a path in an error's text. `alloc` has no `HashMap`.
-- Write `[lints] workspace = true` in every member: without it most of the lints are off and the gate still passes.
+- Write `[lints] workspace = true` in every member: without it most of the lints are off, and `cargo clippy` passes; of the gate only `gens sync --check` reports it.
 - Run Clippy and the tests once for each feature that gates code; the gate builds the default features only.
 
 ## Lints
