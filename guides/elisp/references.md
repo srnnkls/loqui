@@ -107,7 +107,7 @@ Look here when a rule is in doubt or about to change; writing Emacs Lisp does no
 | Make a file name from an outside | elisp, File Name Components | This function returns the nondirectory part of FILENAME. |
 | Run a short program with `call-process` and | elisp, Synchronous Processes | 0 means success, and any other value means failure |
 | Replace a file in one step | elisp, Changing Files | Replace the old file without confirmation if OK-IF-ALREADY-EXISTS is any other value. |
-| Read it with `coding-system-for-read` bound to `utf-8-unix` | probe: one byte that is no UTF-8 makes `insert-file-contents` choose Latin-1 for the whole file | |
+| Read it with `coding-system-for-read` bound to `utf-8` | probe: one byte that is no UTF-8 makes `insert-file-contents` choose Latin-1 for the whole file | |
 
 ### Loading, modes and keys
 
@@ -160,6 +160,7 @@ Look here when a rule is in doubt or about to change; writing Emacs Lisp does no
 | Rule | Sources | Quote from the first |
 | --- | --- | --- |
 | Start a long program with `make-process`. Collect | elisp, Asynchronous Processes | it is often better to use a pipe, because pipes are more efficient |
+| Call `process-send-eof` right after the start of | elisp, Input to Processes |  |
 | A chunk is not a line: keep | elisp, Filter Functions; jsonrpc, `jsonrpc--process-filter` | The output to the filter may come in chunks of any size. |
 | In a sentinel read `process-status` and `process-exit-status` | elisp, Sentinels | this is not an exhaustive list of event strings |
 | Where `default-directory` may be remote, call `process-file` | elisp, Asynchronous Processes | If you want to run a process in a remote directory, pass ‘:file-handler t’ to ‘make-process’. |
