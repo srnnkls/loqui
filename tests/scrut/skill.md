@@ -19,6 +19,13 @@ $ henia_show loqui | head -n 1
 # Loqui
 ```
 
+It renders in a project that has a `head` component of its own too.
+
+```scrut
+$ mkdir -p "$consumer/.henia/components" && printf -- '---\nform: container\nbody:\n  kind: markdown\n---\n::body\n' > "$consumer/.henia/components/head.md" && henia_show loqui | head -n 1
+# Loqui
+```
+
 Every language guide resolves under `guides/<language>/`.
 
 ```scrut
