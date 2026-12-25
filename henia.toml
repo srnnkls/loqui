@@ -9,5 +9,4 @@ disable = [
   "deprecated-reference", # `$var` and `@decorator` in a guide are code
   "duplicate-content",    # satz holds it
   "duplicate-heading",    # satz holds it
-  "relative-skill-link",  # until SKILL.md gives `henia show` addresses
 ]

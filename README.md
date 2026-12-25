@@ -61,7 +61,7 @@ Use these implementations as contextual examples when assessing the guides; thei
 
 ## Languages
 
-- *[Python](guides/python/)* — Types first, composition over inheritance, feature-based organization
+- *[Python](guides/python/)* — One type per state, input parsed once at the boundary, decisions in modules without I/O
 - *[Go](guides/go/)* — Interfaces for abstraction, packages for namespacing, errors as values
 - *[Rust](guides/rust/)* — One type per state, parsers at the boundary, decisions in cores without I/O
 - *[Zig](guides/zig/)* — Bounded state transitions, explicit ownership, executable invariants
