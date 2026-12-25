@@ -624,17 +624,20 @@ An `async fn` performs no I/O by itself. It stays out of a core because its paus
 
 ## Split the Crates
 
-Cargo checks this boundary on every build. Each feature that decides something gets a pure crate, each outside system an adapter crate, such as one file format or one service, and the binary wires them together. The clock, the arguments and the threads belong to the binary:
+Cargo checks this boundary on every build. Each feature that decides something gets a pure crate. The binary holds the rest: the wiring, the clock, the arguments, the threads, and an adapter for each outside system, such as one file format or one service, as a module of its own.
+
+An adapter becomes a crate for the reasons in [Modules](modules.md#modules-and-crates), most often because a second crate uses it, as `parcel-files` here:
 
 ```text
 crates/
 ├── parcel/         # pure: types and decisions
 ├── parcel-files/   # adapter: reads and writes parcel files
-├── parcel-sms/     # adapter: sends reminders
-└── lockers/        # binary: arguments, configuration, wiring
+├── lockers/        # binary: arguments, configuration, wiring
+│   └── src/sms.rs  # adapter: sends reminders
+└── parcel-export/  # binary: prints the stored parcels
 ```
 
-Adapters depend on the domain, never on each other. The domain depends on no adapter, its own or another feature's. What several cores share, such as `Uptime`, is a pure crate too.
+Adapters depend on the domain, never on each other; between modules of one binary, review checks this. The domain depends on no adapter, its own or another feature's. What several cores share, such as `Uptime`, is a pure crate too.
 
 The root file of a pure crate:
 
@@ -682,8 +685,7 @@ cargo build -p parcel --target wasm32v1-none
 [bans]
 deny = [
   { crate = "serde_json", wrappers = ["parcel-files"] },
-  { crate = "parcel-files", wrappers = ["lockers"] },
-  { crate = "parcel-sms", wrappers = ["lockers"] },
+  { crate = "parcel-files", wrappers = ["lockers", "parcel-export"] },
 ]
 ```
 
@@ -691,14 +693,14 @@ With the [rust package](../../gens/rust/README.md), `cargo.crates` declares the 
 
 ## Mark the Crates That Perform I/O
 
-With the [rust package](../../gens/rust/README.md#io-is-denied-by-default), Clippy denies I/O and printing in every crate. The package's `clippy.toml` holds the list; without the list the lint has nothing to deny. An adapter or a binary opts out at the top of its root file and says what it does:
+With the [rust package](../../gens/rust/README.md#io-is-denied-by-default), Clippy denies I/O and printing in every crate. The package's `clippy.toml` holds the list; without the list the lint has nothing to deny. An adapter opts out at the top of its file, the root of a crate or a module of the binary, and says what it does:
 
 ```rust
 // crates/parcel-files/src/lib.rs
 #![expect(clippy::disallowed_methods, reason = "adapter: reads and writes parcel files")]
 ```
 
-A decision that needs this line sits in the wrong crate; move the I/O to an adapter.
+In `main.rs` the line goes on the function that needs it, such as the one that reads the arguments, so the rest of the binary stays checked. A decision that needs it is in the wrong place; move the I/O to an adapter.
 
 ## Bring Existing Code There
 

@@ -131,7 +131,7 @@ pub struct Config {
 
 Check the default build, supported minimal configurations, and relevant combinations. `--all-features` is useful only when that combined configuration is supported. Use `cargo tree -e features` to inspect activation and `cargo tree -i dependency_name` to inspect reverse dependencies.
 
-A feature never turns I/O on inside a domain crate. Optional I/O is an optional adapter crate, enabled by the binary.
+A feature never turns I/O on inside a domain crate. Optional I/O is an optional adapter, enabled by the binary.
 
 ## Unsafe Internals
 
