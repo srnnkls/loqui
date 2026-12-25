@@ -33,7 +33,6 @@ let loqui = import loqui in
       "gens/common/README.md",
       "guides/bash/**",
       "guides/elisp/**",
-      "guides/go/**",
       "guides/zig/**",
     ]
     in
