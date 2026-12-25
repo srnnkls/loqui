@@ -200,7 +200,7 @@ async fn main() {
 }
 ```
 
-This retries returned errors. `AssertUnwindSafe` only asserts an unwind-safety property; it does not catch panics. A production retry policy also needs to account for idempotency, total deadlines, cancellation, and appropriate backoff.
+This retries returned errors. `AssertUnwindSafe` only asserts an unwind-safety property; it does not catch panics. A production retry policy also needs to account for idempotency, total deadlines, cancellation, and appropriate backoff. In a program with a core, the count and the pauses belong in [a struct](domain.md#one-wait-one-type), whose schedule a test checks without sleeping.
 
 ## Channels and Owned State
 

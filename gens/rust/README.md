@@ -29,7 +29,7 @@ Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
 ## I/O is denied by default
 
-Every crate is pure until it says otherwise. The lint table denies `disallowed_methods`, `disallowed_types`, `print_stdout` and `print_stderr`, and `clippy.toml` lists the standard library's portable I/O, clocks, environment, processes, threads and random hashing for the first two. A crate that performs I/O names the lints it needs at the top of its root file, and [domain modeling](../../guides/rust/domain.md#mark-the-crates-that-perform-io) says which crates may:
+Every crate is pure until it says otherwise. The lint table denies `disallowed_methods`, `disallowed_types`, `print_stdout` and `print_stderr`, and `clippy.toml` lists the standard library's portable I/O, clocks, environment, processes, threads and random hashing for the first two. An adapter names the lints it needs at the top of its file, and [domain modeling](../../guides/rust/domain.md#mark-the-crates-that-perform-io) says which crates may:
 
 ```rust
 #![expect(clippy::disallowed_methods, reason = "adapter: reads parcel files")]

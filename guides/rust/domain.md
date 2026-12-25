@@ -10,15 +10,15 @@ The part of a program that holds its decisions is its domain, and each feature's
 
 A core is a function from what has happened to what to do next. It reads as the domain's workflow. It can be stopped at every point where it needs the world, and what it is then is a value: printed, compared, built in a test. It does not know who runs it.
 
-The shell is one loop, short enough to read at a glance. It does what the step says, waits as long as the step says, and hands in what happened.
+The shell is a few lines or one loop, short enough to read at a glance. It does what the core says, waits as long as the core says, and hands in what happened.
 
 Take the first shape that fits:
 
-1. Everything the decision needs is there: [a function](#values-in-values-out) from values to a value. Most cores are this and nothing more.
-2. An answer is missing, and until it arrives or its deadline passes, everything else can wait, as bytes wait unread in a socket: [a struct for the wait](#one-wait-one-type), with a method that takes the answer.
-3. Something else has to be handled meanwhile, such as a user or a second connection: a state that takes [every input](#one-enum-for-everything-that-can-arrive), and [a value for each request](#a-request-under-way-is-a-value) under way.
+1. The shell can hand in everything the decision needs, no attempts are counted, and nothing that arrives meanwhile changes what to do: [a function](#values-in-values-out) from values to a value. When an answer shows that more is needed, the result names it, and [a second function, or the same one again](#call-again-with-more), takes the answer. Most cores are this and nothing more, and so is nearly every decision of a command-line program that runs once and exits, however many files it reads and services it asks.
+2. The decision counts attempts, or needs a past that the shell cannot keep, such as an earlier part of a long stream. Until the next answer arrives or its deadline passes, everything else can wait, as bytes wait unread in a socket: [a struct for the wait](#one-wait-one-type), with a method that takes the answer.
+3. Something else has to be handled meanwhile, such as a key press or a second connection: a state that takes [every input](#one-enum-for-everything-that-can-arrive), and [a value for each request](#a-request-under-way-is-a-value) under way.
 
-A core that waits is also called sans-I/O. It is the same workflow, cut where it needs the world.
+The second and third shape are cores that wait, also called sans-I/O: the same workflow, cut where it needs the world. A command-line program that runs once needs one to count its attempts, or when something that arrives meanwhile changes what to do, and seldom otherwise.
 
 | | Rule | Checked by |
 | --- | --- | --- |
@@ -273,7 +273,7 @@ fn review_all(files: &mut ParcelFiles, sms: &SmsGateway, policy: HoldPolicy) -> 
     for parcel in files.stored()? {
         match review(&parcel, today, policy) {
             Review::Keep => {}
-            Review::Remind { days_left } => sms.remind(&parcel.tracking, days_left)?,
+            Review::Remind { days_left } => remind(sms, &parcel.tracking, days_left)?,
             Review::Return => files.schedule_return(parcel)?,
         }
     }
@@ -285,52 +285,97 @@ Public functions of a core take data: owned values, `&T`, `&str` and `&[T]`. A c
 
 A private function follows the same rule: what it changes, it takes by value and returns, together with what it found out. A parameter that it fills in for its caller, such as `effects: &mut Vec<Effect>`, is a result in the wrong place.
 
+## Call Again With More
+
+A second read that the first answer names is a second function: the first returns the name, the shell reads, and the second takes both. Settings that either list the rates or name their file parse to `Rates::Listed(Table)` or `Rates::In(FileName)`, so the type says whether to read on.
+
+Where only the answers tell how many reads there will be, one function returns what is missing and runs once more with everything known by then. A text with includes is `flatten(&root, &files)`, which returns `Missing { files }` or `Text { text }`. The shell reads the missing files into its map and starts over, until none is missing.
+
+- A walk returns all missing entries at once.
+- "There is none" is an answer too, and goes into the map as one. A read that failed is an error of the shell, unless the work goes on without it; then it goes into the map as a failure.
+- What was drawn or read once, such as a random id or today's date, is handed in unchanged at every call.
+- Once a measurement with real input shows that starting over takes longer than the reads, give the walk [a struct for the wait](#one-wait-one-type).
+
+Before a write, make every decision that could still call it off. Writes that belong together come out as one plan: `--dry-run` prints it, and a question to the user comes between the plan and the act.
+
 ## One Wait, One Type
 
 Write the workflow first as if it could wait for the world. Where a later step uses the answer, the function ends and returns two things: what it needs, and a struct with what it has to remember. The struct is named for what it waits for. Its method takes `self` and the answer, and runs to the next wait or to the end.
 
-A reminder goes out by text message. Without a phone number, the address has to be looked up first:
+A text message goes out through a gateway that may be busy:
 
 ```rust
 // crates/parcel/src/lib.rs
-#[derive(Debug, PartialEq, Eq)]
-#[must_use]
-pub enum Remind {
-    Send { reminder: Reminder },
-    FindAddress { recipient: Recipient, next: FindingAddress },
-}
+use core::time::Duration;
+
+const PAUSES: [Duration; 3] =
+    [Duration::from_secs(1), Duration::from_secs(5), Duration::from_secs(25)];
 
 #[derive(Debug, PartialEq, Eq)]
+pub enum NotSent {
+    Busy { retry_after: Option<Duration> },
+    NoConnection,
+    UnknownNumber,
+}
+
+#[derive(Debug, PartialEq, Eq)]
 #[must_use]
-pub struct FindingAddress {
-    days_left: u32,
+pub enum Attempt {
+    Send { after: Duration, next: Sending },
 }
 
-pub fn remind(recipient: Recipient, phone: Option<Phone>, days_left: u32) -> Remind {
-    match phone {
-        Some(to) => Remind::Send { reminder: Reminder::Text { to, days_left } },
-        None => Remind::FindAddress { recipient, next: FindingAddress { days_left } },
-    }
+#[derive(Debug, PartialEq, Eq)]
+pub struct GaveUp;
+
+#[derive(Debug, PartialEq, Eq)]
+#[must_use]
+pub struct Sending {
+    pauses_left: &'static [Duration],
 }
 
-impl FindingAddress {
-    #[must_use]
-    pub fn found(self, to: Address) -> Reminder {
-        Reminder::Letter { to, days_left: self.days_left }
+pub fn first_attempt() -> Attempt {
+    Attempt::Send { after: Duration::ZERO, next: Sending { pauses_left: &PAUSES } }
+}
+
+impl Sending {
+    pub fn failed(self, why: &NotSent) -> Result<Attempt, GaveUp> {
+        let (&pause, pauses_left) = self.pauses_left.split_first().ok_or(GaveUp)?;
+        let after = match why {
+            NotSent::Busy { retry_after } => retry_after.unwrap_or(pause),
+            NotSent::NoConnection => pause,
+            NotSent::UnknownNumber => return Err(GaveUp),
+        };
+        Ok(Attempt::Send { after, next: Sending { pauses_left } })
     }
 }
 ```
 
+```rust
+// crates/lockers/src/main.rs
+fn remind(sms: &SmsGateway, parcel: &TrackingNumber, days_left: u32) -> Result<(), ShellError> {
+    let mut attempt = first_attempt();
+    loop {
+        let Attempt::Send { after, next } = attempt;
+        clock::sleep(after);
+        match sms.remind(parcel, days_left) {
+            Ok(()) => return Ok(()),
+            Err(why) => attempt = next.failed(&why)?,
+        }
+    }
+}
+```
+
+The struct holds the pauses that are left, so the shell keeps no count, and after the last failure it has nothing to go on with. With a limit on the total time, the method takes the time as well, and gives up when the gateway names a delay beyond the limit.
+
 - Several waits in one workflow are several structs. When they ask for different things, each variant of the step carries its own struct as `next`. When all ask for the same, such as a range of bytes, `next` is an enum over them.
 - A wait with a deadline takes an enum: the answer, or `Woke` once the time has come. The STUN client below is one.
-- Ask for everything that can be asked for now. A walk over packages asks for all manifests still missing, takes them in one map, and orders the packages once none is missing. The shell reports a read that failed as an error of its own, never as a missing entry.
 - Ask for a range of bytes that fits the memory limit, and check every offset and length against the size of the file before asking. A result that can outgrow the memory leaves in pieces, as a field of the steps that can have one.
 
 ## One Call, One Step
 
 A call takes the state and one thing that happened. It consumes the state and returns a step, an enum. Everything the core wants from the shell is a field of the step: what to send, what to look up, until when to wait. The state that goes on is the field `next`.
 
-The shell can then reach `next` only through a pattern, and Clippy reports a pattern that hides another field behind `..` or `_`. This is why a variant names its fields, why `Send` carries the request, and why a step is an enum even if it has a single variant.
+The shell can then reach `next` only through a pattern, and Clippy reports a pattern that hides another field behind `..` or `_`. This is why a variant names its fields, why `Step::Send` below carries the request, and why a step is an enum even if it has a single variant.
 
 A STUN client asks a server for its own public address over UDP, where packets get lost:
 
@@ -416,7 +461,7 @@ fn public_address(stun: &StunSocket) -> Result<SocketAddr, ShellError> {
 - Several effects of one call are a list in the step, `effects: Vec<Effect>`, and `Effect` names its fields as well. The shell carries out the whole list before it hands in the next input.
 - When what is sent depends on the moment of sending, "ready to send" is an input, and its step carries the packet.
 - Put `#[must_use]` on the type of a state or step; a function that returns one then needs none.
-- `Input`, `Step` and `Effect` are the words that every core shares. All other names come from the domain.
+- `Input`, `Step` and `Effect` are the words that every core with several inputs shares. All other names come from the domain.
 - The shell keeps the state in a local variable of its loop. Where a framework keeps it in a field, `std::mem::take` lends it out for the call, and its default is a legal state that does nothing.
 
 ## One Enum for Everything That Can Arrive
@@ -579,17 +624,20 @@ An `async fn` performs no I/O by itself. It stays out of a core because its paus
 
 ## Split the Crates
 
-Cargo checks this boundary on every build. Each feature gets a pure crate, each outside system an adapter crate, such as one file format or one service, and the binary wires them together. The clock, the arguments and the threads belong to the binary:
+Cargo checks this boundary on every build. Each feature that decides something gets a pure crate. The binary holds the rest: the wiring, the clock, the arguments, the threads, and an adapter for each outside system, such as one file format or one service, as a module of its own.
+
+An adapter becomes a crate for the reasons in [Modules](modules.md#modules-and-crates), most often because a second crate uses it, as `parcel-files` here:
 
 ```text
 crates/
 ├── parcel/         # pure: types and decisions
 ├── parcel-files/   # adapter: reads and writes parcel files
-├── parcel-sms/     # adapter: sends reminders
-└── lockers/        # binary: arguments, configuration, wiring
+├── lockers/        # binary: arguments, configuration, wiring
+│   └── src/sms.rs  # adapter: sends reminders
+└── parcel-export/  # binary: prints the stored parcels
 ```
 
-Adapters depend on the domain, never on each other. The domain depends on no adapter, its own or another feature's. What several cores share, such as `Uptime`, is a pure crate too.
+Adapters depend on the domain, never on each other; between modules of one binary, review checks this. The domain depends on no adapter, its own or another feature's. What several cores share, such as `Uptime`, is a pure crate too.
 
 The root file of a pure crate:
 
@@ -637,8 +685,7 @@ cargo build -p parcel --target wasm32v1-none
 [bans]
 deny = [
   { crate = "serde_json", wrappers = ["parcel-files"] },
-  { crate = "parcel-files", wrappers = ["lockers"] },
-  { crate = "parcel-sms", wrappers = ["lockers"] },
+  { crate = "parcel-files", wrappers = ["lockers", "parcel-export"] },
 ]
 ```
 
@@ -646,14 +693,14 @@ With the [rust package](../../gens/rust/README.md), `cargo.crates` declares the 
 
 ## Mark the Crates That Perform I/O
 
-With the [rust package](../../gens/rust/README.md#io-is-denied-by-default), Clippy denies I/O and printing in every crate. The package's `clippy.toml` holds the list; without the list the lint has nothing to deny. An adapter or a binary opts out at the top of its root file and says what it does:
+With the [rust package](../../gens/rust/README.md#io-is-denied-by-default), Clippy denies I/O and printing in every crate. The package's `clippy.toml` holds the list; without the list the lint has nothing to deny. An adapter opts out at the top of its file, the root of a crate or a module of the binary, and says what it does:
 
 ```rust
 // crates/parcel-files/src/lib.rs
 #![expect(clippy::disallowed_methods, reason = "adapter: reads and writes parcel files")]
 ```
 
-A decision that needs this line sits in the wrong crate; move the I/O to an adapter.
+In `main.rs` the line goes on the function that needs it, such as the one that reads the arguments, so the rest of the binary stays checked. A decision that needs it is in the wrong place; move the I/O to an adapter.
 
 ## Bring Existing Code There
 
@@ -662,7 +709,7 @@ Move one decision at a time:
 1. Pick a decision that is buried between reads and writes. Collect what it reads into arguments and what it does into a result, and move the function into a pure crate.
 2. Build that crate without `std`, and add the build to CI.
 3. Switch on the lints at the top of its root file. What cannot be fixed at once gets `#[expect(lint, reason = "…")]`. With the rust package, `core = true` does this step and the one before.
-4. Give a workflow that waits its steps, and let the shell become a loop.
+4. Where a decision needs one more answer, let its result [name it](#call-again-with-more). Give a workflow that waits its steps, and let the shell become a loop.
 
 Until a module has moved, it can take back the opt-out of its crate, and no nested `expect` can lift this:
 
@@ -675,14 +722,15 @@ Clippy sees direct calls only: a module that calls a helper which reads a file p
 
 ## What Types Do Not Carry
 
-- That the shell carries out every effect needs a test of the shell, with a fake in place of the world, that fails when an effect stays undone.
+- That the shell carries out every effect and hands in every answer needs a test of the shell, with a fake in place of the world, that fails when an effect stays undone or an answer is dropped.
 - Uniqueness across records, and agreement between a record and the disk, are pure predicates with tests.
 - A parcel past its return date is undesirable and legal. Represent it, and let a decision handle it.
 - A checked wrapper is only as sound as the module around it. Cover its parser with [property tests](test.md#fixtures-and-repeatability).
 
 ## Review Prompts
 
-- Is this the first of the three shapes that fits?
+- Is this the first of the three shapes that fits? If the core waits, which reason under 2 or 3 holds?
+- Is anything written that a later decision could have called off?
 - Can any public constructor, field, `&mut` accessor or derive produce an invalid value?
 - Which combinations of flags, options or maps does no feature produce?
 - Does the shell act on every field of the step?
