@@ -13,9 +13,6 @@ formatters:
       extra:
         group-params: true
         clothe-returns: true
-    goimports:
-      local-prefixes:
-        - %{module}
 
 linters:
   default: standard
@@ -41,6 +38,8 @@ linters:
   settings:
     exhaustive:
       default-signifies-exhaustive: false
+    gochecksumtype:
+      default-signifies-exhaustive: false
     gocritic:
       enabled-tags:
         - diagnostic
@@ -51,6 +50,11 @@ linters:
       disabled-checks:
         - hugeParam
         - paramTypeCombine
+    gosec:
+      # Every path and command that is a variable: G703 follows the ones from outside.
+      excludes:
+        - G204
+        - G304
     govet:
       enable-all: true
       disable:
@@ -61,9 +65,6 @@ linters:
     staticcheck:
       checks:
         - all
-    wrapcheck:
-      ignore-package-globs:
-        - %{module}/*
   exclusions:
     rules:
       - path: _test\.go
