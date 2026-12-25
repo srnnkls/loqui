@@ -34,11 +34,7 @@ let loqui = import loqui in
     let unmoved = [
       "gens/common/README.md",
       "guides/bash/**",
-      "guides/elisp/**",
-      "guides/go/**",
-      "guides/python/**",
       "guides/zig/**",
-      "skills/loqui/SKILL.md",
     ]
     in
     # Sources are for lookup, so the form of a guide's page does not hold for them.
@@ -74,8 +70,6 @@ let loqui = import loqui in
     glob = loqui.agent-docs.hk.layers.agent-docs.fast.satz-rules.glob @ ["gens/agent-docs/agent-docs.md"],
     depends = "gens",
   },
-  # All its findings are links of SKILL.md; the change that gives them `henia show` addresses drops this line.
-  henia.lint.disable = loqui.agent-docs.henia.lint.disable @ ["relative-skill-link"],
 }
 & loqui.ci
 & {

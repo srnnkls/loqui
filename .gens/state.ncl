@@ -109,7 +109,6 @@
       entries = {
         "lint.disable[=\"duplicate-content\"]" = { owned = "d91c76dde25744b7338d9e5aef5466426c6c440d4437700cb9101a529927a9b6" },
         "lint.disable[=\"duplicate-heading\"]" = { owned = "279fd28c3227d8512c460128478f40f80c1743504a8d4a12487479677efbb1b1" },
-        "lint.disable[=\"relative-skill-link\"]" = { owned = "b6af2f8d3e119bf5c3bd8410e7e037fc870b9a7e14e5980ec9311b307f567dec" },
       },
       comments = {
         "lint.disable[=\"duplicate-content\"]" = [
@@ -124,17 +123,11 @@
     origins = {
       "lint.disable[=\"duplicate-content\"]" = "henia/henia.lint.disable",
       "lint.disable[=\"duplicate-heading\"]" = "henia/henia.lint.disable",
-      "lint.disable[=\"relative-skill-link\"]" = "henia/henia.lint.disable",
     },
     registries = {
       henia = {
         registry = "loqui",
       },
-    },
-    sources = {
-      "lint.disable[=\"duplicate-content\"]" = 'project,
-      "lint.disable[=\"duplicate-heading\"]" = 'project,
-      "lint.disable[=\"relative-skill-link\"]" = 'project,
     },
     containers = {
       lint = 'Members,
@@ -143,7 +136,6 @@
     adopted = [
       "lint.disable[=\"duplicate-content\"]",
       "lint.disable[=\"duplicate-heading\"]",
-      "lint.disable[=\"relative-skill-link\"]",
     ],
   },
   "hk.pkl" = {
@@ -153,7 +145,7 @@
       },
     },
     text = {
-      hash = "a1dc99fdbecce267c864b3c082c13fdb4815e93046ba69d74bce11a146c389c4",
+      hash = "5ebeffa33ba64ac52e0c2e454854b7b32f9a49804d3c41981dea147f0fb7cb49",
       origin = "hk/hk.outputs.\"hk.pkl\"",
       source = 'project,
     },
@@ -238,12 +230,23 @@
       entries = {
         "format.docstring-code-format" = { owned = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b" },
         line-length = { owned = "ad57366865126e55649ecb23ae1d48887544976efea46a48eb5d85a6eeb4d306" },
+        "lint.flake8-type-checking.runtime-evaluated-decorators[=\"dataclasses.dataclass\"]" = { owned = "abcf66ac0002d14e379c24b1953cef31afa283c44aefd9f9448e6ff0da8aab53" },
+        "lint.flake8-type-checking.runtime-evaluated-decorators[=\"pydantic.dataclasses.dataclass\"]" = { owned = "29af7fe6f67ae966cb3129314239b98e4e031457f6bc5f0c74add5fcac0dcb2a" },
         "lint.ignore[=\"COM812\"]" = { owned = "b015a30830ee033726de9d9da9a8bb957155fb4f64be565359f6c85f85a72e6f" },
         "lint.ignore[=\"CPY001\"]" = { owned = "5baec8ba2570f686fe9ce9839642c970c5671b9d0c0c37e37da00a41e69bc93b" },
+        "lint.ignore[=\"D1\"]" = { owned = "fa5df88acfdb856b6bf765f9286e5082c6f0256fffd49f1cf19bc053c7f22c89" },
         "lint.ignore[=\"D203\"]" = { owned = "71a99e61be837415ddc492deace8349215fd7ec70c3c9aa2ecd0a775137f8b7c" },
         "lint.ignore[=\"D213\"]" = { owned = "29c7a645fa59ff49190d6c639bd4f2d8db73a0f1d0c7b1a385b2c38bf78a3c65" },
+        "lint.ignore[=\"EM\"]" = { owned = "d7ea4556609ba01acab84351d8b754a3931e96fb51330bfa9434431288022bfb" },
         "lint.ignore[=\"ISC001\"]" = { owned = "211f88e6095e5f2477401864fdc9c42e6e228abcc5e3a594593de8fef3eb4a99" },
+        "lint.ignore[=\"PLR0911\"]" = { owned = "244fc69fe2369fa6a30102d3a496967b9100c05043a426f1d59d2bb55942ac36" },
         "lint.ignore[=\"S603\"]" = { owned = "aaeb7c9275ba9e59b43e3a6d405c79403c7da85ee80eb2f1f55017af0afb251e" },
+        "lint.ignore[=\"S607\"]" = { owned = "53c921391c19cb84a62ec09810277b474dfbfbe53c7efa7e0a86a10016cf8281" },
+        "lint.ignore[=\"TRY003\"]" = { owned = "f668780b3d502cf6151a30cdf720b49cc6da2061090f1987689f1d9a6f14f648" },
+        "lint.per-file-ignores.\"**/tests/**\"[=\"ARG002\"]" = { owned = "2dccc21809c44f8008da1777567fdfe043618c25cbc2bb318363b4f1a2f2a242" },
+        "lint.per-file-ignores.\"**/tests/**\"[=\"D\"]" = { owned = "8f097023401b3d58704c1f3abea8ec2eba57c387f09d10125cd66076afd13b1e" },
+        "lint.per-file-ignores.\"**/tests/**\"[=\"PLR2004\"]" = { owned = "bf44365f9ae53e582fb3dae2d919d21ab3d50484a54be1bffcdb550da8161480" },
+        "lint.per-file-ignores.\"**/tests/**\"[=\"S101\"]" = { owned = "cec1097810aed831e36124b362834411ba8e231cadfca87e39d2e1bff9600999" },
         "lint.per-file-ignores.\"*_test.py\"[=\"D\"]" = { owned = "8f097023401b3d58704c1f3abea8ec2eba57c387f09d10125cd66076afd13b1e" },
         "lint.per-file-ignores.\"*_test.py\"[=\"PLR2004\"]" = { owned = "bf44365f9ae53e582fb3dae2d919d21ab3d50484a54be1bffcdb550da8161480" },
         "lint.per-file-ignores.\"*_test.py\"[=\"S101\"]" = { owned = "cec1097810aed831e36124b362834411ba8e231cadfca87e39d2e1bff9600999" },
@@ -252,6 +255,7 @@
         "lint.per-file-ignores.\"test_*.py\"[=\"D\"]" = { owned = "8f097023401b3d58704c1f3abea8ec2eba57c387f09d10125cd66076afd13b1e" },
         "lint.per-file-ignores.\"test_*.py\"[=\"PLR2004\"]" = { owned = "bf44365f9ae53e582fb3dae2d919d21ab3d50484a54be1bffcdb550da8161480" },
         "lint.per-file-ignores.\"test_*.py\"[=\"S101\"]" = { owned = "cec1097810aed831e36124b362834411ba8e231cadfca87e39d2e1bff9600999" },
+        "lint.pydocstyle.convention" = { owned = "7d0eacef0de836233bf69fc88fcab76ae6d5d1b4bd19982d683eeec79da0cefa" },
         "lint.select[=\"ALL\"]" = { owned = "f7bf02205180c74a524975ebf196de183687fce74240334bca6655b30e226c83" },
       },
       containers = [
@@ -268,12 +272,23 @@
     origins = {
       "format.docstring-code-format" = "ruff/ruff.format.docstring-code-format",
       line-length = "ruff/ruff.line-length",
+      "lint.flake8-type-checking.runtime-evaluated-decorators[=\"dataclasses.dataclass\"]" = "ruff/ruff.lint.flake8-type-checking.runtime-evaluated-decorators",
+      "lint.flake8-type-checking.runtime-evaluated-decorators[=\"pydantic.dataclasses.dataclass\"]" = "ruff/ruff.lint.flake8-type-checking.runtime-evaluated-decorators",
       "lint.ignore[=\"COM812\"]" = "ruff/ruff.lint.ignore",
       "lint.ignore[=\"CPY001\"]" = "ruff/ruff.lint.ignore",
+      "lint.ignore[=\"D1\"]" = "ruff/ruff.lint.ignore",
       "lint.ignore[=\"D203\"]" = "ruff/ruff.lint.ignore",
       "lint.ignore[=\"D213\"]" = "ruff/ruff.lint.ignore",
+      "lint.ignore[=\"EM\"]" = "ruff/ruff.lint.ignore",
       "lint.ignore[=\"ISC001\"]" = "ruff/ruff.lint.ignore",
+      "lint.ignore[=\"PLR0911\"]" = "ruff/ruff.lint.ignore",
       "lint.ignore[=\"S603\"]" = "ruff/ruff.lint.ignore",
+      "lint.ignore[=\"S607\"]" = "ruff/ruff.lint.ignore",
+      "lint.ignore[=\"TRY003\"]" = "ruff/ruff.lint.ignore",
+      "lint.per-file-ignores.\"**/tests/**\"[=\"ARG002\"]" = "ruff/ruff.lint.per-file-ignores.\"**/tests/**\"",
+      "lint.per-file-ignores.\"**/tests/**\"[=\"D\"]" = "ruff/ruff.lint.per-file-ignores.\"**/tests/**\"",
+      "lint.per-file-ignores.\"**/tests/**\"[=\"PLR2004\"]" = "ruff/ruff.lint.per-file-ignores.\"**/tests/**\"",
+      "lint.per-file-ignores.\"**/tests/**\"[=\"S101\"]" = "ruff/ruff.lint.per-file-ignores.\"**/tests/**\"",
       "lint.per-file-ignores.\"*_test.py\"[=\"D\"]" = "ruff/ruff.lint.per-file-ignores.\"*_test.py\"",
       "lint.per-file-ignores.\"*_test.py\"[=\"PLR2004\"]" = "ruff/ruff.lint.per-file-ignores.\"*_test.py\"",
       "lint.per-file-ignores.\"*_test.py\"[=\"S101\"]" = "ruff/ruff.lint.per-file-ignores.\"*_test.py\"",
@@ -282,6 +297,7 @@
       "lint.per-file-ignores.\"test_*.py\"[=\"D\"]" = "ruff/ruff.lint.per-file-ignores.\"test_*.py\"",
       "lint.per-file-ignores.\"test_*.py\"[=\"PLR2004\"]" = "ruff/ruff.lint.per-file-ignores.\"test_*.py\"",
       "lint.per-file-ignores.\"test_*.py\"[=\"S101\"]" = "ruff/ruff.lint.per-file-ignores.\"test_*.py\"",
+      "lint.pydocstyle.convention" = "ruff/ruff.lint.pydocstyle.convention",
       "lint.select[=\"ALL\"]" = "ruff/ruff.lint.select",
     },
     registries = {
@@ -292,13 +308,31 @@
     containers = {
       format = 'Members,
       lint = 'Members,
+      "lint.flake8-type-checking" = 'Members,
+      "lint.flake8-type-checking.runtime-evaluated-decorators" = 'Set,
       "lint.ignore" = 'Set,
       "lint.per-file-ignores" = 'Members,
+      "lint.per-file-ignores.\"**/tests/**\"" = 'Set,
       "lint.per-file-ignores.\"*_test.py\"" = 'Set,
       "lint.per-file-ignores.\"conftest.py\"" = 'Set,
       "lint.per-file-ignores.\"test_*.py\"" = 'Set,
+      "lint.pydocstyle" = 'Members,
       "lint.select" = 'Set,
     },
+    adopted = [
+      "lint.flake8-type-checking.runtime-evaluated-decorators[=\"dataclasses.dataclass\"]",
+      "lint.flake8-type-checking.runtime-evaluated-decorators[=\"pydantic.dataclasses.dataclass\"]",
+      "lint.ignore[=\"D1\"]",
+      "lint.ignore[=\"EM\"]",
+      "lint.ignore[=\"PLR0911\"]",
+      "lint.ignore[=\"S607\"]",
+      "lint.ignore[=\"TRY003\"]",
+      "lint.per-file-ignores.\"**/tests/**\"[=\"ARG002\"]",
+      "lint.per-file-ignores.\"**/tests/**\"[=\"D\"]",
+      "lint.per-file-ignores.\"**/tests/**\"[=\"PLR2004\"]",
+      "lint.per-file-ignores.\"**/tests/**\"[=\"S101\"]",
+      "lint.pydocstyle.convention",
+    ],
   },
   "satz.toml" = {
     record = {

@@ -9,5 +9,4 @@ disable = [
   # satz holds both.
   "duplicate-content",
   "duplicate-heading",
-  "relative-skill-link",
 ]
