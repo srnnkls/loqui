@@ -8,13 +8,23 @@ ignore = [
   "COM812", # conflicts with ruff format
   "ISC001", # conflicts with ruff format
   "CPY001", # copyright headers are a per-project licensing choice
+  "D1",     # a docstring on every item repeats its name
+  "PLR0911", # counts the variants of a match
   "S603",   # flags every subprocess call without shell=True (astral-sh/ruff#4045)
+  "S607",   # flags every program found on the PATH
 ]
 
+[lint.flake8-type-checking]
+runtime-evaluated-decorators = ["dataclasses.dataclass", "pydantic.dataclasses.dataclass"]
+
 [lint.per-file-ignores]
+"**/tests/**" = ["ARG002", "S101", "PLR2004", "D"] # a fake keeps the names of its Protocol
 "test_*.py" = ["S101", "PLR2004", "D"]
 "*_test.py" = ["S101", "PLR2004", "D"]
 "conftest.py" = ["S101", "D"]
+
+[lint.pydocstyle]
+convention = "google"
 
 [format]
 docstring-code-format = true
