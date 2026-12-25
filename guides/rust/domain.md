@@ -105,10 +105,10 @@ impl AwaitingAnswer {
     pub fn step(self, input: Input, now: Uptime) -> Result<Step, NoAnswer> {
         match input {
             Input::Answer { to, address } if to == self.request => Ok(Step::Found { address }),
-            Input::Answer { .. } | Input::Woke if now < self.resend_at => {
+            Input::Answer { to: _, address: _ } | Input::Woke if now < self.resend_at => {
                 Ok(Step::Wait { until: self.resend_at, next: self })
             }
-            Input::Answer { .. } | Input::Woke => {
+            Input::Answer { to: _, address: _ } | Input::Woke => {
                 let resends_left = self.resends_left.checked_sub(1).ok_or(NoAnswer)?;
                 Ok(send(self.request, resends_left, now))
             }

@@ -25,7 +25,7 @@ Read [async](async-io.md) before code that awaits, [unsafe](unsafe.md) before `u
 - Represent a state that is unwanted but legal, such as a parcel past its return date, and let a decision handle it.
 - Write two modes as an enum, not as a `bool` argument.
 - Name every variant of your own enums where a new one would need a decision, inside a tuple, `Option` or `Result` too. That rules out `_`, `other`, `matches!`, `if let`, `let else` and `==`; Clippy reports few of them. An `Option` or `Result` without such an enum may take them, and a foreign open enum such as `io::ErrorKind` takes `==`.
-- Name every field you can see of your own structs and variants as well, `let Self { a, b: _b } = self` or `Refused { on: _on } =>` where one is unused, in a trait written by hand and in a conversion too, and write no `..Default::default()`. A field added later is otherwise left out without a word. In a shell Clippy reports both `{ .. }` and `{ on: _ }`; where a variant's fields seldom matter, keep them in a struct and write `Refused(_)`.
+- Name every field you can see of your own structs and variants as well, `let Self { a, b: _b } = self` or `Refused { on: _on } =>` where one is unused, in a trait written by hand and in a conversion too, and write no `..Default::default()`. A field added later is otherwise left out without a word. An arm with several patterns cannot bind `_on`: write `{ on: _ }` there. In a shell Clippy reports that and `{ .. }`, so split the arm; where a variant's fields seldom matter, keep them in a struct and write `Refused(_)`.
 - Leave `#[non_exhaustive]` off, except in a published API.
 - Derive `Debug, PartialEq, Eq` on every state, input and result, and put `#[must_use]` on the type, not on a function that returns it directly.
 
