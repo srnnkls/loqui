@@ -78,6 +78,18 @@
     ],
     created = true,
   },
+  ".satz/lint/agent-docs.md" = {
+    registries = {
+      agent-docs = {
+        registry = "loqui",
+      },
+    },
+    text = {
+      hash = "431f6f1717ab41362f5dde88d7f95a067d9ef1c8b67b8a87b406cda11c834ef2",
+      origin = "agent-docs/agent-docs.rules",
+      source = 'registry,
+    },
+  },
   LICENSE = {
     registries = {
       license = {
@@ -91,6 +103,49 @@
       source = 'registry,
     },
   },
+  "henia.toml" = {
+    record = {
+      scheme = 'meros-1,
+      entries = {
+        "lint.disable[=\"duplicate-content\"]" = { owned = "d91c76dde25744b7338d9e5aef5466426c6c440d4437700cb9101a529927a9b6" },
+        "lint.disable[=\"duplicate-heading\"]" = { owned = "279fd28c3227d8512c460128478f40f80c1743504a8d4a12487479677efbb1b1" },
+        "lint.disable[=\"relative-skill-link\"]" = { owned = "b6af2f8d3e119bf5c3bd8410e7e037fc870b9a7e14e5980ec9311b307f567dec" },
+      },
+      comments = {
+        "lint.disable[=\"duplicate-content\"]" = [
+          {
+            within = [],
+            slot = "above",
+            text = "satz holds both.",
+          },
+        ],
+      },
+    },
+    origins = {
+      "lint.disable[=\"duplicate-content\"]" = "henia/henia.lint.disable",
+      "lint.disable[=\"duplicate-heading\"]" = "henia/henia.lint.disable",
+      "lint.disable[=\"relative-skill-link\"]" = "henia/henia.lint.disable",
+    },
+    registries = {
+      henia = {
+        registry = "loqui",
+      },
+    },
+    sources = {
+      "lint.disable[=\"duplicate-content\"]" = 'project,
+      "lint.disable[=\"duplicate-heading\"]" = 'project,
+      "lint.disable[=\"relative-skill-link\"]" = 'project,
+    },
+    containers = {
+      lint = 'Members,
+      "lint.disable" = 'Set,
+    },
+    adopted = [
+      "lint.disable[=\"duplicate-content\"]",
+      "lint.disable[=\"duplicate-heading\"]",
+      "lint.disable[=\"relative-skill-link\"]",
+    ],
+  },
   "hk.pkl" = {
     registries = {
       hk = {
@@ -98,7 +153,7 @@
       },
     },
     text = {
-      hash = "a5f830be42ff738bd7ed35e30d0ac491a6143678e8cadb798b1cc3ecb7f30f58",
+      hash = "a1dc99fdbecce267c864b3c082c13fdb4815e93046ba69d74bce11a146c389c4",
       origin = "hk/hk.outputs.\"hk.pkl\"",
       source = 'project,
     },
@@ -114,6 +169,8 @@
         "settings.lockfile_platforms[=\"macos-arm64\"]" = { owned = "b995fbcf0f43e0f868d64448ce086ce9b2be4840e5444a415c01ab493302c60f" },
         "tasks.test.depends[=\"test:*\"]" = { owned = "7f99be9a0fcfe66dd13d5880341407a252bb8192c9b33ffc1434cec9839843c6" },
         "tasks.test.description" = { owned = "b92e650084b966e3007af37522cd4e76db61b293264ce28ddf0feeaf2911f89f" },
+        "tools.\"github:srnnkls/henia\"" = { owned = "f63712a18d0f00fca4b6476f06cee09b64ba4c3fe4001b921c64e5d8f787b40c" },
+        "tools.\"github:srnnkls/satz\"" = { owned = "beb7795768ce14d3408406b11381cb9cea141cbd1f9c49b5ef99b4747fb0d5f9" },
         "tools.hk" = { owned = "3b269e1ece970ba24802d56fa572af6ef4cd3bc14851156a20bd38ac16b527a0" },
         "tools.jactionlint" = { owned = "4da3a32e407f0547e5f68742271d356c7f9e8fd6a02e1dff1f1c58a6310690e7" },
         "tools.ruff" = { owned = "07ac521cccb8c1d2279a2b3c91a5383996a36b014e36ea2622bbafbcf741641f" },
@@ -136,6 +193,8 @@
       "settings.lockfile_platforms[=\"macos-arm64\"]" = "mise/mise.settings.lockfile_platforms",
       "tasks.test.depends[=\"test:*\"]" = "mise/mise.tasks.test.depends",
       "tasks.test.description" = "mise/mise.tasks.test.description",
+      "tools.\"github:srnnkls/henia\"" = "mise/mise.tools.\"github:srnnkls/henia\"",
+      "tools.\"github:srnnkls/satz\"" = "mise/mise.tools.\"github:srnnkls/satz\"",
       "tools.hk" = "mise/mise.tools.hk",
       "tools.jactionlint" = "mise/mise.tools.jactionlint",
       "tools.ruff" = "mise/mise.tools.ruff",
@@ -169,6 +228,8 @@
       "settings.lockfile",
       "settings.lockfile_platforms[=\"linux-x64\"]",
       "settings.lockfile_platforms[=\"macos-arm64\"]",
+      "tools.\"github:srnnkls/henia\"",
+      "tools.\"github:srnnkls/satz\"",
     ],
   },
   "ruff.toml" = {
@@ -238,6 +299,59 @@
       "lint.per-file-ignores.\"test_*.py\"" = 'Set,
       "lint.select" = 'Set,
     },
+  },
+  "satz.toml" = {
+    record = {
+      scheme = 'meros-1,
+      entries = {
+        "lint.config.duplicate-content.min-words" = { owned = "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d" },
+        "lint.config.over-budget.max-page.\".md\"" = { owned = "284b7e6d788f363f910f7beb1910473e23ce9d6c871f1ce0f31f22a982d48ad4" },
+        "lint.config.over-budget.max-page.\"README.md\"" = { owned = "e49ec846db7527df7ff483009fe61700e6435072c8c5b551ab08f0a13fc45a07" },
+        "lint.config.over-budget.max-page.\"guides/rust/README.md\"" = { owned = "5a0b83e19c5750eed6d8d46cb858d15c956a657093c08afa53133c0fbe5f04fb" },
+        "lint.config.over-budget.max-page.\"guides/rust/domain.md\"" = { owned = "15197cf7214b58e67cae565e573ffd9aa44bcb81f8ee5d7185dfe8da0a16ef43" },
+        "lint.enable[=\"bold-emphasis\"]" = { owned = "24676b782b5022a39a285ab74daf159f4eb209562d694bf8cf1e5b99eef0fe95" },
+        "lint.enable[=\"bold-run-in-head\"]" = { owned = "140d584ee063871c2116eaef576448815f20dff55bbe0f4c0ea983f1928e930c" },
+        "lint.enable[=\"caps-emphasis\"]" = { owned = "08377aefcf17bd20bfde07038d4c1caa82b0fcf74bac6eb2bb207a19068d6c3a" },
+      },
+      containers = [
+        "lint.config.over-budget",
+        "lint.config.over-budget.max-page",
+      ],
+    },
+    origins = {
+      "lint.config.duplicate-content.min-words" = "satz/satz.lint.config.duplicate-content.min-words",
+      "lint.config.over-budget.max-page.\".md\"" = "satz/satz.lint.config.over-budget.max-page.\".md\"",
+      "lint.config.over-budget.max-page.\"README.md\"" = "satz/satz.lint.config.over-budget.max-page.\"README.md\"",
+      "lint.config.over-budget.max-page.\"guides/rust/README.md\"" = "satz/satz.lint.config.over-budget.max-page.\"guides/rust/README.md\"",
+      "lint.config.over-budget.max-page.\"guides/rust/domain.md\"" = "satz/satz.lint.config.over-budget.max-page.\"guides/rust/domain.md\"",
+      "lint.enable[=\"bold-emphasis\"]" = "satz/satz.lint.enable",
+      "lint.enable[=\"bold-run-in-head\"]" = "satz/satz.lint.enable",
+      "lint.enable[=\"caps-emphasis\"]" = "satz/satz.lint.enable",
+    },
+    registries = {
+      satz = {
+        registry = "loqui",
+      },
+    },
+    sources = {
+      "lint.config.over-budget.max-page.\"README.md\"" = 'project,
+      "lint.config.over-budget.max-page.\"guides/rust/README.md\"" = 'project,
+      "lint.config.over-budget.max-page.\"guides/rust/domain.md\"" = 'project,
+    },
+    containers = {
+      lint = 'Members,
+      "lint.config" = 'Members,
+      "lint.config.duplicate-content" = 'Members,
+      "lint.config.over-budget" = 'Members,
+      "lint.config.over-budget.max-page" = 'Members,
+      "lint.enable" = 'Set,
+    },
+    adopted = [
+      "lint.config.duplicate-content.min-words",
+      "lint.enable[=\"bold-emphasis\"]",
+      "lint.enable[=\"bold-run-in-head\"]",
+      "lint.enable[=\"caps-emphasis\"]",
+    ],
   },
   "tests/scrut/fixture" = {
     registries = {
