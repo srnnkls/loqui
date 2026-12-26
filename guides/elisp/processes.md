@@ -9,6 +9,7 @@ Read the [opening page](README.md) first: its rules hold here too.
 ## Processes
 
 - Start a long program with `make-process`. Collect output that you need whole in a `:buffer` and read it in the sentinel; frame lines only where you use them while the program runs, as below. The default connection is a terminal, which drops a line of 1,024 characters or more sent to the program, without an error on macOS.
+- Call `process-send-eof` right after the start of a program that gets no input: one that reads its input waits for ever.
 - A chunk is not a line: keep the rest on the process with `process-put`, and parse whole messages.
 - In a sentinel read `process-status` and `process-exit-status`, not the event's text: `exit` alone also means failed.
 - Where `default-directory` may be remote, call `process-file` for a short program and give `make-process` `:file-handler t`, and pass file names through `file-local-name`; otherwise the program runs on the local machine.

@@ -33,7 +33,6 @@ let loqui = import loqui in
     # Pages in an older form; the change that rewrites one takes it off this list.
     let unmoved = [
       "gens/common/README.md",
-      "guides/zig/**",
     ]
     in
     # Sources are for lookup, so the form of a guide's page does not hold for them.
