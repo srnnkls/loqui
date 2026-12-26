@@ -1,12 +1,4 @@
-[dependencies.loqui]
-repo = "srnnkls/loqui"
-branch = "main"
-skills = ["loqui"]
-
-[harness.claude]
-artifacts = ["skills", "config"]
-
-[harness.claude.config.hooks]
+[claude]
 SessionStart = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
 UserPromptSubmit = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
 PreToolUse = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
@@ -18,10 +10,7 @@ SubagentStop = [{ hooks = [{ type = "command", command = "fas eval --harness cla
 Stop = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
 SessionEnd = [{ hooks = [{ type = "command", command = "fas eval --harness claude" }] }]
 
-[harness.codex]
-artifacts = ["skills", "config"]
-
-[harness.codex.config.hooks]
+[codex]
 SessionStart = [{ hooks = [{ type = "command", command = "fas eval --harness codex" }] }]
 UserPromptSubmit = [{ hooks = [{ type = "command", command = "fas eval --harness codex" }] }]
 PreToolUse = [{ matcher = "*", hooks = [{ type = "command", command = "fas eval --harness codex" }] }]

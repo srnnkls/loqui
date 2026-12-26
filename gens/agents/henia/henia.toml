@@ -1,0 +1,8 @@
+[dependencies.loqui]
+repo = "srnnkls/loqui"
+branch = "main"
+skills = ["loqui"]
+
+[lint]
+# satz holds both.
+disable = ["duplicate-content", "duplicate-heading"]

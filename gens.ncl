@@ -3,11 +3,10 @@ let loqui = import loqui in
   name = "loqui",
   gens = "0.4.6",
   packages = {
-    agent-docs = "gens/agent-docs",
+    agents = "gens/agents",
     common = "gens/common",
     ci = "gens/ci",
     cli = "gens/cli",
-    ai = "gens/ai",
     bash = "gens/bash",
     elisp = "gens/elisp",
     git = "gens/git",
@@ -27,50 +26,36 @@ let loqui = import loqui in
     fix = "nickel format {{ files }}",
   },
 }
-& loqui.agent-docs
+& loqui.agents
 & {
-  agent-docs =
-    # Pages in an older form; the change that rewrites one takes it off this list.
-    let unmoved = [
-      "gens/common/README.md",
-    ]
-    in
-    # Sources are for lookup, so the form of a guide's page does not hold for them.
-    let lookup = ["guides/*/references.md"] in
-    let guide = fun language =>
-      {
-        field = language,
-        value = [
-          "skills/**/*.md",
-          "guides/%{language}/**/*.md",
-          "gens/common/README.md",
-          "gens/%{language}/README.md",
-        ],
-      }
-    in
-    {
-      reading-paths =
-        (
-          ["bash", "elisp", "go", "python", "rust", "zig"]
-          |> std.array.map guide
-          |> std.record.from_array
-        )
-        & { agent-docs = ["gens/common/README.md", "gens/agent-docs/README.md"] },
-      exclude = unmoved @ lookup,
-      web-links = { pages = ["**/*.md"], exclude = ["tests/**"] },
+  agents = {
+    # Its skill and rules are for other projects; here the package only lints.
+    harnesses = [],
+    reading-paths = {
+      # Without gens/agents/README.md: henia takes a page in a directory `agents` for an agent.
+      packages = ["gens/common/README.md", "gens/git/README.md"],
+      bash = ["skills/**/*.md", "guides/bash/**/*.md", "gens/bash/README.md"],
+      elisp = ["skills/**/*.md", "guides/elisp/**/*.md", "gens/elisp/README.md"],
+      go = ["skills/**/*.md", "guides/go/**/*.md", "gens/go/README.md"],
+      python = ["skills/**/*.md", "guides/python/**/*.md", "gens/python/README.md"],
+      rust = ["skills/**/*.md", "guides/rust/**/*.md", "gens/rust/README.md"],
+      zig = ["skills/**/*.md", "guides/zig/**/*.md", "gens/zig/README.md"],
     },
-  # gnu.org refuses most requests of a run, however slow, and each refusal stretches the wait.
-  # Stack Exchange answers a program with 403.
-  lychee.exclude = ["^https://www\\.gnu\\.org/", "^https://unix\\.stackexchange\\.com/"],
+    # Sources, for lookup only.
+    exclude = ["guides/*/references.md"],
+  },
+  lychee = {
+    pages = ["**/*.md"],
+    exclude = ["tests/**"],
+    # gnu.org refuses most requests of a run, however slow, and each refusal stretches the wait.
+    # Stack Exchange answers a program with 403.
+    config.exclude = ["^https://www\\.gnu\\.org/", "^https://unix\\.stackexchange\\.com/"],
+  },
   satz.lint.config.over-budget.max-page = {
     "README.md" = 1800,
     "guides/rust/README.md" = 2500,
     "guides/rust/domain.md" = 1200,
-  },
-  # The rules' source, which the gens step writes into .satz/lint/ first.
-  hk.hooks.pre-commit.steps.satz-rules = {
-    glob = loqui.agent-docs.hk.hooks.pre-commit.steps.satz-rules.glob @ ["gens/agent-docs/agent-docs.md"],
-    depends = "gens",
+    "gens/common/README.md" = 2700,
   },
 }
 & loqui.ci

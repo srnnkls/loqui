@@ -107,18 +107,18 @@
       },
     },
     origins = {
-      "concurrency.cancel-in-progress" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".concurrency.cancel-in-progress",
-      "concurrency.group" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".concurrency.group",
-      "jobs.links.env.MISE_LOCKED" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".jobs.links.env.MISE_LOCKED",
-      "jobs.links.runs-on" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".jobs.links.runs-on",
-      "jobs.links.steps" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".jobs.links.steps",
-      "jobs.links.timeout-minutes" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".jobs.links.timeout-minutes",
-      name = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".name",
-      on = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".on",
-      "permissions.contents" = "agent-docs/agent-docs.outputs.\".github/workflows/links.yml\".permissions.contents",
+      "concurrency.cancel-in-progress" = "lychee/lychee.outputs.\".github/workflows/links.yml\".concurrency.cancel-in-progress",
+      "concurrency.group" = "lychee/lychee.outputs.\".github/workflows/links.yml\".concurrency.group",
+      "jobs.links.env.MISE_LOCKED" = "lychee/lychee.outputs.\".github/workflows/links.yml\".jobs.links.env.MISE_LOCKED",
+      "jobs.links.runs-on" = "lychee/lychee.outputs.\".github/workflows/links.yml\".jobs.links.runs-on",
+      "jobs.links.steps" = "lychee/lychee.outputs.\".github/workflows/links.yml\".jobs.links.steps",
+      "jobs.links.timeout-minutes" = "lychee/lychee.outputs.\".github/workflows/links.yml\".jobs.links.timeout-minutes",
+      name = "lychee/lychee.outputs.\".github/workflows/links.yml\".name",
+      on = "lychee/lychee.outputs.\".github/workflows/links.yml\".on",
+      "permissions.contents" = "lychee/lychee.outputs.\".github/workflows/links.yml\".permissions.contents",
     },
     registries = {
-      agent-docs = {
+      lychee = {
         registry = "loqui",
       },
     },
@@ -145,16 +145,16 @@
       "permissions.contents",
     ],
   },
-  ".satz/lint/agent-docs.md" = {
+  ".satz/lint/agents.md" = {
     registries = {
-      agent-docs = {
+      satz = {
         registry = "loqui",
       },
     },
     text = {
       hash = "431f6f1717ab41362f5dde88d7f95a067d9ef1c8b67b8a87b406cda11c834ef2",
-      origin = "agent-docs/agent-docs.rules",
-      source = 'registry,
+      origin = "satz/satz.outputs.\".satz/lint/agents.md\"",
+      source = 'project,
     },
   },
   LICENSE = {
@@ -188,13 +188,17 @@
       },
     },
     origins = {
-      "lint.disable[=\"duplicate-content\"]" = "henia/henia.lint.disable",
-      "lint.disable[=\"duplicate-heading\"]" = "henia/henia.lint.disable",
+      "lint.disable[=\"duplicate-content\"]" = "henia/henia.outputs.\"henia.toml\".lint.disable",
+      "lint.disable[=\"duplicate-heading\"]" = "henia/henia.outputs.\"henia.toml\".lint.disable",
     },
     registries = {
       henia = {
         registry = "loqui",
       },
+    },
+    sources = {
+      "lint.disable[=\"duplicate-content\"]" = 'project,
+      "lint.disable[=\"duplicate-heading\"]" = 'project,
     },
     adopted = [
       "lint.disable[=\"duplicate-content\"]",
@@ -208,7 +212,7 @@
       },
     },
     text = {
-      hash = "62ca6d8f6a81c98ec490290ba770e6838931dffbf73cbe5a7a2e6a95757af1b8",
+      hash = "d7886a1f1ce19ad650d832b2c69f176e8a0a9a44046c92da4bab69da1d324e7a",
       origin = "hk/hk.outputs.\"hk.pkl\"",
       source = 'project,
     },
@@ -289,31 +293,41 @@
       "settings.lockfile" = "mise/mise.settings.lockfile",
       "settings.lockfile_platforms[=\"linux-x64\"]" = "mise/mise.settings.lockfile_platforms",
       "settings.lockfile_platforms[=\"macos-arm64\"]" = "mise/mise.settings.lockfile_platforms",
-      "tasks.links.description" = "mise/mise.tasks.links.description",
-      "tasks.links.run" = "mise/mise.tasks.links.run",
+      "tasks.links.description" = "lychee/lychee.outputs.\"mise.toml\".tasks.links.description",
+      "tasks.links.run" = "lychee/lychee.outputs.\"mise.toml\".tasks.links.run",
       "tasks.test.depends[=\"test:*\"]" = "mise/mise.tasks.test.depends",
       "tasks.test.description" = "mise/mise.tasks.test.description",
-      "tools.\"github:srnnkls/henia\"" = "mise/mise.tools.\"github:srnnkls/henia\"",
-      "tools.\"github:srnnkls/satz\"" = "mise/mise.tools.\"github:srnnkls/satz\"",
+      "tools.\"github:srnnkls/henia\"" = "henia/henia.outputs.\"mise.toml\".tools.\"github:srnnkls/henia\"",
+      "tools.\"github:srnnkls/satz\"" = "satz/satz.outputs.\"mise.toml\".tools.\"github:srnnkls/satz\"",
       "tools.arbitre" = "mise/mise.tools.arbitre",
       "tools.hk" = "hk/hk.mise.tools.hk",
-      "tools.lychee" = "mise/mise.tools.lychee",
+      "tools.lychee" = "lychee/lychee.outputs.\"mise.toml\".tools.lychee",
       "tools.ruff" = "mise/mise.tools.ruff",
       "tools.shellcheck" = "mise/mise.tools.shellcheck",
       "tools.ty" = "mise/mise.tools.ty",
       "tools.uv" = "mise/mise.tools.uv",
     },
     registries = {
+      henia = {
+        registry = "loqui",
+      },
       hk = {
         registry = "loqui",
       },
+      lychee = {
+        registry = "loqui",
+      },
       mise = {
+        registry = "loqui",
+      },
+      satz = {
         registry = "loqui",
       },
     },
     sources = {
       "tasks.links.description" = 'project,
       "tasks.links.run" = 'project,
+      "tools.\"github:srnnkls/satz\"" = 'project,
       "tools.lychee" = 'project,
     },
     adopted = [
@@ -428,6 +442,7 @@
         "lint.config.duplicate-content.min-words" = { owned = "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d" },
         "lint.config.over-budget.max-page.\".md\"" = { owned = "284b7e6d788f363f910f7beb1910473e23ce9d6c871f1ce0f31f22a982d48ad4" },
         "lint.config.over-budget.max-page.\"README.md\"" = { owned = "e49ec846db7527df7ff483009fe61700e6435072c8c5b551ab08f0a13fc45a07" },
+        "lint.config.over-budget.max-page.\"gens/common/README.md\"" = { owned = "47640e5f52b61369ed665d52e51fcd0d0577385d0d531b8eb91018ecb947df5d" },
         "lint.config.over-budget.max-page.\"guides/rust/README.md\"" = { owned = "5a0b83e19c5750eed6d8d46cb858d15c956a657093c08afa53133c0fbe5f04fb" },
         "lint.config.over-budget.max-page.\"guides/rust/domain.md\"" = { owned = "15197cf7214b58e67cae565e573ffd9aa44bcb81f8ee5d7185dfe8da0a16ef43" },
         "lint.enable[=\"bold-emphasis\"]" = { owned = "24676b782b5022a39a285ab74daf159f4eb209562d694bf8cf1e5b99eef0fe95" },
@@ -440,14 +455,15 @@
       ],
     },
     origins = {
-      "lint.config.duplicate-content.min-words" = "satz/satz.lint.config.duplicate-content.min-words",
-      "lint.config.over-budget.max-page.\".md\"" = "satz/satz.lint.config.over-budget.max-page.\".md\"",
-      "lint.config.over-budget.max-page.\"README.md\"" = "satz/satz.lint.config.over-budget.max-page.\"README.md\"",
-      "lint.config.over-budget.max-page.\"guides/rust/README.md\"" = "satz/satz.lint.config.over-budget.max-page.\"guides/rust/README.md\"",
-      "lint.config.over-budget.max-page.\"guides/rust/domain.md\"" = "satz/satz.lint.config.over-budget.max-page.\"guides/rust/domain.md\"",
-      "lint.enable[=\"bold-emphasis\"]" = "satz/satz.lint.enable",
-      "lint.enable[=\"bold-run-in-head\"]" = "satz/satz.lint.enable",
-      "lint.enable[=\"caps-emphasis\"]" = "satz/satz.lint.enable",
+      "lint.config.duplicate-content.min-words" = "satz/satz.outputs.\"satz.toml\".lint.config.duplicate-content.min-words",
+      "lint.config.over-budget.max-page.\".md\"" = "satz/satz.outputs.\"satz.toml\".lint.config.over-budget.max-page.\".md\"",
+      "lint.config.over-budget.max-page.\"README.md\"" = "satz/satz.outputs.\"satz.toml\".lint.config.over-budget.max-page.\"README.md\"",
+      "lint.config.over-budget.max-page.\"gens/common/README.md\"" = "satz/satz.outputs.\"satz.toml\".lint.config.over-budget.max-page.\"gens/common/README.md\"",
+      "lint.config.over-budget.max-page.\"guides/rust/README.md\"" = "satz/satz.outputs.\"satz.toml\".lint.config.over-budget.max-page.\"guides/rust/README.md\"",
+      "lint.config.over-budget.max-page.\"guides/rust/domain.md\"" = "satz/satz.outputs.\"satz.toml\".lint.config.over-budget.max-page.\"guides/rust/domain.md\"",
+      "lint.enable[=\"bold-emphasis\"]" = "satz/satz.outputs.\"satz.toml\".lint.enable",
+      "lint.enable[=\"bold-run-in-head\"]" = "satz/satz.outputs.\"satz.toml\".lint.enable",
+      "lint.enable[=\"caps-emphasis\"]" = "satz/satz.outputs.\"satz.toml\".lint.enable",
     },
     registries = {
       satz = {
@@ -455,9 +471,15 @@
       },
     },
     sources = {
+      "lint.config.duplicate-content.min-words" = 'project,
+      "lint.config.over-budget.max-page.\".md\"" = 'project,
       "lint.config.over-budget.max-page.\"README.md\"" = 'project,
+      "lint.config.over-budget.max-page.\"gens/common/README.md\"" = 'project,
       "lint.config.over-budget.max-page.\"guides/rust/README.md\"" = 'project,
       "lint.config.over-budget.max-page.\"guides/rust/domain.md\"" = 'project,
+      "lint.enable[=\"bold-emphasis\"]" = 'project,
+      "lint.enable[=\"bold-run-in-head\"]" = 'project,
+      "lint.enable[=\"caps-emphasis\"]" = 'project,
     },
     adopted = [
       "lint.config.duplicate-content.min-words",
