@@ -1,3 +1,0 @@
-[lint]
-# satz holds both.
-disable = ["duplicate-content", "duplicate-heading"]

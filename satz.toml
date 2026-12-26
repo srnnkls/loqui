@@ -9,3 +9,4 @@ min-words = 5
 "README.md" = 1800
 "guides/rust/README.md" = 2500
 "guides/rust/domain.md" = 1200
+"gens/common/README.md" = 2700

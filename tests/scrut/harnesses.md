@@ -2,10 +2,10 @@
 shell: tests/scrut/fixture
 ---
 
-# The ai package
+# The agents package: harnesses
 
-`ai` holds `henia`, the project's `henia.toml`: the loqui skill and the fas hooks of each harness,
-and `fas`, the rules fas evaluates in them, written into `.fas/rules/loqui/`.
+`henia` writes the loqui skill and the fas hooks of each harness into the project's `henia.toml`,
+and `fas` the rules fas evaluates in them, into `.fas/rules/loqui/`.
 
 ```scrut
 $ source "$TESTDIR"/_setup.sh && eval_edit() { printf '{"hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"%s","old_string":"a","new_string":"b"},"session_id":"s","cwd":"%s"}' "$PWD/agents/$1" "$PWD/agents" | fas eval --harness claude --config agents/.fas/rules --global-config "$PWD/no-global" | jq -c '.hookSpecificOutput | [.permissionDecision, (.additionalContext // "" | .[0:40])]'; } && echo ready
@@ -13,7 +13,7 @@ ready
 ```
 
 ```scrut
-$ mkdir -p agents && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python & loqui.ai\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >agents/gens.ncl && gens_sync agents | outcomes | grep -E 'henia|fas'
+$ mkdir -p agents && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python & loqui.agents\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >agents/gens.ncl && gens_sync agents | outcomes | grep -E 'henia|fas'
    1 .fas/rules/loqui/loqui.cue created
   22 henia.toml created
 ```
@@ -51,7 +51,22 @@ A project adds paths gens writes whole at `fas.managed`, and the gate's `fas-vet
 rules.
 
 ```scrut
-$ printf '& { fas.managed = loqui.ai.fas.managed @ ["ty.toml"] }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && eval_edit ty.toml && hooks agents | jq -c '."pre-commit".steps."fas-vet"'
+$ printf '& { fas.managed = loqui.agents.fas.managed @ ["ty.toml"] }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && eval_edit ty.toml && hooks agents | jq -c '."pre-commit".steps."fas-vet"'
 ["deny",""]
 {"check":"fas vet --config .fas/rules","glob":[".fas/**"]}
+```
+
+A project names its harnesses. With reading paths beside them, `henia.toml` holds the lint too.
+
+```scrut
+$ printf '& { agents = { harnesses = ["claude"], reading-paths.project = ["CLAUDE.md"] } }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && yq -p toml -o json -I0 '[.lint.disable, (.harness | keys)]' agents/henia.toml && grep -E 'satz|henia|fas' agents/mise.toml
+[["duplicate-content","duplicate-heading"],["claude"]]
+"github:srnnkls/fas" = "0.1.0-alpha.15"
+"github:srnnkls/henia" = "0.1.5"
+"github:srnnkls/satz" = "0.3.1"
+```
+
+```scrut
+$ sed -i.bak 's/harnesses = \["claude"\]/harnesses = ["cursor"]/' agents/gens.ncl && gens_sync agents | head -n 1
+error: missing field `cursor`
 ```

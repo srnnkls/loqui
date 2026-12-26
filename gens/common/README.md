@@ -1,6 +1,6 @@
 # loqui packages
 
-Strict lint, format, type-check, and hook configuration for projects that follow the loqui guides, distributed as [gens](https://github.com/srnnkls/gens) packages. The loqui repository is a gens registry: the root `gens.ncl` names it, the gens it needs, and one package per language, each in `gens/<language>/main.ncl`, plus `common`, the gate every project gets, `ci`, the workflow that runs it on GitHub, and `git`, hk and the rules GitHub enforces on a merge.
+Use these [gens](https://github.com/srnnkls/gens) packages in a project that follows the loqui guides: they hold its strict lint, format, type-check and hook configuration. The loqui repository is a gens registry: the root `gens.ncl` names it, the gens it needs, and one package per language, each in `gens/<language>/main.ncl`, plus `common`, the gate every project gets, `ci`, the workflow that runs it on GitHub, and `git`, hk and the rules GitHub enforces on a merge.
 
 ## Start a project
 
@@ -11,7 +11,9 @@ gens init loqui.python                 # add a language to a bound project
 gens init --git github:srnnkls/loqui common   # the gate alone
 ```
 
-`gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `test` task, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`. gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI installs `gens.min_version` before the gate: the oldest gens the project and its registries allow, as loqui's manifest names it. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps at `hk.hooks` in `gens.ncl`, and adds the language once those lints pass.
+`gens init` declares the registry in the project's `gens.ncl`, merges the packages and syncs. `common` writes the gate's tool pins, the `test` task, its `postinstall` hook and settings into the project's `mise.toml`, value by value beside the project's own entries; `mise trust` once admits the file, and mise installs the pinned tools on the first `mise run`.
+
+gens is not among them: it has to exist before a project does, so each machine installs it globally, and CI installs `gens.min_version` before the gate: the oldest gens the project and its registries allow, as loqui's manifest names it. A language package brings that language's strict lint configuration. A project that does not meet it yet merges `common` alone, lists its existing checks as steps at `hk.hooks` in `gens.ncl`, and adds the language once those lints pass.
 
 A project overrides a package's values in a record merged right after the package, so the package and its overrides come and go together. The order decides nothing: the project's value beats the package's anywhere in the chain.
 
@@ -34,7 +36,7 @@ A list the project sets replaces the package's whole. The project adds to one wi
 
 The go package reads the module path from `go.mod` for `.golangci.yml`; a project without one sets it in `gens.ncl`, as `& { golangci-lint.module = "example.com/demo" }`. It releases the module as a library, a CLI or a gh extension, or not at all, as `release-please.release` in `gens.ncl` says, from the version of its latest tag; see [gens/go](../../gens/go/README.md#go-release).
 
-`git` holds `hk`, and `common`, `ci`, `ai`, `agent-docs` and every language package bring it along. gens writes `hk.pkl` whole from `hk.hooks`, which holds hk's hooks under hk's own names, each with its `steps`. A step is a `glob` and the command to run on it, and carries any field of hk's `Step`. The hook a step is in decides when it runs:
+`git` holds `hk`, and `common`, `ci`, `agents` and every language package bring it along. gens writes `hk.pkl` whole from `hk.hooks`, which holds hk's hooks under hk's own names, each with its `steps`. A step is a `glob` and the command to run on it, and carries any field of hk's `Step`. The hook a step is in decides when it runs:
 
 | Hook | Its steps run |
 |---|---|
@@ -99,29 +101,9 @@ A sync seeds each license file once, so a change of terms leaves the files of th
 
 `gens init loqui.git` merges `gh-settings`, which makes GitHub refuse a merge into the default branch until CI passes; see [gens/git](../../gens/git/README.md#require-ci-before-a-merge).
 
-## Set up agents
+## Set up agents and lint what they read
 
-`ai` holds `henia` and `fas`, which set up coding agents for the project:
-
-```bash
-gens init loqui.ai
-henia sync
-```
-
-`henia` writes `henia.toml` value by value: a dependency on the loqui skill, and for Claude Code and Codex the hooks running `fas eval` on every event fas serves. `henia sync` fetches the skill at the commit `henia.lock` pins, then installs it into `.claude/` and `.codex/` and merges the hooks into `.claude/settings.json` and `.codex/config.toml`; `henia install` installs alone. hk runs `henia sync` after each checkout and merge, so a pulled `henia.lock` or `henia.toml` reaches the harnesses; once the lock is fetched it runs offline. A project adds a harness or a hook in `gens.ncl` at `henia.harness`, and other henia settings to the file, which gens keeps.
-
-`fas` writes `.fas/rules/loqui/loqui.cue`, the rules fas evaluates beside the user's own:
-
-| Rule | Does |
-|---|---|
-| `loqui-gens-managed` | denies an edit to a path gens writes whole, `fas.managed`: `hk.pkl`, `gens.lock` and `.gens/` |
-| `loqui-guide-<language>` | points an agent editing the language's files to its loqui guide, once the project merges the language's package |
-
-A project adds paths at `fas.managed`, as `fas.managed = loqui.ai.fas.managed @ ["ty.toml"]`, and changes a guide at `fas.guides.<language>`; its own rules go into `.fas/rules/` beside `loqui/`. The gate's `fas-vet` step runs `fas vet` on the rules.
-
-## Lint the text agents read
-
-`agent-docs` lints skills, guides, `CLAUDE.md` and package READMEs with satz and henia, on the pages the project names in `gens.ncl`; see [gens/agent-docs](../../gens/agent-docs/README.md). It also checks web links once a week, on the pages named for that. It needs neither `ai` nor its hooks.
+`agents` gives Claude Code and Codex the loqui skill and hooks that keep an agent off the files gens writes. It also lints skills, guides, `CLAUDE.md` and package READMEs, on the pages the project names; see [gens/agents](../../gens/agents/README.md).
 
 ## Update a project
 
@@ -265,7 +247,11 @@ The gate's `workflows` step runs [arbitre](https://arbitre.jdx.dev) on the GitHu
 
 The project commits `mise.lock`, the exact version, download URL and checksum of every tool for Linux x64 and macOS arm64, so a laptop and CI run one compiler and one linter: common sets `lockfile = true`, and the gate's `tool-lock` step, `mise lock --check`, fails when a request no longer matches its locked version, and `hk fix` runs `mise lock`. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `mise.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
 
-`ci` holds `github-actions`, which writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. The job sets `MISE_LOCKED=1` with `MISE_LOCKED_SCOPES=project`, so the project's tools install only from `mise.lock`; gens stays outside it. A package adds a step that installs what mise does not between the two as `github-actions.setup.<name>`, as ci adds gens, `mise use -g github:srnnkls/gens@%{gens.min_version}`, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `github-actions.workflow`, as `github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.hooks` in `gens.ncl`, so a push runs them before CI does. A leg on a self-hosted runner takes its label in the matrix, and the label goes into `arbitre`, which `common` writes 1:1 into `.github/arbitre.yaml` once the project sets a value there; arbitre fails a label it does not know:
+`ci` holds `github-actions`, which writes the CI workflow, `.github/workflows/ci.yml`, as data: on pushes to `main` and every pull request, its `gate` job checks out, installs mise with `jdx/mise-action`, then runs `hk check --all` as its only check, on Ubuntu and macOS. The job sets `MISE_LOCKED=1` with `MISE_LOCKED_SCOPES=project`, so the project's tools install only from `mise.lock`; gens stays outside it.
+
+A package adds a step that installs what mise does not between the two as `github-actions.setup.<name>`, as ci adds gens, `mise use -g github:srnnkls/gens@%{gens.min_version}`, and rust its cache; steps run in name order. A project overrides a value in `gens.ncl` at its path under `github-actions.workflow`, as `github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"]` or an Emacs version axis, and adds jobs of its own to the file, which gens keeps. Checks belong in the gate, at `hk.hooks` in `gens.ncl`, so a push runs them before CI does.
+
+A leg on a self-hosted runner takes its label in the matrix, and the label goes into `arbitre`, which `common` writes 1:1 into `.github/arbitre.yaml` once the project sets a value there; arbitre fails a label it does not know:
 
 ```nickel
 & loqui.ci
@@ -295,7 +281,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | go | see [gens/go](../../gens/go/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |
 | elisp, zig | their values in `mise.toml` and gate steps in `hk.pkl` | `gens.ncl` at `hk.hooks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
-| agent-docs | `.satz/lint/agent-docs.md`, its values in `satz.toml`, `henia.toml`, `lychee.toml` and `.github/workflows/links.yml` | `gens.ncl` at `agent-docs`, `satz`, `henia.lint` and `lychee`; rules of the project's own in `.satz/lint/` |
+| agents | `.fas/rules/loqui/loqui.cue`, `.satz/lint/agents.md`, its values in `henia.toml`, `satz.toml`, `lychee.toml` and `.github/workflows/links.yml` | `gens.ncl` at `agents`, `henia`, `fas`, `satz` and `lychee`; rules of the project's own in `.fas/rules/` and `.satz/lint/` |
 | cli | `tests/scrut/fixture`; `tests/scrut/fixture.md` once | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture` |
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `hk.mise.hooks.postinstall` in `gens.ncl`, with `hk install --mise` in it.
