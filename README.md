@@ -68,7 +68,7 @@ Use these implementations as contextual examples when assessing the guides; thei
 - *[Python](guides/python/)* — One type per state, input parsed once at the boundary, decisions in modules without I/O
 - *[Go](guides/go/)* — One type per state, input parsed once at the boundary, decisions in packages without I/O
 - *[Rust](guides/rust/)* — One type per state, parsers at the boundary, decisions in cores without I/O
-- *[Zig](guides/zig/)* — Bounded state transitions, explicit ownership, executable invariants
+- *[Zig](guides/zig/)* — One type per state, input parsed once at the boundary, decisions in modules without I/O
 - *[Bash](guides/bash/)* — Command patterns, shell scripting, explicit error handling
 - *[Emacs Lisp](guides/elisp/)* — One struct per state, input parsed once at the boundary, decisions in functions without editor effects
 

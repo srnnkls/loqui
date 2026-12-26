@@ -34,7 +34,6 @@ let loqui = import loqui in
     let unmoved = [
       "gens/common/README.md",
       "guides/bash/**",
-      "guides/zig/**",
     ]
     in
     # Sources are for lookup, so the form of a guide's page does not hold for them.
