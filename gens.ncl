@@ -33,7 +33,6 @@ let loqui = import loqui in
     # Pages in an older form; the change that rewrites one takes it off this list.
     let unmoved = [
       "gens/common/README.md",
-      "guides/bash/**",
       "guides/zig/**",
     ]
     in
@@ -62,7 +61,8 @@ let loqui = import loqui in
       web-links = { pages = ["**/*.md"], exclude = ["tests/**"] },
     },
   # gnu.org refuses most requests of a run, however slow, and each refusal stretches the wait.
-  lychee.exclude = ["^https://www\\.gnu\\.org/software/emacs/manual/"],
+  # Stack Exchange answers a program with 403.
+  lychee.exclude = ["^https://www\\.gnu\\.org/", "^https://unix\\.stackexchange\\.com/"],
   satz.lint.config.over-budget.max-page = {
     "README.md" = 1800,
     "guides/rust/README.md" = 2500,
