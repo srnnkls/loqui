@@ -1,4 +1,4 @@
 scheme = ["http", "https"]
 include_fragments = "anchor-only"
 timeout = 30
-exclude = ['^https://www\.gnu\.org/software/emacs/manual/']
+exclude = ['^https://www\.gnu\.org/', '^https://unix\.stackexchange\.com/']

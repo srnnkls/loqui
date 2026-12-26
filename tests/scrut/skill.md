@@ -42,9 +42,9 @@ $ henia_show loqui/gens/common/README.md | head -n 1 && henia_show loqui/gens/ru
 A guide's topic files resolve beside its README.
 
 ```scrut
-$ henia_show loqui/guides/rust/domain.md | head -n 1 && henia_show loqui/guides/bash/reference/scripts.md | head -n 1
+$ henia_show loqui/guides/rust/domain.md | head -n 1 && henia_show loqui/guides/bash/platforms.md | head -n 1
 # A Core That Waits (Sans-I/O)
-# Bash Shell Scripts
+# Bash Versions and Platforms
 ```
 
 Every path the skill offers a slot resolves.

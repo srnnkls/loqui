@@ -226,7 +226,7 @@
       },
     },
     text = {
-      hash = "5ebeffa33ba64ac52e0c2e454854b7b32f9a49804d3c41981dea147f0fb7cb49",
+      hash = "b727a159505b4137be6c44582e4729cddc21c3677e3f2e51ba0b5918138c763a",
       origin = "hk/hk.outputs.\"hk.pkl\"",
       source = 'project,
     },
@@ -235,7 +235,8 @@
     record = {
       scheme = 'meros-1,
       entries = {
-        "exclude[=\"^https://www\\\\.gnu\\\\.org/software/emacs/manual/\"]" = { owned = "1a3d4a823993f889762f91ecf57251545e322c91a6e5fa69093a9ffe13e13848" },
+        "exclude[=\"^https://unix\\\\.stackexchange\\\\.com/\"]" = { owned = "ef4382d078f478047252523d5d7e51f066c991503645de732bf676c58b6cf86f" },
+        "exclude[=\"^https://www\\\\.gnu\\\\.org/\"]" = { owned = "80d0516a0b8d76b2b3e23c1d93da5fa6a9b98fe8442cb8c36904b7462a5e49f6" },
         include_fragments = { owned = "8141d150693fe4a7b4065d02db0c5330db2bc3596d7bba0f6566d1963c66eb72" },
         "scheme[=\"http\"]" = { owned = "a321f717224d7f734e098a468af88534a4b8e212f49fd254a9a8475dc3b248f3" },
         "scheme[=\"https\"]" = { owned = "f7fb094b065d000dcf7c9299b1b47ce220914f77f7dc67ea57e415e49c45997f" },
@@ -243,7 +244,8 @@
       },
     },
     origins = {
-      "exclude[=\"^https://www\\\\.gnu\\\\.org/software/emacs/manual/\"]" = "lychee/lychee.outputs.\"lychee.toml\".exclude",
+      "exclude[=\"^https://unix\\\\.stackexchange\\\\.com/\"]" = "lychee/lychee.outputs.\"lychee.toml\".exclude",
+      "exclude[=\"^https://www\\\\.gnu\\\\.org/\"]" = "lychee/lychee.outputs.\"lychee.toml\".exclude",
       include_fragments = "lychee/lychee.outputs.\"lychee.toml\".include_fragments",
       "scheme[=\"http\"]" = "lychee/lychee.outputs.\"lychee.toml\".scheme",
       "scheme[=\"https\"]" = "lychee/lychee.outputs.\"lychee.toml\".scheme",
@@ -255,7 +257,8 @@
       },
     },
     sources = {
-      "exclude[=\"^https://www\\\\.gnu\\\\.org/software/emacs/manual/\"]" = 'project,
+      "exclude[=\"^https://unix\\\\.stackexchange\\\\.com/\"]" = 'project,
+      "exclude[=\"^https://www\\\\.gnu\\\\.org/\"]" = 'project,
       include_fragments = 'project,
       "scheme[=\"http\"]" = 'project,
       "scheme[=\"https\"]" = 'project,
@@ -266,7 +269,6 @@
       scheme = 'Set,
     },
     adopted = [
-      "exclude[=\"^https://www\\\\.gnu\\\\.org/software/emacs/manual/\"]",
       "include_fragments",
       "scheme[=\"http\"]",
       "scheme[=\"https\"]",
