@@ -1,7 +1,7 @@
 let loqui = import loqui in
 {
   name = "loqui",
-  gens = "0.4.2",
+  gens = "0.4.6",
   packages = {
     agent-docs = "gens/agent-docs",
     common = "gens/common",
@@ -20,7 +20,7 @@ let loqui = import loqui in
 & loqui.common
 & {
   license.terms = 'Mit { holder = "Sören Nikolaus", year = "2025" },
-  hk.layers.nickel.fast.nickel-format = {
+  hk.hooks.pre-commit.steps.nickel-format = {
     glob = ["**/*.ncl"],
     exclude = [".gens/**"],
     check = "nickel format --check {{ files }}",
@@ -68,8 +68,8 @@ let loqui = import loqui in
     "guides/rust/domain.md" = 1200,
   },
   # The rules' source, which the gens step writes into .satz/lint/ first.
-  hk.layers.agent-docs.fast.satz-rules = {
-    glob = loqui.agent-docs.hk.layers.agent-docs.fast.satz-rules.glob @ ["gens/agent-docs/agent-docs.md"],
+  hk.hooks.pre-commit.steps.satz-rules = {
+    glob = loqui.agent-docs.hk.hooks.pre-commit.steps.satz-rules.glob @ ["gens/agent-docs/agent-docs.md"],
     depends = "gens",
   },
 }
@@ -82,10 +82,10 @@ let loqui = import loqui in
 & {
   mise.tasks."test:pytest" = {},
   # The guides carry Python examples.
-  hk.layers.python.fast =
-    let fast = loqui.python.hk.layers.python.fast in
+  hk.hooks.pre-commit.steps =
+    let steps = loqui.python.hk.hooks.pre-commit.steps in
     {
-      python-ruff.glob = fast.python-ruff.glob @ ["**/*.md"],
-      python-format.glob = fast.python-format.glob @ ["**/*.md"],
+      python-ruff.glob = steps.python-ruff.glob @ ["**/*.md"],
+      python-format.glob = steps.python-format.glob @ ["**/*.md"],
     },
 }

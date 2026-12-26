@@ -8,7 +8,7 @@ The `rust` package, `gens/rust/main.ncl`, writes into the project:
 | `rustfmt.toml`, `clippy.toml`, `deny.toml` | format, clippy and cargo-deny policy | gens |
 | `lints/core/clippy.toml`, when `cargo.crates` marks a [core](#cores) | the clippy policy for the cores | gens |
 | `mise.toml` | `[tools]` pins for rust with its clippy and rustfmt components and, with a core, the `wasm32v1-none` target, cargo-deny, cargo-dist, release-plz | gens, per value; the project's own entries stay beside them |
-| `hk.pkl` | the Rust gate steps, `hk.layers.rust` | gens, through common's gate |
+| `hk.pkl` | the Rust gate steps, `rust-*` in `hk.hooks` | gens, through hk |
 | `cliff.toml`, `.github/workflows/release-plz.yml` | changelog format and release workflow | gens |
 | `release-plz.toml` | release settings | seeded, then the project's |
 | `.github/workflows/ci.yml` | `Swatinem/rust-cache` in the gate job, as `github-actions.setup.rust-cache` | gens, through the `ci` package |
@@ -23,7 +23,7 @@ From the same edges gens writes `deny.toml`'s `[[bans.deny]]`: each member with 
 
 `gens init` writes `package.repository` into `gens.ncl` as the https URL of git's `origin` remote; a project without one sets it with `--set cargo.package.repository=…`. A project bound before then runs `gens init loqui.rust` once to fill it.
 
-The package keeps each tool's values under the tool's name: `cargo` for `Cargo.toml`, `rustfmt`, `clippy`, `cargo-deny` for `deny.toml`, `cargo-dist` for `dist-workspace.toml`, and `release-plz`; its pins and the `test:cargo` task join common's `mise`. Every value is a default: a project overrides or extends it in `gens.ncl` with a plain field at its path, as in `cargo.lints.clippy.todo = "warn"` or `cargo-deny.sources.allow-git = ["https://github.com/you/fork"]`, and extends a list with the package's own, `cargo-deny.licenses.allow = loqui.rust.cargo-deny.licenses.allow @ ["BSL-1.0"]`. The heavy `rust-deny` gate step runs `cargo deny --all-features check`.
+The package keeps each tool's values under the tool's name: `cargo` for `Cargo.toml`, `rustfmt`, `clippy`, `cargo-deny` for `deny.toml`, `cargo-dist` for `dist-workspace.toml`, and `release-plz`; its pins and the `test:cargo` task join common's `mise`. Every value is a default: a project overrides or extends it in `gens.ncl` with a plain field at its path, as in `cargo.lints.clippy.todo = "warn"` or `cargo-deny.sources.allow-git = ["https://github.com/you/fork"]`, and extends a list with the package's own, `cargo-deny.licenses.allow = loqui.rust.cargo-deny.licenses.allow @ ["BSL-1.0"]`. The `rust-deny` step of `hk check` runs `cargo deny --all-features check`.
 
 Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
@@ -60,7 +60,7 @@ cargo.crates = {
 | Gate step | Runs on | Checks |
 |---|---|---|
 | `rust-core` | every core, without its tests | the lints in `cargo.core.lints`, and the entries of `lints/core/clippy.toml` |
-| `rust-core-build`, heavy | every core | the build for `wasm32v1-none`, a target without `std` |
+| `rust-core-build`, in `hk check` only | every core | the build for `wasm32v1-none`, a target without `std` |
 | `rust-shell` | every binary with a core in its `dependencies` | the lints in `cargo.shell.lints` |
 
 `lints/core/clippy.toml` is the value `clippy-core`: the project's `clippy`, its own entries included, plus the cells and atomics, the macros of `log` and `tracing`, and the calls that panic although a checked counterpart exists, such as `Vec::with_capacity`.

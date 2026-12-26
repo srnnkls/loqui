@@ -110,7 +110,7 @@ let on_all = fun lint pages exclude => "git ls-files -z -- %{pathspecs pages exc
       )
     ),
 
-  hk.layers.agent-docs.fast =
+  hk.hooks.pre-commit.steps =
     let { reading-paths, exclude = excluded, .. } = agent-docs in
     let pages =
       std.record.values reading-paths
@@ -150,3 +150,4 @@ let on_all = fun lint pages exclude => "git ls-files -z -- %{pathspecs pages exc
       )
     ),
 }
+& (import "../git/hk/main.ncl")

@@ -122,7 +122,7 @@ clippy.toml#allow-unwrap-in-tests = true
 $ gens_trace single 'hk.pkl'
 hk.pkl, written whole
   as gens wrote it
-  default  loqui gens/common/main.ncl:81
+  default  loqui gens/git/hk/part.ncl:79
   path     hk.outputs."hk.pkl", kept in sync
 ```
 
@@ -560,15 +560,15 @@ cargo.crates: no workspace member is named kiln-ash
 `core = true` marks a pure member. A workspace without one gets no file, target or step for it.
 
 ```scrut
-$ crate oven && echo 'fn main() {}' >oven/src/main.rs && printf '\n[workspace]\nmembers = ["crates/*"]\n\n[workspace.dependencies]\noven-heat = { path = "crates/oven-heat" }\noven-dial = { path = "crates/oven-dial" }\n' >>oven/Cargo.toml && crate oven/crates/oven-heat && crate oven/crates/oven-dial && project oven '  cargo.crates = { oven.dependencies.oven-heat = {}, oven-heat.dependencies.oven-dial = {}, oven-dial = {} },' && gens_sync oven | grep -E 'wasm32v1|lints/core'; layers oven | jq -c '[.fast, .heavy | keys[] | select(startswith("rust-"))]'
-["rust-clippy","rust-dist","rust-fmt","rust-deny","rust-test"]
+$ crate oven && echo 'fn main() {}' >oven/src/main.rs && printf '\n[workspace]\nmembers = ["crates/*"]\n\n[workspace.dependencies]\noven-heat = { path = "crates/oven-heat" }\noven-dial = { path = "crates/oven-dial" }\n' >>oven/Cargo.toml && crate oven/crates/oven-heat && crate oven/crates/oven-dial && project oven '  cargo.crates = { oven.dependencies.oven-heat = {}, oven-heat.dependencies.oven-dial = {}, oven-dial = {} },' && gens_sync oven | grep -E 'wasm32v1|lints/core'; hooks oven | jq -c '.check.steps | keys | map(select(startswith("rust-")))'
+["rust-clippy","rust-deny","rust-dist","rust-fmt","rust-test"]
 ```
 
 With cores, `rust-core` lints each without its tests, `rust-core-build` builds each for a target
 without `std`, and `rust-shell` lints each binary that uses one.
 
 ```scrut
-$ project oven '  cargo.crates = { oven.dependencies.oven-heat = {}, oven-heat = { core = true, dependencies.oven-dial = {} }, oven-dial.core = true },' && gens_sync oven >/dev/null && layers oven | jq -r '.fast."rust-core".check, .heavy."rust-core-build".check, .fast."rust-shell".check' | sed 's/ -D clippy::/\n  /g'
+$ project oven '  cargo.crates = { oven.dependencies.oven-heat = {}, oven-heat = { core = true, dependencies.oven-dial = {} }, oven-dial.core = true },' && gens_sync oven >/dev/null && hooks oven | jq -r '."pre-commit".steps."rust-core".check, .check.steps."rust-core-build".check, ."pre-commit".steps."rust-shell".check' | sed 's/ -D clippy::/\n  /g'
 CLIPPY_CONF_DIR=lints/core cargo clippy -p oven-dial -p oven-heat --lib --no-deps -- -D warnings
   arithmetic_side_effects
   as_conversions
@@ -657,7 +657,7 @@ lints/core/clippy.toml#disallowed-types[="gix::Repository"]: created "gix::Repos
 ```
 
 ```scrut
-$ layers oven | grep -cE 'as_conversions|rest_pattern_accessible_field'
+$ hooks oven | grep -cE 'as_conversions|rest_pattern_accessible_field'
 0
 [1]
 ```
@@ -674,7 +674,7 @@ gone
 A binary that uses no core gets no `rust-shell`.
 
 ```scrut
-$ project oven '  cargo.crates = { oven = {}, oven-heat = { core = true, dev-dependencies.oven-dial = {} }, oven-dial = {} },' && gens_sync oven >/dev/null && layers oven | jq -c '.fast | keys | map(select(test("core|shell")))'
+$ project oven '  cargo.crates = { oven = {}, oven-heat = { core = true, dev-dependencies.oven-dial = {} }, oven-dial = {} },' && gens_sync oven >/dev/null && hooks oven | jq -c '."pre-commit".steps | keys | map(select(test("core|shell")))'
 ["rust-core"]
 ```
 

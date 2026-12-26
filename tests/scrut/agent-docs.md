@@ -7,7 +7,7 @@ shell: tests/scrut/fixture
 `agent-docs` lints the pages agents read, with satz and henia, on the reading paths a project names.
 
 ```scrut
-$ source "$TESTDIR"/_setup.sh && step() { (cd docs && bash -c "$(layers . | jq -r --arg step "$1" '.fast[$step].check')" 2>&1) | grep -oE '^[^:]+:[0-9]+:[0-9]+: [a-z]+ \[[a-z-]+\]' | sort -u; [ "${PIPESTATUS[0]}" = 0 ]; } && declare_docs() { printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.agent-docs %s\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& {\n%s\n}\n' "${2:-}" "$1" >docs/gens.ncl; } && echo ready
+$ source "$TESTDIR"/_setup.sh && step() { (cd docs && bash -c "$(hooks . | jq -r --arg step "$1" '."pre-commit".steps[$step].check')" 2>&1) | grep -oE '^[^:]+:[0-9]+:[0-9]+: [a-z]+ \[[a-z-]+\]' | sort -u; [ "${PIPESTATUS[0]}" = 0 ]; } && declare_docs() { printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.agent-docs %s\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& {\n%s\n}\n' "${2:-}" "$1" >docs/gens.ncl; } && echo ready
 ready
 ```
 
@@ -21,18 +21,18 @@ written
 It names no reading path, so the gate lints none of its pages and is green.
 
 ```scrut
-$ declare_docs '' && gens_sync docs | outcomes | grep -E 'satz|henia' && layers docs | jq -c '.fast | keys' && step satz-rules
+$ declare_docs '' && gens_sync docs | outcomes | grep -E 'satz|henia' && hooks docs | jq -c '."pre-commit".steps | keys' && step satz-rules
    1 .satz/lint/agent-docs.md created
    2 henia.toml created
    5 satz.toml created
-["satz-rules"]
+["gens","satz-rules","tool-lock","workflows"]
 ```
 
 A named path gets a satz step, and henia reads the pages of every path.
 
 ```scrut
-$ declare_docs 'agent-docs.reading-paths = { deploy = ["skills/deploy/**/*.md"], review = ["skills/review/**/*.md"] }' && gens_sync docs >/dev/null && layers docs | jq -c '.fast | keys' && layers docs | jq -c '.fast.henia.glob, .fast."satz-deploy".glob'
-["henia","satz-deploy","satz-review","satz-rules"]
+$ declare_docs 'agent-docs.reading-paths = { deploy = ["skills/deploy/**/*.md"], review = ["skills/review/**/*.md"] }' && gens_sync docs >/dev/null && hooks docs | jq -c '."pre-commit".steps | keys' && hooks docs | jq -c '."pre-commit".steps | .henia.glob, ."satz-deploy".glob'
+["gens","henia","satz-deploy","satz-review","satz-rules","tool-lock","workflows"]
 ["skills/deploy/**/*.md","skills/review/**/*.md","henia.toml"]
 ["skills/deploy/**/*.md","satz.toml",".satz/lint/**/*.md"]
 ```

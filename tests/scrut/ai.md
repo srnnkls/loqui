@@ -23,7 +23,7 @@ Claude Code and Codex; `henia sync` merges them into `.claude/settings.json` and
 `.codex/config.toml`, and hk runs it after each checkout and merge.
 
 ```scrut
-$ yq -p toml -o json -I0 '.dependencies' agents/henia.toml && yq -p toml -o json -I0 '[.harness | to_entries[] | {"harness": .key, "artifacts": .value.artifacts, "events": (.value.config.hooks | keys | length), "commands": ([.value.config.hooks[][].hooks[].command] | unique)}]' agents/henia.toml && layers agents | jq -c '.hooks'
+$ yq -p toml -o json -I0 '.dependencies' agents/henia.toml && yq -p toml -o json -I0 '[.harness | to_entries[] | {"harness": .key, "artifacts": .value.artifacts, "events": (.value.config.hooks | keys | length), "commands": ([.value.config.hooks[][].hooks[].command] | unique)}]' agents/henia.toml && hooks agents | jq -c 'with_entries(select(.key | startswith("post-")))'
 {"loqui":{"branch":"main","repo":"srnnkls/loqui","skills":["loqui"]}}
 [{"harness":"claude","artifacts":["skills","config"],"events":10,"commands":["fas eval --harness claude"]},{"harness":"codex","artifacts":["skills","config"],"events":5,"commands":["fas eval --harness codex"]}]
 {"post-checkout":{"steps":{"henia":{"check":"henia sync"}}},"post-merge":{"steps":{"henia":{"check":"henia sync"}}}}
@@ -51,7 +51,7 @@ A project adds paths gens writes whole at `fas.managed`, and the gate's `fas-vet
 rules.
 
 ```scrut
-$ printf '& { fas.managed = loqui.ai.fas.managed @ ["ty.toml"] }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && eval_edit ty.toml && layers agents | jq -c '.fast."fas-vet"'
+$ printf '& { fas.managed = loqui.ai.fas.managed @ ["ty.toml"] }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && eval_edit ty.toml && hooks agents | jq -c '."pre-commit".steps."fas-vet"'
 ["deny",""]
 {"check":"fas vet --config .fas/rules","glob":[".fas/**"]}
 ```

@@ -26,58 +26,92 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
 Whole files hold the package's files as written.
 
 ```scrut
-$ head -n "$(wc -l <"$registry/gens/common/gate.pkl")" every/hk.pkl | cmp - "$registry/gens/common/gate.pkl" && cmp every/.shellcheckrc "$registry/gens/bash/shellcheckrc" && echo same
+$ head -n "$(wc -l <"$registry/gens/git/hk/gate.pkl")" every/hk.pkl | cmp - "$registry/gens/git/hk/gate.pkl" && cmp every/.shellcheckrc "$registry/gens/bash/shellcheckrc" && echo same
 same
 ```
 
-gens writes `hk.pkl` whole: the gate, then every merged language's gate steps as data.
+gens writes `hk.pkl` whole: hk's hooks, with every merged language's steps in them.
 
 ```scrut
-$ layers every | jq -r '.fast | keys[]'
+$ hooks every | jq -r '."pre-commit".steps | keys[]'
 bash-fmt
 bash-shellcheck
 elisp-compile
 elisp-lint
+gens
 python-format
 python-ruff
 python-ty
+tool-lock
+workflows
 zig-fmt
 ```
 
-A fixer joins `fixers` for every fast step with a fix, without its check.
+`check` runs every step of `pre-commit` and its own beside them.
 
 ```scrut
-$ layers every | jq -c '.fixers | with_entries(select(.key | startswith("bash")))'
+$ hooks every | jq -c '(.check.steps | keys) - (."pre-commit".steps | keys), [."pre-commit".steps, .check.steps | ."python-ruff"] == [."pre-commit".steps."python-ruff", ."pre-commit".steps."python-ruff"]'
+["elisp-test","python-test","zig-test"]
+true
+```
+
+`fix` runs the fix of every `pre-commit` step that has one, without its check.
+
+```scrut
+$ hooks every | jq -c '.fix.steps | keys, with_entries(select(.key | startswith("bash")))'
+["bash-fmt","gens","python-format","python-ruff","tool-lock","workflows","zig-fmt"]
 {"bash-fmt":{"fix":"shfmt --indent 2 --case-indent --binary-next-line --simplify --write {{ files }}","glob":["**/*.sh","**/*.bash"]}}
 ```
 
-The project adds its own steps under a name of its own in `hk.layers`; a language merged later
-joins them.
+The project adds its own steps at `hk.hooks`; a language merged later joins them.
 
 ```scrut
-$ mkdir -p gate && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.layers.docs.fast.mdbook = { glob = ["docs/**"], check = "mdbook build" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -r '.fast | keys[]'
+$ mkdir -p gate && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.hooks.pre-commit.steps.mdbook = { glob = ["docs/**"], check = "mdbook build" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && hooks gate | jq -r '."pre-commit".steps | keys[]'
+gens
 mdbook
+tool-lock
+workflows
 ```
 
 ```scrut
-$ sed -i.bak 's/& loqui.ci$/\& loqui.ci \& loqui.bash/' gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -r '.fast | keys[]'
+$ sed -i.bak 's/& loqui.ci$/\& loqui.ci \& loqui.bash/' gate/gens.ncl && gens_sync gate >/dev/null && hooks gate | jq -r '."pre-commit".steps | keys[]'
 bash-fmt
 bash-shellcheck
+gens
 mdbook
+tool-lock
+workflows
 ```
 
-A hook of the project's own joins the gate's hooks from `hk.hooks`.
+A hook of the project's own joins the gate's, and a hook the gate has takes the project's steps and
+settings beside its own.
 
 ```scrut
-$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.hooks.post-checkout.steps.worktreeinclude = { check = "git worktreeinclude apply --quiet" } }\n' >gate/gens.ncl && gens_sync gate >/dev/null && layers gate | jq -c '.hooks'
-{"post-checkout":{"steps":{"worktreeinclude":{"check":"git worktreeinclude apply --quiet"}}}}
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, hk.hooks.post-checkout.steps.worktreeinclude = { check = "git worktreeinclude apply --quiet" }, hk.hooks.pre-push.steps.wip = { check = "scripts/no-wip" }, hk.hooks.pre-commit.stash = "git" }\n' >gate/gens.ncl && gens_sync gate >/dev/null && hooks gate | jq -c '."post-checkout", (."pre-push".steps | keys), (."pre-commit" | del(.steps))'
+{"steps":{"worktreeinclude":{"check":"git worktreeinclude apply --quiet"}}}
+["gate","wip"]
+{"fail_on_fix":true,"fix":true,"stage":true,"stash":"git"}
+```
+
+hk reads the hooks as they are written.
+
+```scrut
+$ (cd gate && git init -q && hk validate 2>&1 | grep -c 'is valid')
+1
+```
+
+A field `hk` does not have fails the sync, `hk.layers` of earlier releases among them.
+
+```scrut
+$ mkdir -p retired && cp gate/gens.ncl retired/ && printf '& { hk.layers.docs.fast.mdbook = { check = "mdbook build" } }\n' >>retired/gens.ncl && gens_sync retired | grep 'extra field `'
+       extra field `layers`
 ```
 
 A test task the project drops takes its gate step with it.
 
 ```scrut
-$ mkdir -p untested && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, mise.tasks."test:pytest" = {} }\n' >untested/gens.ncl && gens_sync untested >/dev/null && layers untested | jq -c '.heavy'
-{}
+$ mkdir -p untested && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.python\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, mise.tasks."test:pytest" = {} }\n' >untested/gens.ncl && gens_sync untested >/dev/null && hooks untested | jq -c '(.check.steps | keys) - (."pre-commit".steps | keys)'
+[]
 ```
 
 gens writes the base into `ruff.toml` value by value; the project's own entries stay beside them.
@@ -122,7 +156,7 @@ mise.toml#hooks.postinstall: conflict, "npm ci" set outside gens; gens would wri
 ```
 
 ```scrut
-$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '& { mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --replace | grep postinstall && gens_sync hooked --check && echo clean
+$ printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n%b' '& { hk.mise.hooks.postinstall = "npm ci && hk install --mise" }\n' >hooked/gens.ncl && gens_sync hooked --replace | grep postinstall && gens_sync hooked --check && echo clean
 mise.toml#hooks.postinstall: "npm ci" → "npm ci && hk install --mise", set in gens.ncl:5
 clean
 ```
@@ -170,10 +204,10 @@ mise.toml#tools.golangci-lint: created "2.15.0", set through the package, from v
 75:      - example.com/demo/*
 ```
 
-Without either, the sync fails and writes none of the packages' files.
+Without a module, the sync fails and writes none of the packages' files.
 
 ```scrut
-$ mkdir -p gobare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off }\n' >gobare/gens.ncl && gens_sync gobare | grep -oE '[a-z.-]+: the project has no go.mod [^;]*; set [a-z.-]+ in gens.ncl' | sort -u; ls gobare
+$ mkdir -p gobare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off, mise.tools.go = "1.27.0" }\n' >gobare/gens.ncl && gens_sync gobare | grep -oE '[a-z.-]+: the project has no go.mod [^;]*; set [a-z.-]+ in gens.ncl' | sort -u; ls gobare
 golangci-lint.module: the project has no go.mod declaring a module; set golangci-lint.module in gens.ncl
 gens.ncl
 ```
@@ -193,7 +227,7 @@ mise pins no gens: before the gate, the job installs globally the oldest gens th
 
 ```scrut
 $ yq -o json -I0 '[.jobs.gate.steps[].run | select(.)]' gate/.github/workflows/ci.yml && grep -c 'srnnkls/gens' gate/mise.toml
-["MISE_LOCKED=0 mise use -g github:srnnkls/gens@0.4.2","hk check --all"]
+["MISE_LOCKED=0 mise use -g github:srnnkls/gens@0.4.6","hk check --all"]
 0
 [1]
 ```

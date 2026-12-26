@@ -26,18 +26,10 @@ let escape = fun path => std.string.replace "." "\\." path in
       | doc m%"
         The loqui guide an agent reads before it edits a language's files, by language: the
         language's `title`, the guide's `path` in the loqui skill, and a regex its `files` match;
-        a guide's rule joins the rules once the project merges the language's package
+        each language package adds its own
       "%
       | { _ | { title | String, path | String, files | String } }
-      | default
-      = {
-        bash = { title = "Bash", path = "guides/bash/README.md", files = "\\.(sh|bash)$" },
-        elisp = { title = "Emacs Lisp", path = "guides/elisp/README.md", files = "\\.el$" },
-        go = { title = "Go", path = "guides/go/README.md", files = "\\.go$" },
-        python = { title = "Python", path = "guides/python/README.md", files = "\\.pyi?$" },
-        rust = { title = "Rust", path = "guides/rust/README.md", files = "\\.rs$" },
-        zig = { title = "Zig", path = "guides/zig/README.md", files = "\\.zig$" },
-      },
+      = {},
     managed
       | doc m%"
         The paths gens writes whole, which an agent may not edit: a file, or a directory as `dir/`
@@ -82,7 +74,6 @@ let escape = fun path => std.string.replace "." "\\." path in
         in
         let guide_rules =
           fas.guides
-          |> std.record.filter (fun language _ => std.record.has_field language hk.layers)
           |> std.record.to_array
           |> std.array.map (fun entry => guide entry.field entry.value)
         in
@@ -93,14 +84,11 @@ let escape = fun path => std.string.replace "." "\\." path in
 
   mise = gens.defaults { tools = pins.tools },
 
-  hk.layers.ai =
-    gens.defaults {
-      fast.fas-vet = { glob = [".fas/**"], check = "fas vet --config .fas/rules" },
-    },
-
   hk.hooks =
     gens.defaults {
+      pre-commit.steps.fas-vet = { glob = [".fas/**"], check = "fas vet --config .fas/rules" },
       post-checkout.steps.henia = { check = "henia sync" },
       post-merge.steps.henia = { check = "henia sync" },
     },
 }
+& (import "../git/hk/main.ncl")

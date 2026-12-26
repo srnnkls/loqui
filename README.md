@@ -24,7 +24,7 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 | `gens/common/` | the gate every project gets, and the [setup guide](gens/common/README.md) |
 | `gens/ci/` | the CI packages: `github-actions` writes the workflow that runs the gate on GitHub Actions |
 | `gens/cli/` | the command-line test packages: `scrut` starts each block of a scrut suite without git's hook environment, in a home of its own |
-| `gens/git/` | the git packages: `gh-settings` holds the default branch to CI's gate checks |
+| `gens/git/` | the git packages: `hk` runs the gate, `gh-settings` holds the default branch to CI's gate checks |
 | `gens/ai/` | the agent packages: `henia` installs the loqui skill and the fas hooks into each harness, `fas` holds the rules they run |
 | `gens/agent-docs/` | the lint of the text agents read, with satz and henia, and the weekly check of web links: its [rules, limits and options](gens/agent-docs/README.md) |
 | `gens.ncl` | the gens registry's name and package directories, and loqui's own gate as a gens project |

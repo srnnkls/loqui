@@ -6,11 +6,14 @@ let gens = import gens in
 
   mise = gens.defaults { tools = (import "mise.toml").tools },
 
-  hk.layers.bash =
+  fas.guides.bash =
+    gens.defaults { title = "Bash", path = "guides/bash/README.md", files = "\\.(sh|bash)$" },
+
+  hk.hooks =
     let shell_glob = ["**/*.sh", "**/*.bash"] in
     let shfmt = "shfmt --indent 2 --case-indent --binary-next-line --simplify" in
     gens.defaults {
-      fast = {
+      pre-commit.steps = {
         bash-shellcheck = { glob = shell_glob, check = "shellcheck {{ files }}" },
         bash-fmt = {
           glob = shell_glob,
@@ -20,3 +23,4 @@ let gens = import gens in
       },
     },
 }
+& (import "../git/hk/main.ncl")

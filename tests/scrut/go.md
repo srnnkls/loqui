@@ -144,7 +144,7 @@ needs.release-please.outputs.release_created == 'true'
 ```
 
 ```scrut
-$ yq -r '.version, .release.mode, .changelog.disable' cli/.goreleaser.yaml && layers cli | jq -r '.fast."go-release".check'
+$ yq -r '.version, .release.mode, .changelog.disable' cli/.goreleaser.yaml && hooks cli | jq -r '."pre-commit".steps."go-release".check'
 2
 keep-existing
 true

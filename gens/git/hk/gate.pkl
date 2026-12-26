@@ -1,0 +1,22 @@
+// Written by gens: the hooks of the loqui packages and of `hk.hooks` in `gens.ncl`.
+amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+
+import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+import "pkl:json"
+
+local parser = new json.Parser { converters { [Listing] = (it) -> it.toList() } }
+
+local function stepsOf(of: Dynamic): Mapping<String, Config.Step> = new {
+  for (step, value in of.toMap()) {
+    [step] { ...value }
+  }
+}
+
+hooks {
+  for (name, hook in parser.parse(data).toMap()) {
+    [name] {
+      ...hook.toMap().remove("steps").toDynamic()
+      steps = stepsOf(hook.steps)
+    }
+  }
+}
