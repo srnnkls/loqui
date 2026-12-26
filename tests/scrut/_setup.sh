@@ -30,8 +30,8 @@ run() {
 	return "${PIPESTATUS[0]}"
 }
 
-# The gate steps a project's hk.pkl embeds, as JSON.
-layers() {
+# The hooks a project's hk.pkl embeds, as JSON.
+hooks() {
 	sed -e '1,/^local data = ###"""$/d' -e '/^"""###$/,$d' "$1/hk.pkl"
 }
 

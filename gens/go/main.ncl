@@ -104,22 +104,26 @@ in
       outputs = release-please.released,
     },
 
-  hk.layers.go =
+  fas.guides.go =
+    gens.defaults { title = "Go", path = "guides/go/README.md", files = "\\.go$" },
+
+  hk.hooks =
     let go_glob = ["**/*.go", "**/go.mod", "**/go.sum", ".golangci.yml"] in
     gens.defaults {
-      fast = {
+      pre-commit.steps = {
         go-fmt = { glob = go_glob, check = "golangci-lint fmt --diff", fix = "golangci-lint fmt" },
         go-mod-tidy = { glob = go_glob, check = "go mod tidy -diff", fix = "go mod tidy" },
         go-lint = { glob = go_glob, check = "golangci-lint run" },
         go-release = { glob = [".goreleaser.yaml"], check = "goreleaser check" },
       },
-      heavy.go-build = { glob = go_glob, check = "go build ./..." },
-      fixers.go-fix = { glob = go_glob, fix = "go fix ./..." },
+      check.steps.go-build = { glob = go_glob, check = "go build ./..." },
+      fix.steps.go-fix = { glob = go_glob, fix = "go fix ./..." },
     }
     & (
       if mise.tasks."test:go" == {} then
         {}
       else
-        gens.defaults { heavy.go-test = { glob = go_glob, check = "mise run test:go" } }
+        gens.defaults { check.steps.go-test = { glob = go_glob, check = "mise run test:go" } }
     ),
 }
+& (import "../git/hk/main.ncl")

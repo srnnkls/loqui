@@ -5,10 +5,13 @@ let pins = import "mise.toml" in
     gens.defaults { tools = pins.tools }
     & { tasks."test:eask" | default = pins.tasks."test:eask" },
 
-  hk.layers.elisp =
+  fas.guides.elisp =
+    gens.defaults { title = "Emacs Lisp", path = "guides/elisp/README.md", files = "\\.el$" },
+
+  hk.hooks =
     let elisp_glob = ["**/*.el", "Eask"] in
     gens.defaults {
-      fast = {
+      pre-commit.steps = {
         elisp-lint = {
           glob = elisp_glob,
           check =
@@ -23,6 +26,7 @@ let pins = import "mise.toml" in
       if mise.tasks."test:eask" == {} then
         {}
       else
-        gens.defaults { heavy.elisp-test = { glob = elisp_glob, check = "mise run test:eask" } }
+        gens.defaults { check.steps.elisp-test = { glob = elisp_glob, check = "mise run test:eask" } }
     ),
 }
+& (import "../git/hk/main.ncl")

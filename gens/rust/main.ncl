@@ -284,12 +284,15 @@ in
   license.spdx | String,
   license.private | Bool,
 
-  hk.layers.rust =
+  fas.guides.rust =
+    gens.defaults { title = "Rust", path = "guides/rust/README.md", files = "\\.rs$" },
+
+  hk.hooks =
     let rust_glob = ["**/*.rs", "**/Cargo.toml", "Cargo.lock"] in
     let cores = cores_of cargo.crates in
     let shells = shells_of cargo.crates in
     gens.defaults {
-      fast = {
+      pre-commit.steps = {
         rust-fmt = { glob = rust_glob, check = "cargo fmt --all --check", fix = "cargo fmt --all" },
         rust-clippy = {
           glob = rust_glob,
@@ -308,7 +311,7 @@ in
           fix = "test ! -f dist-workspace.toml || dist generate",
         },
       },
-      heavy.rust-deny = {
+      check.steps.rust-deny = {
         glob = ["**/Cargo.toml", "Cargo.lock", "deny.toml"],
         check = "cargo deny --all-features check",
       },
@@ -318,11 +321,11 @@ in
         {}
       else
         gens.defaults {
-          fast.rust-core = {
+          pre-commit.steps.rust-core = {
             glob = rust_glob,
             check = "CLIPPY_CONF_DIR=lints/core " ++ clippy_on cores ["--lib"] cargo.core.lints,
           },
-          heavy.rust-core-build = {
+          check.steps.rust-core-build = {
             glob = rust_glob,
             check = "cargo build %{packages cores} --target wasm32v1-none",
           },
@@ -332,13 +335,13 @@ in
       if shells == [] then
         {}
       else
-        gens.defaults { fast.rust-shell = { glob = rust_glob, check = clippy_on shells [] cargo.shell.lints } }
+        gens.defaults { pre-commit.steps.rust-shell = { glob = rust_glob, check = clippy_on shells [] cargo.shell.lints } }
     )
     & (
       if mise.tasks."test:cargo" == {} then
         {}
       else
-        gens.defaults { heavy.rust-test = { glob = rust_glob, check = "mise run test:cargo" } }
+        gens.defaults { check.steps.rust-test = { glob = rust_glob, check = "mise run test:cargo" } }
     ),
 
   # Incremental artifacts only pile up where a build runs once and target/ is kept.
@@ -351,3 +354,4 @@ in
       "if" = "runner.environment == 'github-hosted'",
     },
 }
+& (import "../git/hk/main.ncl")

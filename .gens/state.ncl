@@ -9,7 +9,7 @@
         "jobs.gate.env.MISE_LOCKED" = { owned = "391552c099c101b131feaf24c5795a6a15bc8ec82015424e0d2b4274a369a0bf" },
         "jobs.gate.env.MISE_LOCKED_SCOPES" = { owned = "471cacee86a419f75111098ba664eeb1e7db51b9436a9821c23851df5ed52c15" },
         "jobs.gate.runs-on" = { owned = "143aa7b7add26b5b9dac6a97b3c390d5c93105c52bf6bb961bd28bc38176114a" },
-        "jobs.gate.steps" = { owned = "3256b3e47a18b2c49b758ef354f301e156d6b351f7b9baaefdcb6c4cc4e7f77f" },
+        "jobs.gate.steps" = { owned = "beb3c7c423ff78f9a6fed13b9c83e391a79a1d973b8cdd6b99b3a1d9813f0552" },
         "jobs.gate.strategy" = { owned = "e458be59f2fbac89387195b0c55a2f10e06439d7b5c79610ba488d4ffc05e6b7" },
         "jobs.gate.timeout-minutes" = { owned = "e629fa6598d732768f7c726b4b621285f9c3b85303900aa912017db7617d8bdb" },
         name = { owned = "ef173e6ef1eadabebf697a84c0c819b54cd6176f87a2d15098eb6316e5d84b12" },
@@ -44,17 +44,17 @@
       },
     },
     origins = {
-      "concurrency.cancel-in-progress" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".concurrency.cancel-in-progress",
-      "concurrency.group" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".concurrency.group",
-      "jobs.gate.env.MISE_LOCKED" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.env.MISE_LOCKED",
-      "jobs.gate.env.MISE_LOCKED_SCOPES" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.env.MISE_LOCKED_SCOPES",
-      "jobs.gate.runs-on" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.runs-on",
+      "concurrency.cancel-in-progress" = "github-actions/github-actions.workflow.concurrency.cancel-in-progress",
+      "concurrency.group" = "github-actions/github-actions.workflow.concurrency.group",
+      "jobs.gate.env.MISE_LOCKED" = "github-actions/github-actions.workflow.jobs.gate.env.MISE_LOCKED",
+      "jobs.gate.env.MISE_LOCKED_SCOPES" = "github-actions/github-actions.workflow.jobs.gate.env.MISE_LOCKED_SCOPES",
+      "jobs.gate.runs-on" = "github-actions/github-actions.workflow.jobs.gate.runs-on",
       "jobs.gate.steps" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.steps",
-      "jobs.gate.strategy" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.strategy",
-      "jobs.gate.timeout-minutes" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".jobs.gate.timeout-minutes",
-      name = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".name",
-      on = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".on",
-      "permissions.contents" = "github-actions/github-actions.outputs.\".github/workflows/ci.yml\".permissions.contents",
+      "jobs.gate.strategy" = "github-actions/github-actions.workflow.jobs.gate.strategy",
+      "jobs.gate.timeout-minutes" = "github-actions/github-actions.workflow.jobs.gate.timeout-minutes",
+      name = "github-actions/github-actions.workflow.name",
+      on = "github-actions/github-actions.workflow.on",
+      "permissions.contents" = "github-actions/github-actions.workflow.permissions.contents",
     },
     registries = {
       github-actions = {
@@ -64,13 +64,6 @@
     sources = {
       "jobs.gate.strategy" = 'project,
       "jobs.gate.timeout-minutes" = 'project,
-    },
-    containers = {
-      concurrency = 'Members,
-      jobs = 'Members,
-      "jobs.gate" = 'Members,
-      "jobs.gate.env" = 'Members,
-      permissions = 'Members,
     },
     adopted = [
       "jobs.gate.env.MISE_LOCKED",
@@ -140,13 +133,6 @@
       on = 'project,
       "permissions.contents" = 'project,
     },
-    containers = {
-      concurrency = 'Members,
-      jobs = 'Members,
-      "jobs.links" = 'Members,
-      "jobs.links.env" = 'Members,
-      permissions = 'Members,
-    },
     adopted = [
       "concurrency.cancel-in-progress",
       "concurrency.group",
@@ -210,10 +196,6 @@
         registry = "loqui",
       },
     },
-    containers = {
-      lint = 'Members,
-      "lint.disable" = 'Set,
-    },
     adopted = [
       "lint.disable[=\"duplicate-content\"]",
       "lint.disable[=\"duplicate-heading\"]",
@@ -226,7 +208,7 @@
       },
     },
     text = {
-      hash = "39a85be7107a79922ccf72403a6e3ea0466caffbe1d6ae8c315567c87bd82bed",
+      hash = "62ca6d8f6a81c98ec490290ba770e6838931dffbf73cbe5a7a2e6a95757af1b8",
       origin = "hk/hk.outputs.\"hk.pkl\"",
       source = 'project,
     },
@@ -263,10 +245,6 @@
       "scheme[=\"http\"]" = 'project,
       "scheme[=\"https\"]" = 'project,
       timeout = 'project,
-    },
-    containers = {
-      exclude = 'Set,
-      scheme = 'Set,
     },
     adopted = [
       "include_fragments",
@@ -306,7 +284,7 @@
       ],
     },
     origins = {
-      "hooks.postinstall" = "mise/mise.hooks.postinstall",
+      "hooks.postinstall" = "hk/hk.mise.hooks.postinstall",
       "settings.experimental" = "mise/mise.settings.experimental",
       "settings.lockfile" = "mise/mise.settings.lockfile",
       "settings.lockfile_platforms[=\"linux-x64\"]" = "mise/mise.settings.lockfile_platforms",
@@ -318,7 +296,7 @@
       "tools.\"github:srnnkls/henia\"" = "mise/mise.tools.\"github:srnnkls/henia\"",
       "tools.\"github:srnnkls/satz\"" = "mise/mise.tools.\"github:srnnkls/satz\"",
       "tools.arbitre" = "mise/mise.tools.arbitre",
-      "tools.hk" = "mise/mise.tools.hk",
+      "tools.hk" = "hk/hk.mise.tools.hk",
       "tools.lychee" = "mise/mise.tools.lychee",
       "tools.ruff" = "mise/mise.tools.ruff",
       "tools.shellcheck" = "mise/mise.tools.shellcheck",
@@ -326,6 +304,9 @@
       "tools.uv" = "mise/mise.tools.uv",
     },
     registries = {
+      hk = {
+        registry = "loqui",
+      },
       mise = {
         registry = "loqui",
       },
@@ -334,24 +315,6 @@
       "tasks.links.description" = 'project,
       "tasks.links.run" = 'project,
       "tools.lychee" = 'project,
-    },
-    containers = {
-      hooks = 'Members,
-      settings = 'Members,
-      "settings.lockfile_platforms" = 'Set,
-      tasks = 'Members,
-      "tasks.\"loqui:check\"" = 'Members,
-      "tasks.\"loqui:check-pins\"" = 'Members,
-      "tasks.\"loqui:ci\"" = 'Members,
-      "tasks.\"loqui:fix\"" = 'Members,
-      "tasks.\"loqui:gens\"" = 'Members,
-      "tasks.\"loqui:update\"" = 'Members,
-      "tasks.\"loqui:verify\"" = 'Members,
-      "tasks.\"test:pytest\"" = 'Members,
-      "tasks.links" = 'Members,
-      "tasks.test" = 'Members,
-      "tasks.test.depends" = 'Set,
-      tools = 'Members,
     },
     adopted = [
       "settings.lockfile",
@@ -443,20 +406,6 @@
         registry = "loqui",
       },
     },
-    containers = {
-      format = 'Members,
-      lint = 'Members,
-      "lint.flake8-type-checking" = 'Members,
-      "lint.flake8-type-checking.runtime-evaluated-decorators" = 'Set,
-      "lint.ignore" = 'Set,
-      "lint.per-file-ignores" = 'Members,
-      "lint.per-file-ignores.\"**/tests/**\"" = 'Set,
-      "lint.per-file-ignores.\"*_test.py\"" = 'Set,
-      "lint.per-file-ignores.\"conftest.py\"" = 'Set,
-      "lint.per-file-ignores.\"test_*.py\"" = 'Set,
-      "lint.pydocstyle" = 'Members,
-      "lint.select" = 'Set,
-    },
     adopted = [
       "lint.flake8-type-checking.runtime-evaluated-decorators[=\"dataclasses.dataclass\"]",
       "lint.flake8-type-checking.runtime-evaluated-decorators[=\"pydantic.dataclasses.dataclass\"]",
@@ -510,14 +459,6 @@
       "lint.config.over-budget.max-page.\"guides/rust/README.md\"" = 'project,
       "lint.config.over-budget.max-page.\"guides/rust/domain.md\"" = 'project,
     },
-    containers = {
-      lint = 'Members,
-      "lint.config" = 'Members,
-      "lint.config.duplicate-content" = 'Members,
-      "lint.config.over-budget" = 'Members,
-      "lint.config.over-budget.max-page" = 'Members,
-      "lint.enable" = 'Set,
-    },
     adopted = [
       "lint.config.duplicate-content.min-words",
       "lint.enable[=\"bold-emphasis\"]",
@@ -564,9 +505,6 @@
       ty = {
         registry = "loqui",
       },
-    },
-    containers = {
-      rules = 'Members,
     },
   },
 }
