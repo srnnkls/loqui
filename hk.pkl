@@ -27,8 +27,8 @@ local pins: Mapping<String, Config.Step> = new {
     )
     // cargo-dist generates release.yml and rejects edits to it.
     exclude = List(".github/workflows/release.yml")
-    check = "jactionlint {{files}}"
-    fix = "jactionlint --fix {{files}}"
+    check = "arbitre {{files}}"
+    fix = "arbitre --fix {{files}}"
   }
 }
 

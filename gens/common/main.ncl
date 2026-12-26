@@ -6,14 +6,14 @@ let gens = import gens in
       outputs | not_exported = { "mise.toml" = mise },
     },
 
-  jactionlint = {
+  arbitre = {
     outputs
       | not_exported
       =
-        if std.record.fields jactionlint == ["outputs"] then
+        if std.record.fields arbitre == ["outputs"] then
           {}
         else
-          { ".github/jactionlint.yaml" = jactionlint },
+          { ".github/arbitre.yaml" = arbitre },
   },
 
   hk =
