@@ -6,7 +6,9 @@ paths: "**/*.el, **/Eask"
 
 Put the four rules before everything else here, before the style of existing code and convenience. They hold for the code the task touches; name what breaks them elsewhere and leave it. Where one does not seem to fit, decide yourself, stay as close to it as the case allows, and say so in your report.
 
-Read [processes](processes.md) before code that starts a program, a timer or a thread, and [versions](modernization.md) before you use a function newer than the floor in `Package-Requires`; new code supports Emacs 29.1. Check with `hk check --all`, without the elisp package with `eask lint LINTER --strict` for `package`, `checkdoc`, `declare`, `indent`, `regexps` and `keywords`, `eask compile --clean --strict` and `eask test ert test/*-test.el`. The gate leaves the tests uncompiled: run `eask compile --clean --strict test/*-test.el` too. Eask has `subr-x` and more loaded, which hides a missing `require`: compile once without it, `emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile *.el`. Put `(setq load-prefer-newer t)` into `Eask`, or a later test run loads old bytecode.
+Read [processes](processes.md) before code that starts a program, a timer or a thread, and [versions](modernization.md) before you use a function newer than the floor in `Package-Requires`; new code supports Emacs 29.1. Check with `hk check --all`.
+
+Without the elisp package, check with `eask lint LINTER --strict` for `package`, `checkdoc`, `declare`, `indent`, `regexps` and `keywords`, `eask compile --clean --strict`, the same with `test/*-test.el`, and `eask test ert test/*-test.el`. Eask has `subr-x` and more loaded, which hides a missing `require`: compile once without it, `emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile *.el`. Put `(setq load-prefer-newer t)` into `Eask`, or a later test run loads old bytecode.
 
 ## 1. Model the domain in types and functions
 

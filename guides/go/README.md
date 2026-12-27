@@ -6,7 +6,7 @@ paths: "**/*.go, **/go.mod, **/go.work"
 
 Put the four rules before everything else here, before the style of existing code and convenience. They hold for the code the task touches; name what breaks them elsewhere and leave it. Where one does not seem to fit, decide yourself, stay as close to it as the case allows, and say so in your report.
 
-Read [concurrency](concurrency.md) before code that starts goroutines, waits, or serves requests, and [versions](modernization.md) before you use an API newer than 1.23, return an iterator, or work on several modules at once. Check with `hk check --all`; without the go package with `golangci-lint run`, `go vet ./...` and `go test ./...`. Run `go test -race ./...` as well: the gate does not. The examples leave out the doc comments that the gate asks for.
+Read [concurrency](concurrency.md) before code that starts goroutines, waits, or serves requests, and [versions](modernization.md) before you use an API newer than 1.23, return an iterator, or work on several modules. Check with `hk check --all`; without the go package with `golangci-lint run`, `go vet ./...` and `go test -race ./...`. The examples leave out the doc comments the gate asks for.
 
 ## 1. Model the domain in types and functions
 
@@ -67,16 +67,16 @@ func (o Opening) Door() (TrackingNumber, error) {
 - Write a file of your own without wire structs: one field for each state holds the state itself, ``Stored *Stored `json:"stored,omitzero"` ``, and a type with a parser reads itself by it in `UnmarshalText`. Refuse a file without its version number, since a missing key still leaves the zero value.
 - Read a foreign format no more precisely than its owner promises: an id that comes as text stays text, `type TicketID string`, and an unknown value becomes a variant. Reject unknown keys only in a format of your own, such as a settings file, with `json.RejectUnknownMembers(true)` of `encoding/json/v2` (1.27), or with `DisallowUnknownFields` and a second `Decode` that must return `io.EOF`.
 - Convert a list from others entry by entry and report the entry that does not parse: skipped with `continue` it is lost without a word.
-- Take no zero value for a missing one: `n, _ := strconv.Atoi(s)`, `s, _ := v.(string)` and `cmp.Or(n, 10)` turn bad or legal input into a default, and no lint reports them.
+- Take no zero value for a missing one: `n, _ := strconv.Atoi(s)`, `s, _ := v.(string)` and `cmp.Or(n, 10)` turn bad or legal input into a default. No lint reports the last two.
 - Check a number from outside before it indexes, before `make([]byte, n)`, and before it is added or multiplied: integers wrap in every build, so for two that are not negative ask `if b > math.MaxInt64-a`. Write a float's limits as `if !(x >= 0 && x <= limit)`: `x < 0 || x > limit` lets NaN pass, which `strconv.ParseFloat` accepts. `text[:n]` cuts a character in two.
 - Open a name from outside with `os.OpenInRoot(dir, name)` (1.24), and write or remove one through `os.OpenRoot(dir)`. `filepath.Clean` silences the lint and contains nothing.
 - Read at most `limit+1` bytes and report more than `limit`: `io.LimitReader` ends as if the input were complete. In a handler use `http.MaxBytesReader`.
-- Call `Scanner.Buffer` where a line may exceed 64 KiB, and return `scanner.Err()` and `rows.Err()` after the loop.
+- Call `Scanner.Buffer` where a line may exceed 64 KiB, and return `scanner.Err()` after the loop.
 
 ## 4. Functional core, imperative shell
 
 - Hand a decision every value it needs, today's date, random values and settings included.
-- Let the functions of a core take and return data only: no function, interface with behavior, reader, channel or `context.Context`. A core imports no `os`, `net`, `io`, `log/slog` or `database/sql`, calls no `time.Now`, and starts no goroutine. No lint of the package holds this.
+- Let the functions of a core take and return data only: no function, interface with behavior, reader, channel or `context.Context`. A core imports no `os`, `net`, `io`, `log/slog` or `database/sql`, calls no `time.Now`, and starts no goroutine. Mark it in `gens.ncl`, `golangci-lint.packages.<directory>.core = true`, to lint imports and clock; goroutines and arguments with behavior pass.
 - Let the shell branch only on what the core returned, on whether its own I/O failed, and on `--dry-run` or the user's answer to a plan. The default and the limits of a setting are decisions as well.
 - Make every decision that could call a write off before the write. Writes that belong together come out as one value, which `--dry-run` prints.
 - What was read can change before the write. Hold one lock from the read to the write: in a database `SELECT … FOR UPDATE` or a serializable transaction, between processes `syscall.Flock(int(lock.Fd()), syscall.LOCK_EX)` on a file of its own beside the data, since a rename takes a lock on the data file away. Open it with `os.OpenFile`: two processes that create one file through `os.Root` fail at random on macOS. Create a file with `os.O_WRONLY|os.O_CREATE|os.O_EXCL` and match `fs.ErrExist` instead of calling `os.Stat` first.
@@ -92,11 +92,11 @@ internal/files/         # adapter: one package for each format or service
 internal/sms/
 ```
 
-- Beside the cores start with one package and split by feature or by direction of dependency, not by layer or size. Adapters import the core, never the reverse, and never each other.
+- Beside the cores start with one package and split by feature or direction of dependency, not by layer or size. Adapters import the core, never the reverse, and never each other.
 - Name a package for its subject, not `utils` or `models`.
 - Embed only what should become public. A struct that embeds `time.Time` encodes to the time alone.
 - Call the function of a command in the `case` that parses its arguments. A type for each command writes the list three times.
-- Hold state in a value that is passed, not at package level, where only constants, sentinel errors and tables nobody changes belong. Perform no I/O in `init` or in a package-level variable.
+- Hold state in a value that is passed. At package level only constants, sentinel errors and tables nobody changes belong. A marked core has no table: write a function with a `switch`. Perform no I/O in `init` or a package-level variable.
 
 ## Errors
 
@@ -140,7 +140,7 @@ func Replace(path string, data []byte, mode fs.FileMode) (err error) {
 
 ## Lints
 
-- Fix the cause. Otherwise write `//nolint:gosec // reason` on the smallest declaration, in an adapter once directly above `package`, with a reason that says why the code is right. A rule wrong for the module goes off in `gens.ncl`: `golangci-lint.config.linters.settings.gosec.excludes = loqui.go.golangci-lint.config.linters.settings.gosec.excludes @ ["G404"]`; a plain list replaces the package's.
+- Fix the cause. Otherwise write `//nolint:gosec // reason` on the smallest declaration, in an adapter once directly above `package`, with the reason why it is right. A rule wrong for the module goes off in `gens.ncl`: `golangci-lint.config.linters.settings.gosec.excludes = loqui.go.golangci-lint.config.linters.settings.gosec.excludes @ ["G404"]`; a plain list replaces the package's.
 - `gosec` reports a path only where it sees it come from `os.Args` or a request (G703). A tool that opens the file its user names is right.
 
 ## Tests
