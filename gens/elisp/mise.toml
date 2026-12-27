@@ -2,6 +2,12 @@
 node = "24.13.1"
 "npm:@emacs-eask/cli" = { version = "0.12.9", allow_low_downloads = true }
 
+[tasks."compile:eask"]
+description = "Compile the package as Eask does"
+run = "eask compile --clean --strict"
+timeout = "5m"
+
 [tasks."test:eask"]
 description = "Run the Eask test script"
-run = "eask run script test"
+run = ["eask clean elc", "eask run script test"]
+timeout = "10m"
