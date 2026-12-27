@@ -18,7 +18,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
-  24 mise.toml created
+  29 mise.toml created
   29 ruff.toml created
    1 ty.toml created
 ```
@@ -37,7 +37,9 @@ $ hooks every | jq -r '."pre-commit".steps | keys[]'
 bash-fmt
 bash-shellcheck
 elisp-compile
+elisp-compile-alone
 elisp-lint
+elisp-test-lint
 gens
 python-format
 python-ruff
@@ -265,6 +267,30 @@ $ hooks every | jq -c '."pre-commit".steps."zig-fmt"' && yq -r '.tasks."test:zig
 {"check":"zig fmt --check --exclude zig-pkg .","fix":"zig fmt --exclude zig-pkg .","glob":["**/*.zig","**/*.zon"]}
 zig build test --test-timeout 60s
 zig build test --test-timeout 60s --release=safe
+```
+
+## Emacs Lisp
+
+Beside Eask's compile, every Elisp file, the tests included, compiles in an Emacs of its own, and
+the test files pass the linters that need no package header.
+
+```scrut
+$ hooks every | jq -c '."pre-commit".steps | (."elisp-compile-alone" | [.glob, .exclude, (.check | [scan("xargs -0 -n 1 -P 4 emacs -Q --batch|byte-compile-error-on-warn t|load-prefer-newer t|-f batch-byte-compile$")])]), ."elisp-test-lint".check'
+[["**/*.el"],["**/.dir-locals.el"],["xargs -0 -n 1 -P 4 emacs -Q --batch","byte-compile-error-on-warn t","load-prefer-newer t","-f batch-byte-compile"]]
+"eask lint declare --strict {{ files }} && eask lint regexps --strict {{ files }}"
+```
+
+Eask's compile never returns on some errors that the other compile reports, so it waits for that one.
+The tests load no bytecode of an earlier source, and both tasks have a time limit.
+
+```scrut
+$ hooks every | jq -c '."pre-commit".steps."elisp-compile" | [.check, .depends]'
+["mise run compile:eask","elisp-compile-alone"]
+```
+
+```scrut
+$ yq -o json -I 0 '.tasks | [."compile:eask", ."test:eask"] | map([.run, .timeout])' every/mise.toml
+[["eask compile --clean --strict","5m"],[["eask clean elc","eask run script test"],"10m"]]
 ```
 
 ## The CI workflow
