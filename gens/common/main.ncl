@@ -3,17 +3,15 @@ let gens = import gens in
   mise =
     gens.defaults (import "mise.toml")
     & {
-      outputs | not_exported = { "mise.toml" = mise },
+      outputs = { "mise.toml" = mise },
     },
 
   arbitre = {
-    outputs
-      | not_exported
-      =
-        if std.record.fields arbitre == ["outputs"] then
-          {}
-        else
-          { ".github/arbitre.yaml" = arbitre },
+    outputs =
+      if std.record.fields arbitre == ["outputs"] then
+        {}
+      else
+        { ".github/arbitre.yaml" = arbitre },
   },
 
   license =

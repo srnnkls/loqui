@@ -215,26 +215,24 @@ in
 
   rustfmt =
     gens.defaults (import "rustfmt.toml")
-    & { outputs | not_exported = { "rustfmt.toml" = rustfmt } },
+    & { outputs = { "rustfmt.toml" = rustfmt } },
 
   clippy =
     gens.defaults (import "clippy.toml")
-    & { outputs | not_exported = { "clippy.toml" = clippy } },
+    & { outputs = { "clippy.toml" = clippy } },
 
   clippy-core =
     gens.defaults (core_policy clippy)
     & {
       disallowed-macros | gens.Keyed "path",
-      outputs
-        | not_exported
-        = if cores_of cargo.crates == [] then {} else { "lints/core/clippy.toml" = clippy-core },
+      outputs = if cores_of cargo.crates == [] then {} else { "lints/core/clippy.toml" = clippy-core },
     },
 
   cargo-deny =
     gens.defaults (import "deny.toml")
     & {
       bans.deny | gens.Keyed "crate" | optional,
-      outputs | not_exported = { "deny.toml" = cargo-deny },
+      outputs = { "deny.toml" = cargo-deny },
     }
     & (if cargo.crates == {} then {} else { bans.deny = crate_bans cargo.crates }),
 
@@ -274,7 +272,7 @@ in
       else
         {}
     )
-    & { outputs | not_exported = { "dist-workspace.toml" = cargo-dist } },
+    & { outputs = { "dist-workspace.toml" = cargo-dist } },
 
   mise =
     gens.defaults { tools = pins.tools }
