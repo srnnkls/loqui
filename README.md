@@ -21,6 +21,7 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 | --- | --- |
 | `guides/<language>/` | the language guide, starting at `README.md`, and its reference snapshots in `reference/` |
 | `gens/<language>/` | the language's [gens](https://github.com/srnnkls/gens) package: strict lint, format and gate configuration for projects |
+| `gens/ruff/`, `gens/ty/` | the two tools of the python package, each a package of its own |
 | `gens/common/` | the gate every project gets, and the [setup guide](gens/common/README.md) |
 | `gens/ci/` | the CI packages: `github-actions` writes the workflow that runs the gate on GitHub Actions |
 | `gens/cli/` | the command-line test packages: `scrut` starts each block of a scrut suite without git's hook environment, in a home of its own |

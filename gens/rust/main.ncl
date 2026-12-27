@@ -213,13 +213,8 @@ in
         },
     },
 
-  rustfmt =
-    gens.defaults (import "rustfmt.toml")
-    & { outputs = { "rustfmt.toml" = rustfmt } },
-
-  clippy =
-    gens.defaults (import "clippy.toml")
-    & { outputs = { "clippy.toml" = clippy } },
+  # From clippy/main.ncl, with the project's settings; clippy-core reads it.
+  clippy,
 
   clippy-core =
     gens.defaults (core_policy clippy)
@@ -275,7 +270,7 @@ in
     & { outputs = { "dist-workspace.toml" = cargo-dist } },
 
   mise =
-    gens.defaults { tools = pins.tools }
+    gens.defaults { tools = std.record.remove "rust" pins.tools }
     & { tasks."test:cargo" | default = pins.tasks."test:cargo" }
     & (if cores_of cargo.crates == [] then {} else { tools.rust.targets | default = ["wasm32v1-none"] }),
 
@@ -291,11 +286,6 @@ in
     let shells = shells_of cargo.crates in
     gens.defaults {
       pre-commit.steps = {
-        rust-fmt = { glob = rust_glob, check = "cargo fmt --all --check", fix = "cargo fmt --all" },
-        rust-clippy = {
-          glob = rust_glob,
-          check = "cargo clippy --workspace --all-targets -- -D warnings",
-        },
         # A workspace without a binary has no dist-workspace.toml and no cargo-dist.
         rust-dist = {
           glob = [
@@ -352,4 +342,6 @@ in
       "if" = "runner.environment == 'github-hosted'",
     },
 }
+& (import "clippy/main.ncl")
+& (import "rustfmt/main.ncl")
 & (import "../git/hk/main.ncl")
