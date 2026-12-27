@@ -1,7 +1,7 @@
 let loqui = import loqui in
 {
   name = "loqui",
-  gens = "0.4.6",
+  gens = "0.4.7",
   packages = {
     agents = "gens/agents",
     common = "gens/common",

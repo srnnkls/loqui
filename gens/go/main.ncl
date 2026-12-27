@@ -51,7 +51,7 @@ in
         formatters.settings.goimports.local-prefixes | default = [golangci-lint.module],
         linters.settings.wrapcheck.ignore-package-globs | default = ["%{golangci-lint.module}/*"],
       },
-    outputs | not_exported = { ".golangci.yml" = std.serialize 'Yaml golangci-lint.config },
+    outputs = { ".golangci.yml" = std.serialize 'Yaml golangci-lint.config },
   },
 
   goreleaser =

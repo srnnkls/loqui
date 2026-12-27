@@ -1,9 +1,9 @@
 let gens = import gens in
 let pins = import "mise.toml" in
 {
-  ruff = gens.defaults (import "ruff.toml") & { outputs | not_exported = { "ruff.toml" = ruff } },
+  ruff = gens.defaults (import "ruff.toml") & { outputs = { "ruff.toml" = ruff } },
 
-  ty = gens.defaults (import "ty.toml") & { outputs | not_exported = { "ty.toml" = ty } },
+  ty = gens.defaults (import "ty.toml") & { outputs = { "ty.toml" = ty } },
 
   mise =
     gens.defaults { tools = pins.tools }
