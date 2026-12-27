@@ -184,7 +184,7 @@ After that, the project runs:
 | rust | `test:cargo` | `cargo test --workspace` |
 | python | `test:pytest` | `uv run pytest` |
 | go | `test:go` | `go test -race ./...` |
-| zig | `test:zig` | `zig build test` |
+| zig | `test:zig` | `zig build test`, Debug and ReleaseSafe |
 | elisp | `test:eask` | `eask run script test` |
 
 A project adds its own suites to `mise.toml` under the same prefix, such as `[tasks."test:scrut"]`. It changes a runner in `gens.ncl` by setting the whole task, `mise.tasks."test:cargo" = { description = "…", run = "cargo nextest run" }`, and drops one with an empty record, as `mise.tasks."test:pytest" = {}`, which drops the gate step that runs it. With no `test:*` task, `mise run test` fails.

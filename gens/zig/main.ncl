@@ -7,9 +7,11 @@ let pins = import "mise.toml" in
     gens.defaults { title = "Zig", path = "guides/zig/README.md", files = "\\.zig$" },
 
   hk.hooks =
-    let zig_glob = ["**/*.zig", "build.zig.zon"] in
+    let zig_glob = ["**/*.zig", "**/*.zon"] in
+    # zig-pkg holds the sources of dependencies.
+    let everything = "--exclude zig-pkg ." in
     gens.defaults {
-      pre-commit.steps.zig-fmt = { glob = zig_glob, check = "zig fmt --check build.zig src", fix = "zig fmt build.zig src" },
+      pre-commit.steps.zig-fmt = { glob = zig_glob, check = "zig fmt --check %{everything}", fix = "zig fmt %{everything}" },
     }
     & (
       if mise.tasks."test:zig" == {} then
