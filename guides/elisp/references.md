@@ -24,6 +24,7 @@ Look here when a rule is in doubt or about to change; writing Emacs Lisp does no
 | --- | --- | --- |
 | Put the four rules before everything else | owner's decision; the style of the neighboring code comes second | |
 | Read [processes] before code that starts a | probe | |
+| Without the elisp package, check with `eask lint` | probe | |
 
 ### 1. Model the domain in types and functions
 

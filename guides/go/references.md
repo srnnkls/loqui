@@ -75,14 +75,14 @@ Look here when a rule is in doubt or about to change; writing Go does not need t
 | Check a number from outside before it | gvisor-review:12, Priorities; k8s-api:2045, Numeric fields; `ref/spec`, Integer overflow | Flag missing validation of sizes, offsets, counts and flags, integer overflow in size or offset arithmetic |
 | Open a name from outside with `os.OpenInRoot(dir` | coder-go:153, New capabilities; `go doc os.OpenInRoot`; gosec `rules/readfile.go`; 1 more | Confined directory access that prevents symlink escape. |
 | Read at most `limit+1` bytes and report | `go doc io.LimitReader`; k8s-api:2035, String fields | returns a Reader that reads from r but stops with EOF after n bytes. |
-| Call `Scanner.Buffer` where a line may exceed | cheney-practical, 7.1.1. Counting lines; `go doc bufio.MaxScanTokenSize`; `doc/database/querying`; 1 more | we can recover that error once we’ve exited the loop using the `sc.Err()` method. |
+| Call `Scanner.Buffer` where a line may exceed | cheney-practical, 7.1.1. Counting lines; `go doc bufio.MaxScanTokenSize`; 1 more | we can recover that error once we’ve exited the loop using the `sc.Err()` method. |
 
 ### 4. Functional core, imperative shell
 
 | Rule | Sources | Quote from the first |
 | --- | --- | --- |
 | Hand a decision every value it needs | raft, README, introduction, line 14; etcd:7, Constraints; uber:1340, Avoid Mutable Globals | For state machines with the same state, the same state machine input should always generate the same state machine output. |
-| Let the functions of a core take | johnson, 1. Root package is for domain types; quic-go, `internal/ackhandler/interfaces.go`, line 36 | it should not call out to external services or save to a database |
+| Let the functions of a core take | johnson, 1. Root package is for domain types; quic-go, `internal/ackhandler/interfaces.go`, line 36; probe: a marked core that starts a goroutine passes | it should not call out to external services or save to a database |
 | Let the shell branch only on what | cheney-practical, 5.2. Keep package main small as small as possible | you should aim to move as much of your business logic out of your main function and ideally out of your main package. |
 | Make every decision that could call a | king-parse, The danger of validation | a program that does not parse all of its input up front runs the risk of acting upon a valid portion of the input |
 | What was read can change before the | `go doc os.O_EXCL`; `blog/osroot`, Path traversal attacks | used with O_CREATE, file must not exist. |
@@ -97,7 +97,7 @@ Look here when a rule is in doubt or about to change; writing Go does not need t
 | Name a package for its subject, not | google-decisions:117, Package names; bourgon-industrial, Structuring your code and repository; k8s-coding:51, Directory and file conventions; 1 more | Avoid uninformative package names like `util`, `utility`, `common`, `helper`, `model`, `testhelper` |
 | Embed only what should become public. A | uber:2950, Embedding in Structs; uber:1381, Avoid Embedding Types in Public Structs; `doc/effective_go`, Embedding; 1 more | would all of these exported inner methods/fields be added directly to the outer type |
 | Call the function of a command in | owner's decision; trials: four of five programs wrote a type for each command, a method for each type and a switch over them | |
-| Hold state in a value that is | uber:1304, Avoid Mutable Globals; bourgon-theory, the only section; uber:1614, Avoid `init()` | Avoid mutating global variables, instead opting for dependency injection. |
+| Hold state in a value that is | uber:1304, Avoid Mutable Globals; bourgon-theory, the only section; uber:1614, Avoid `init()`; probe: gochecknoglobals reports a map | Avoid mutating global variables, instead opting for dependency injection. |
 
 ### Errors
 
@@ -152,13 +152,13 @@ Look here when a rule is in doubt or about to change; writing Go does not need t
 
 | Rule | Sources | Quote from the first |
 | --- | --- | --- |
-| Pass on the context you got, not | google-decisions:2878, Contexts; traefik:79, Common patterns; coder-go:148, New capabilities; 2 more | It is very rare for code in the middle of a callchain to require creating a base context of its own |
+| Pass on the context you got, and | google-decisions:2878, Contexts; traefik:79, Common patterns; coder-go:148, New capabilities; 2 more | It is very rare for code in the middle of a callchain to require creating a base context of its own |
 | A context stops no lock and no | coder-go:147, New capabilities; `go doc net.Conn`; mills, slide 46; 1 more | Register cleanup that fires on context cancellation without spawning a goroutine that blocks on |
 | Run a write that must end after | coder-go:146, New capabilities; `go doc context.WithoutCancel`; ryer, The `NewServer` constructor | Background work that must outlive the request |
 | `select` picks at random among ready cases. | `ref/spec`, Select statements; ryer, Gracefully shutting down | a single one that can proceed is chosen via a uniform pseudo-random selection. |
 | Set `http.Client{Timeout: …}`: `http.DefaultClient` waits for ever. | thanos:106, Exhaust Readers; `go doc net/http.Client`; bourgon-2016, Logging and instrumentation | One of the most common bugs is forgetting to close or fully read the bodies of HTTP requests and responses, especially on error. |
 | `exec.CommandContext` kills the direct child only, and | `go doc os/exec.Cmd`, `WaitDelay` | I/O pipes will be read until EOF, which might not occur until orphaned subprocesses of the command have also closed their descriptors |
-| Start `run` with `signal.NotifyContext`: `os.Exit` in `main` | `go doc net/http.Server.Shutdown`; ryer, `func main()` only calls `run()` | Make sure the program doesn't exit and waits instead for Shutdown to return. |
+| Start `run` with `signal.NotifyContext`: `os.Exit` in `main` | `go doc net/http.Server.Shutdown`; ryer, `func main()` only calls `run()`; probe: contextcheck reports `context.Background()` | Make sure the program doesn't exit and waits instead for Shutdown to return. |
 
 ### Channels
 

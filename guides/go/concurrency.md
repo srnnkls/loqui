@@ -13,13 +13,13 @@ paths: "**/*.go"
 
 ## Context and time
 
-- Pass on the context you got, not `context.Background()`, and set one timeout where the budget is owned. Return `context.Cause(ctx)` wrapped.
+- Pass on the context you got, and set one timeout where the budget is owned. Return `context.Cause(ctx)` wrapped.
 - A context stops no lock and no plain `Read`: set a deadline, or call `Close`, from `context.AfterFunc(ctx, …)`, and call the `stop` it returns after the read, or a later `cancel()` ends the next read. A type that wraps an `http.ResponseWriter` needs `Unwrap() http.ResponseWriter`, or no handler below it can set a deadline or flush.
 - Run a write that must end after the client has gone under `context.WithoutCancel(ctx)` with a timeout of its own.
 - `select` picks at random among ready cases. Where nothing may happen after a cancellation, check `ctx.Err()` before the effect.
 - Set `http.Client{Timeout: …}`: `http.DefaultClient` waits for ever.
 - `exec.CommandContext` kills the direct child only, and `Run` waits for its grandchildren when the output goes into a buffer. Set `cmd.WaitDelay`.
-- Start `run` with `signal.NotifyContext`: `os.Exit` in `main` skips deferred calls. Release the signals with `context.AfterFunc(ctx, stop)`, so that a second Ctrl-C ends a shutdown that hangs. `Serve` returns `http.ErrServerClosed` at once, so wait for `Shutdown`, under a context of its own with a timeout.
+- Start `run` with `signal.NotifyContext`: `os.Exit` in `main` skips deferred calls. Release the signals with `context.AfterFunc(ctx, stop)`, so that a second Ctrl-C ends a shutdown that hangs. `Serve` returns `http.ErrServerClosed` at once, so wait for `Shutdown`. Its context has a timeout and outlives `ctx`: `context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)`.
 
 ## Channels
 

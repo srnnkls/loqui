@@ -6,7 +6,7 @@ paths: "**/*.zig, **/build.zig.zon"
 
 Put the four rules before everything else here, before the style of existing code and convenience. They hold for the code the task touches; name what breaks them elsewhere and leave it. Where one does not seem to fit, decide yourself, stay as close to it as the case allows, and say so in your report.
 
-Read [versions](modernization.md) before the first line: most of the standard library you remember is gone. `zig version` names the release, `zig env` the directory of its library; read an API there. Read [async](async-io.md) before code that starts tasks, waits or serves requests. Check with `hk check --all`; without the zig package with `zig fmt --check --exclude zig-pkg .` and `zig build test`. Run `zig build test -Doptimize=ReleaseSafe` too: the gate tests Debug only.
+Read [versions](modernization.md) before the first line: most of the standard library you remember is gone. `zig version` names the release, `zig env` the directory of its library; read an API there. Read [async](async-io.md) before code that starts tasks, waits or serves requests. Check with `hk check --all`; without the zig package with `zig fmt --check --exclude zig-pkg .` and `zig build test --test-timeout 60s`, then also with `--release=safe`.
 
 ## 1. Model the domain in types and functions
 
@@ -108,7 +108,7 @@ pub fn collect(stored: Stored, presented: PickupCode) error{WrongCode}!Opening {
 - Use `std.testing.allocator`, `std.testing.io`, `std.testing.tmpDir(.{})` and `std.testing`'s checks, not `assert`. Fail each allocation of a function that frees on its error path with `std.testing.checkAllAllocationFailures`.
 - Test adapters with `std.testing.Reader`, which returns its input in the fragments you name, `std.Io.failing` and `std.Io.Writer.fixed(&buffer)`.
 - Fuzz parsers with `std.testing.fuzz` and keep the inputs that failed in its `corpus`. Keep a file of every released format and read it with `@embedFile`.
-- Write nothing to stdout in a test: `zig build test` hangs.
+- Write nothing to stdout in a test: `zig build test` hangs until `--test-timeout` ends it.
 - Test the shell with real files and programs. Write a fake only for what a test cannot run, and let it fail when an effect stays undone.
 - Run git in an environment made from nothing, passed on as `.environ_map = &environ` with `.cwd = .{ .dir = tmp.dir }`: a hook's `GIT_DIR` wins over the folder.
 
