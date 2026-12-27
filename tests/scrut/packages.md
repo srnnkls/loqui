@@ -60,7 +60,7 @@ true
 ```scrut
 $ hooks every | jq -c '.fix.steps | keys, with_entries(select(.key | startswith("bash")))'
 ["bash-fmt","gens","python-format","python-ruff","tool-lock","workflows","zig-fmt"]
-{"bash-fmt":{"fix":"shfmt --indent 2 --case-indent --binary-next-line --simplify --write {{ files }}","glob":["**/*.sh","**/*.bash"]}}
+{"bash-fmt":{"fix":"shfmt --indent 2 --case-indent --binary-next-line --simplify --write {{ files }}","types":["sh","bash"]}}
 ```
 
 The project adds its own steps at `hk.hooks`; a language merged later joins them.
@@ -210,6 +210,49 @@ Without a module, the sync fails and writes none of the packages' files.
 $ mkdir -p gobare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, release-please.release = \047Off, mise.tools.go = "1.27.0" }\n' >gobare/gens.ncl && gens_sync gobare | grep -oE '[a-z.-]+: the project has no go.mod [^;]*; set [a-z.-]+ in gens.ncl' | sort -u; ls gobare
 golangci-lint.module: the project has no go.mod declaring a module; set golangci-lint.module in gens.ncl
 gens.ncl
+```
+
+## Bash
+
+The steps take a script by its extension or by its first line.
+
+```scrut
+$ mkdir -p shell/lib && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.bash\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >shell/gens.ncl && gens_sync shell >/dev/null && git -C shell init -q && linted() { git -C shell add deploy lib && (cd shell && hk check --all --step bash-shellcheck 2>&1 | grep -oE 'SC[0-9]+ \([a-z]+\): .*|✔ bash-shellcheck' | sort -u); }
+```
+
+```scrut
+$ printf '# shellcheck shell=bash\nname() { printf "%%s\\n" "${1}"; }\n' >shell/lib/name.sh && printf 'a table\n' >shell/lib/table && cat >shell/deploy <<'EOF'
+> #!/usr/bin/env bash
+> set -euo pipefail
+> : "${DEPLOY_TOKEN:?}"
+> case ${1-} in
+>   start) printf '%s\n' "${DEPLYO_TOKEN}" ;;
+> esac
+> EOF
+> linted
+SC2154 (warning): DEPLYO_TOKEN is referenced but not assigned.
+SC2249 (info): Consider adding a default *) case, even if it just exits with error.
+```
+
+```scrut
+$ cat >shell/deploy <<'EOF'
+> #!/usr/bin/env bash
+> set -euo pipefail
+> : "${DEPLOY_TOKEN:?}"
+> case ${1-} in
+>   start) printf '%s\n' "${DEPLOY_TOKEN}" ;;
+>   *) exit 2 ;;
+> esac
+> EOF
+> linted
+✔ bash-shellcheck
+```
+
+The shell that `cli` writes for scrut suites is such a script, and passes.
+
+```scrut
+$ mkdir -p both && sed 's/& loqui.bash/\& loqui.bash \& loqui.cli/' shell/gens.ncl >both/gens.ncl && gens_sync both >/dev/null && (cd both && shellcheck tests/scrut/fixture) && echo clean
+clean
 ```
 
 ## The CI workflow
