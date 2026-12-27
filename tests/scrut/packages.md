@@ -18,7 +18,7 @@ $ mkdir -p every && printf 'let loqui = import loqui in\n{ registries.loqui.git 
    1 .shellcheckrc created
    1 LICENSE created
    1 hk.pkl created
-  23 mise.toml created
+  24 mise.toml created
   29 ruff.toml created
    1 ty.toml created
 ```
@@ -253,6 +253,18 @@ The shell that `cli` writes for scrut suites is such a script, and passes.
 ```scrut
 $ mkdir -p both && sed 's/& loqui.bash/\& loqui.bash \& loqui.cli/' shell/gens.ncl >both/gens.ncl && gens_sync both >/dev/null && (cd both && shellcheck tests/scrut/fixture) && echo clean
 clean
+```
+
+## Zig
+
+`zig fmt` reads every file but the dependencies, and the tests run in both modes, each test for at
+most a minute.
+
+```scrut
+$ hooks every | jq -c '."pre-commit".steps."zig-fmt"' && yq -r '.tasks."test:zig".run[]' every/mise.toml
+{"check":"zig fmt --check --exclude zig-pkg .","fix":"zig fmt --exclude zig-pkg .","glob":["**/*.zig","**/*.zon"]}
+zig build test --test-timeout 60s
+zig build test --test-timeout 60s --release=safe
 ```
 
 ## The CI workflow
