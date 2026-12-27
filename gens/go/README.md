@@ -11,11 +11,47 @@ The `go` package, `gens/go/main.ncl`, writes into the project:
 | `release-please-config.json`, `.release-please-manifest.json` | release settings and the released version | seeded, then the project's |
 | `.goreleaser.yaml`, for a CLI | GoReleaser's builds and archives | seeded, then the project's |
 
-The package keeps each tool's values under the tool's name: `golangci-lint` for `.golangci.yml`, `release-please` and `goreleaser` for the release; its pins and the `test:go` task join common's `mise`. Every value is a default: a project overrides it in `gens.ncl` with a plain field at its path, as `mise.tools.golangci-lint = "2.15.1"`. A list replaces the package's, unless it extends it, as `golangci-lint.config.linters.settings.gosec.excludes = loqui.go.golangci-lint.config.linters.settings.gosec.excludes @ ["G404"]`.
+The package keeps each tool's values under the tool's name: `golangci-lint` for `.golangci.yml`, `release-please` and `goreleaser` for the release; its pins and the `test:go` task join common's `mise`. Every value is a default: a project overrides it in `gens.ncl` with a plain field at its path, as `mise.tools.golangci-lint = "2.15.1"`. The `golangci-lint.core` settings hold in the [cores](#cores) only. A list replaces the package's, unless it extends it, as `golangci-lint.config.linters.settings.gosec.excludes = loqui.go.golangci-lint.config.linters.settings.gosec.excludes @ ["G404"]`.
 
 mise's `go` pin, `mise.tools.go`, is the version `go.mod` asks for: its `toolchain` directive, else its `go` directive, with a bare minor version such as `go 1.27` taken as `1.27.0`. go.mod stays the one source: `go mod edit -toolchain=go1.27.2` moves the pin at the next sync, and the release jobs, which read `go.mod`, build with the same Go. A module without `go.mod` sets `mise.tools.go` in `gens.ncl`, as it sets `golangci-lint.module`; a project whose own `go = "…"` line differs resolves it as [common](../../gens/common/README.md#update-a-project) describes.
 
+`test:go` runs the tests under the race detector, which needs cgo and a C compiler on Linux. A module that cannot have them sets the whole task, `mise.tasks."test:go" = { description = "Run the Go module's tests", run = "go test ./..." }`.
+
 Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
+
+## Dropped errors
+
+`errcheck` reports `n, _ := strconv.Atoi(text)`, which keeps a value that may be wrong. `_ = file.Close()` passes: it keeps nothing. A module not ready for this sets `golangci-lint.config.linters.settings.errcheck.check-blank = false`.
+
+## Cores
+
+`golangci-lint.packages.<directory>.core = true` marks a pure package, as [the guide](../../guides/go/README.md#4-functional-core-imperative-shell) describes it, by its directory from `go.mod`; `"."` is the package beside it:
+
+```nickel
+golangci-lint.packages = {
+  parcel.core = true,
+  "internal/pickup".core = true,
+},
+```
+
+The `go-lint` step then holds each core, its tests aside, to `golangci-lint.core`:
+
+| Linter | Reports |
+|---|---|
+| `depguard` | an import that is no other core and not on the list of standard packages that only compute |
+| `forbidigo` | the clock, `time.LoadLocation`, and `fmt`'s functions that print and scan |
+| `gochecknoglobals` | a variable at package level, but for sentinel errors, compiled regular expressions and embedded files |
+
+The mark holds for one directory, not for those below it. `gens sync` refuses one on a directory without a Go package, or on a binary. No linter sees a goroutine or a function that takes an interface.
+
+A dependency that only computes joins the list, with a `$` for the exact path:
+
+```nickel
+golangci-lint.core.linters.settings.depguard.rules.core.allow =
+  loqui.go.golangci-lint.core.linters.settings.depguard.rules.core.allow @ ["github.com/shopspring/decimal$"],
+```
+
+A table that nobody changes takes `//nolint:gochecknoglobals` with the reason, or becomes a function with a `switch`.
 
 ## Go release
 

@@ -23,6 +23,87 @@ let go_version =
     let version = std.array.first found.groups in
     if std.array.length (std.string.split "." version) == 2 then "%{version}.0" else version
 in
+let Package = {
+  core
+    | doc "Whether the package is pure: held to `golangci-lint.core`, its tests aside"
+    | Bool
+    | default
+    = false,
+}
+in
+# The directories of the packages marked as cores, once each holds Go files and builds no binary.
+let cores_of = fun packages =>
+  let cores = std.record.fields packages |> std.array.filter (fun dir => packages."%{dir}".core) in
+  let directory_of = fun path =>
+    let names = std.string.split "/" path in
+    if std.array.length names == 1 then "." else names |> std.array.drop_last |> std.string.join "/"
+  in
+  let sources_of = fun dir =>
+    gens.glob."**/*.go"
+    |> std.record.to_array
+    |> std.array.filter (fun { field, .. } => directory_of field == dir && !(std.string.is_match "_test\\.go$" field))
+  in
+  let strangers = cores |> std.array.filter (fun dir => sources_of dir == []) in
+  let built =
+    cores
+    |> std.array.filter (fun dir =>
+      sources_of dir |> std.array.any (fun { value, .. } => std.string.is_match "(?m)^package\\s+main\\b" value)
+    )
+  in
+  if strangers != [] then
+    std.fail_with "golangci-lint.packages: no Go package in %{std.string.join ", " strangers}; name one by its directory from go.mod, as internal/parcel"
+  else if built != [] then
+    std.fail_with "golangci-lint.packages: the core %{std.array.first built} builds a binary"
+  else
+    cores
+in
+# `held` with every value of `added`: a list grows by what it lacks, any other value is replaced.
+let rec append = fun held added =>
+  if std.is_record held && std.is_record added then
+    added
+    |> std.record.to_array
+    |> std.array.fold_left
+      (fun all { field, value } =>
+        std.record.update field (if std.record.has_field field all then append all."%{field}" value else value) all
+      )
+      held
+  else if std.is_array held then
+    held @ (added |> std.array.filter (fun value => !(std.array.elem value held)))
+  else
+    added
+in
+# The project's settings with those of `core`, which hold in the cores' files only.
+let with_cores = fun module core cores config =>
+  let within = fun dir => if dir == "." then "" else "%{dir}/" in
+  let runs = fun linter =>
+    std.record.get_or "default" "standard" config.linters == "all"
+    || std.array.elem linter (std.record.get_or "enable" [] config.linters)
+  in
+  let added = core.linters.enable |> std.array.filter (fun linter => !(runs linter)) in
+  let bound =
+    (if added == [] then [] else [{ linters = added }])
+    # The project's own patterns hold everywhere; a core's name themselves in their message.
+    @ (if runs "forbidigo" then [{ linters = ["forbidigo"], text = "in a core: " }] else [])
+  in
+  let directories = cores |> std.array.map (fun dir => "\\Q%{within dir}\\E") |> std.string.join "|" in
+  append
+    config
+    (
+      append
+        core
+        {
+          linters = {
+            settings.depguard.rules.core = {
+              files = (cores |> std.array.map (fun dir => "${base-path}/%{within dir}*.go")) @ ["!$test"],
+              allow = cores |> std.array.map (fun dir => if dir == "." then "%{module}$" else "%{module}/%{dir}$"),
+            },
+            exclusions.rules =
+              (bound |> std.array.map (fun rule => rule & { path-except = "^(%{directories})[^/]+\\.go$" }))
+              @ (bound |> std.array.map (fun rule => rule & { path = "_test\\.go$" })),
+          },
+        }
+    )
+in
 {
   mise =
     gens.defaults { tools = pins.tools }
@@ -51,7 +132,25 @@ in
         formatters.settings.goimports.local-prefixes | default = [golangci-lint.module],
         linters.settings.wrapcheck.ignore-package-globs | default = ["%{golangci-lint.module}/*"],
       },
-    outputs = { ".golangci.yml" = std.serialize 'Yaml golangci-lint.config },
+    packages
+      | doc "The module's packages by their directory from go.mod, `.` for the one beside it, with `core = true` for a pure one"
+      | { _ | Package }
+      | default
+      = {},
+    core = gens.defaults (import "core/golangci.yml"),
+    outputs =
+      let cores = cores_of golangci-lint.packages in
+      {
+        ".golangci.yml" =
+          std.serialize
+            'Yaml
+            (
+              if cores == [] then
+                golangci-lint.config
+              else
+                with_cores golangci-lint.module golangci-lint.core cores golangci-lint.config
+            ),
+      },
   },
 
   goreleaser =

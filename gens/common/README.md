@@ -183,7 +183,7 @@ After that, the project runs:
 |---|---|---|
 | rust | `test:cargo` | `cargo test --workspace` |
 | python | `test:pytest` | `uv run pytest` |
-| go | `test:go` | `go test ./...` |
+| go | `test:go` | `go test -race ./...` |
 | zig | `test:zig` | `zig build test` |
 | elisp | `test:eask` | `eask run script test` |
 

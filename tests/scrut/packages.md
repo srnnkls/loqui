@@ -201,7 +201,7 @@ $ mkdir -p gomod && printf 'let loqui = import loqui in\n{ registries.loqui.git 
 .golangci.yml: created, set through the package, from values the project sets
 mise.toml#tools.golangci-lint: created "2.15.0", set through the package, from values the project sets
 12:      - example.com/demo
-75:      - example.com/demo/*
+85:      - example.com/demo/*
 ```
 
 Without a module, the sync fails and writes none of the packages' files.
