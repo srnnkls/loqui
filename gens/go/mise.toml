@@ -4,4 +4,4 @@ goreleaser = "2.20.5"
 
 [tasks."test:go"]
 description = "Run the Go module's tests"
-run = "go test ./..."
+run = "go test -race ./..."

@@ -55,6 +55,71 @@ $ go_project linted 'release-please.release = '"'"'Off, golangci-lint.config.lin
 [["example.com/linted"],["example.com/linted/*"],["G204","G304","G404"],{"default-signifies-exhaustive":false}]
 ```
 
+An error that a blank identifier drops beside a value kept is reported, and `_ = file.Close()`,
+which keeps nothing, is not.
+
+```scrut
+$ yq -o json -I 0 '[.linters.settings.errcheck, (.linters.exclusions.rules[] | select(.linters[0] == "errcheck"))]' linted/.golangci.yml && yq -r '.linters.enable[]' linted/.golangci.yml | grep -xE 'bodyclose|contextcheck|noctx|rowserrcheck|sqlclosecheck'
+[{"check-blank":true},{"linters":["errcheck"],"source":"(^|\\{)\\s*_(, _)* =\\s"}]
+bodyclose
+contextcheck
+noctx
+rowserrcheck
+sqlclosecheck
+```
+
+The tests run under the race detector.
+
+```scrut
+$ yq -r '.tasks."test:go".run' linted/mise.toml
+go test -race ./...
+```
+
+## Cores
+
+`golangci-lint.packages.<directory>.core = true` marks a pure package. The settings of
+`golangci-lint.core` join the project's, bound to the files of the cores without their tests. Two
+cores may import each other.
+
+```scrut
+$ go_project cored 'release-please.release = '"'"'Off, golangci-lint.packages = { "internal/parcel".core = true, label.core = true, files = {} },' && mkdir -p cored/{internal/parcel,label,files,cmd} && for package in internal/parcel label files; do printf 'package %s\n' "${package##*/}" >"cored/$package/one.go"; done && printf 'package main\n' >cored/cmd/main.go && gens_sync cored >/dev/null && yq -o json -I 0 '.linters.settings.depguard.rules.core | [.list-mode, .files, .allow[0], .allow[-2:]]' cored/.golangci.yml
+["strict",["${base-path}/internal/parcel/*.go","${base-path}/label/*.go","!$test"],"bytes$",["example.com/cored/internal/parcel$","example.com/cored/label$"]]
+```
+
+```scrut
+$ yq -o json -I 0 '.linters.enable[-3:], .linters.exclusions.rules[-2:], .linters.settings.forbidigo.forbid[0]' cored/.golangci.yml
+["depguard","forbidigo","gochecknoglobals"]
+[{"linters":["depguard","forbidigo","gochecknoglobals"],"path-except":"^(\\Qinternal/parcel/\\E|\\Qlabel/\\E)[^/]+\\.go$"},{"linters":["depguard","forbidigo","gochecknoglobals"],"path":"_test\\.go$"}]
+{"msg":"in a core: take the time as an argument","pattern":"^time\\.(Now|Since|Until|Sleep|After|AfterFunc|Tick|NewTicker|NewTimer)$","pkg":"^time$"}
+```
+
+Without a core none of these linters runs.
+
+```scrut
+$ grep -cE 'depguard|forbidigo|gochecknoglobals' linted/.golangci.yml
+0
+[1]
+```
+
+The project allows a core a dependency at `golangci-lint.core`, and its own `forbidigo` patterns
+hold in every package, the cores included.
+
+```scrut
+$ go_project mixed 'release-please.release = '"'"'Off, golangci-lint = { packages.".".core = true, core.linters.settings.depguard.rules.core.allow = loqui.go.golangci-lint.core.linters.settings.depguard.rules.core.allow @ ["github.com/shopspring/decimal$"], config.linters = { enable = loqui.go.golangci-lint.config.linters.enable @ ["forbidigo"], settings.forbidigo.forbid = [{ pattern = "^os\\.Exit$" }] } },' && printf 'package mixed\n' >mixed/one.go && gens_sync mixed >/dev/null && yq -o json -I 0 '(.linters.settings.depguard.rules.core | [.files[0], .allow[-2:]]), (.linters.settings.forbidigo.forbid | [length, .[0]]), .linters.exclusions.rules[-4:-2]' mixed/.golangci.yml
+["${base-path}/*.go",["github.com/shopspring/decimal$","example.com/mixed$"]]
+[5,{"pattern":"^os\\.Exit$"}]
+[{"linters":["depguard","gochecknoglobals"],"path-except":"^(\\Q\\E)[^/]+\\.go$"},{"linters":["forbidigo"],"path-except":"^(\\Q\\E)[^/]+\\.go$","text":"in a core: "}]
+```
+
+A mark on a directory without a package, or on a binary, fails the sync.
+
+```scrut
+$ refused() { go_project cored 'release-please.release = '"'"'Off, golangci-lint.packages.'"$1"'.core = true,' && gens_sync cored | grep -m1 -o 'golangci-lint.packages: .*'; }; refused parsel; refused '"./label"'; refused cmd
+golangci-lint.packages: no Go package in parsel; name one by its directory from go.mod, as internal/parcel
+golangci-lint.packages: no Go package in ./label; name one by its directory from go.mod, as internal/parcel
+golangci-lint.packages: the core cmd builds a binary
+```
+
 ## The release a module declares
 
 `release-please.release` names what a release builds and the version it counts from; a sync never reads git

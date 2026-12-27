@@ -17,6 +17,8 @@ formatters:
 linters:
   default: standard
   enable:
+    - bodyclose
+    - contextcheck
     - errorlint
     - exhaustive
     - forcetypeassert
@@ -26,16 +28,21 @@ linters:
     - gosec
     - nilerr
     - nilnil
+    - noctx
     - nolintlint
     - perfsprint
     - prealloc
     - revive
+    - rowserrcheck
+    - sqlclosecheck
     - unconvert
     - unparam
     - usestdlibvars
     - wastedassign
     - wrapcheck
   settings:
+    errcheck:
+      check-blank: true
     exhaustive:
       default-signifies-exhaustive: false
     gochecksumtype:
@@ -72,6 +79,10 @@ linters:
           - gocritic
           - revive
           - unparam
+      # `_ = f()` drops an error on purpose; `n, _ := f()` keeps a value that may be wrong.
+      - source: (^|\{)\s*_(, _)* =\s
+        linters:
+          - errcheck
 
 issues:
   max-issues-per-linter: 0
