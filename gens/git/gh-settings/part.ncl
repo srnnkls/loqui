@@ -25,6 +25,8 @@ let github_actions_integration_id = 15368 in
         GitHub's rulesets by name, each a ruleset REST API body whose `rules` are keyed by
         rule type: `gh-settings.rulesets.ci.rules.required_signatures = {}`
       "%
+    | { _ | { rules | gens.Keyed "type" | optional, .. } }
+    | gens.Keyed "name"
     =
       gens.defaults {
         ci =
@@ -43,25 +45,8 @@ let github_actions_integration_id = 15368 in
       inputs.checks
       |> std.array.map (fun check => { context = check, integration_id = github_actions_integration_id }),
 
-  outputs =
-    let ruleset_body = fun key ruleset =>
-      let keyed = std.record.get_or "rules" {} ruleset in
-      let rules =
-        if !std.is_record keyed then
-          std.fail_with "gh-settings.rulesets.%{key}.rules: key the rules by type, as `rules.required_signatures = {}`"
-        else
-          keyed
-          |> std.record.to_array
-          |> std.array.map (fun { field, value } => { type = field } & value)
-      in
-      std.record.update "rules" rules ruleset
-    in
-    let bodies = rulesets |> std.record.map ruleset_body |> std.record.values in
-    {
-      "mise.toml" = mise,
-      ".github/settings.yml" = {
-        include [version, actions],
-        rulesets = gens.freeze bodies,
-      },
-    },
+  outputs = {
+    "mise.toml" = mise,
+    ".github/settings.yml" = { include [version, actions, rulesets] },
+  },
 }
