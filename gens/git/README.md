@@ -1,6 +1,6 @@
 # The git package
 
-Use `git` for its two parts: `hk`, the gate's hooks, and `gh-settings`, the rules GitHub enforces on a merge. A project merges the package or takes one of them; see [take one part of a package](../../gens/common/README.md#take-one-part-of-a-package). Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
+Use `git` for its two smaller packages: `hk`, the gate's hooks, and `gh-settings`, the rules GitHub enforces on a merge. A project merges `loqui.git`, or one of them as `loqui.hk` or `loqui.gh-settings`; see [take one part of a package](../../gens/common/README.md#take-one-part-of-a-package). Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
 ## Require CI before a merge
 
@@ -18,6 +18,15 @@ A project adds rulesets of its own in `gens.ncl`, keyed by name beside the git p
 GitHub names a job's check after the job and, in a matrix, its values in key order: the gate job on Ubuntu and macOS reports `gate (ubuntu-latest)` and `gate (macos-latest)`. `github-actions.checks` derives them from the gate job's matrix, so a matrix a project changes in `gens.ncl` changes the ruleset at the next sync; a matrix with `include` or `exclude` fails the sync until `gens.ncl` sets `github-actions.checks`.
 
 A job the project adds to the workflow is not required; it joins the ruleset beside the gate's checks with `github-actions.checks = loqui.ci.github-actions.checks @ ["docs"]` while the project keeps loqui's gate matrix. `loqui.ci.github-actions.checks` reads that matrix, so a project that changes it lists `github-actions.checks` whole. A check another app reports takes its own `integration_id`: `gens.ncl` then sets `gh-settings.rulesets.ci.rules.required_status_checks.parameters.required_status_checks` whole.
+
+## Publish a smaller package
+
+Publish one when a project needs it. It is a directory with a `main.ncl` and a line in `packages` in the root `gens.ncl`, and the larger package imports it.
+
+- It imports what it needs, such as `hk`, or declares it without a value for another package to fill, as `gh-settings` does with `github-actions.checks`.
+- What two packages share is in one file both import, as `gens/rust/toolchain/main.ncl` holds the Rust version for `clippy` and `rustfmt`.
+- A larger package that reads a smaller one's value by name declares it: `rust` names `clippy,` for `clippy-core`.
+- `tests/scrut/smaller.md` syncs it alone beside `common`, and beside its larger package.
 
 ## Write a part
 

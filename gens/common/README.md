@@ -64,24 +64,23 @@ It changes a package's step at the same path; a change in `pre-commit` reaches `
 
 ## Take one part of a package
 
-`hk`, `gh-settings` and `github-actions` are parts. A project takes one as a field, without the rest of its package, and sets its values as if it had merged the package:
+Merge a smaller package to get one tool of a larger one. It brings the tool's settings, its version and its gate steps:
 
 ```nickel
 & loqui.common
-& {
-  github-actions = loqui.ci.github-actions,
-  github-actions.workflow.jobs.gate.strategy.matrix.os = ["ubuntu-latest"],
-}
+& loqui.ruff
+& { ruff.line-length = 120 }
 ```
 
-What a part needs from outside is in its `inputs`. `gh-settings` needs the checks a merge waits for: `loqui.git` fills them from `ci`, and a project with a CI of its own names them:
+| Merge | Instead of |
+|---|---|
+| `loqui.ruff`, `loqui.ty` | `loqui.python` |
+| `loqui.clippy`, `loqui.rustfmt` | `loqui.rust` |
+| `loqui.hk`, `loqui.gh-settings` | `loqui.git` |
 
-```nickel
-& loqui.common
-& { gh-settings = loqui.git.gh-settings & { inputs.checks = ["test"] } }
-```
+Beside its larger package a smaller one changes nothing. `loqui.gh-settings` needs the checks a merge waits for: `loqui.ci` fills them, and a project with a CI of its own sets `github-actions.checks = ["test"]`.
 
-Everything else comes with its package: `ruff = loqui.python.ruff` ignores the project's later settings. gens refuses `& loqui.git.hk` and names the package to merge.
+Do not take a tool as a field: `ruff = loqui.python.ruff` ignores the project's later settings and leaves the version and the steps behind.
 
 ## License
 
