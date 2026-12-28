@@ -213,7 +213,7 @@ scrut resolves the path from its working directory, so the suite runs from the r
 
 gens seeds `tests/scrut/fixture.md` once, the project's to keep: a document that takes the shell and runs it under the variables a hook exports, so the suite fails when the shell stops clearing them.
 
-A document builds its inputs inline, in the block before the check that reads them. What every document needs to run reproducibly goes in `gens.ncl`: before every block the shell exports `scrut.environment` and runs `scrut.fixtures`, both by name in name order. A fixture runs before each block, so it checks for what it builds:
+A document copies its projects from `tests/scrut/fixtures/`, in the block before the check that reads them. What every document needs to run reproducibly goes in `gens.ncl`: before every block the shell exports `scrut.environment` and runs `scrut.fixtures`, both by name in name order. A fixture runs before each block, so it checks for what it builds:
 
 ```nickel
 & loqui.cli
@@ -223,7 +223,7 @@ A document builds its inputs inline, in the block before the check that reads th
 }
 ```
 
-Helpers too large to read inline go in a file of the suites a document sources in its first block, `source "$TESTDIR/helpers.sh"`; scrut keeps their functions for the document's later blocks.
+Helpers too large for `gens.ncl` go in a file of the suites a document sources in its first block, `source "$TESTDIR/helpers.sh"`; scrut keeps their functions for the document's later blocks.
 
 A project sets a shell of its own at `scrut.shell`.
 
