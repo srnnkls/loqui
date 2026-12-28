@@ -76,7 +76,7 @@ Use these implementations as contextual examples when assessing the guides; thei
 
 ## Principles
 
-These guides share common themes:
+Every guide holds to:
 
 - *Clear naming and documentation* — Use precise names and document behavior, contracts, and non-obvious decisions
 - *Composition over inheritance* — Even in languages that support inheritance

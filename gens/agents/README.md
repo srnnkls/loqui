@@ -1,6 +1,6 @@
 # The agents package
 
-Use it in a project that coding agents work on. It sets up their harnesses, and lints the text only they read: skills, guides, `CLAUDE.md`, package READMEs. Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
+Use it in a project that coding agents work on. It sets up their harnesses, and lints the text they read: the README, `docs/`, skills, guides, `CLAUDE.md`. Setup, updates, hooks and CI follow [common](../../gens/common/README.md).
 
 ```bash
 gens init loqui.agents
@@ -12,7 +12,7 @@ It does three things, each set in `gens.ncl`:
 | Value | Default | Does |
 |---|---|---|
 | `henia.harnesses` | `["claude", "codex"]` | sets up each harness; with `[]` the package only lints |
-| `satz.reading-paths` | none | lints the pages named |
+| `satz.reading-paths` | `docs`: `README.md` and `docs/**/*.md` | lints the pages named |
 | `lychee.pages` | none | checks their web links once a week |
 
 ## Set up the harnesses
@@ -35,7 +35,7 @@ fas evaluates the rules in `.fas/rules/loqui/loqui.cue` beside the user's own; t
 
 ## Name the reading paths
 
-A reading path is what one agent reads together, as a skill with its references. Name each in `gens.ncl`; a page in no path is not linted, so the package starts green in a project with old pages.
+A reading path is what one agent reads together, as a skill with its references. The path `docs` holds the project's README and `docs/`; name the others in `gens.ncl`. A page in no path is not linted.
 
 ```nickel
 & loqui.agents
@@ -51,6 +51,8 @@ A reading path is what one agent reads together, as a skill with its references.
 }
 ```
 
+Replace the default pages at `reading-paths.docs`; `docs = []` drops the path.
+
 Put into `exclude` the pages not rewritten yet, and those for lookup only. satz leaves them alone; henia still checks them. Take a page off the list in the change that rewrites it.
 
 | Step | Lints | Reports |
@@ -63,7 +65,7 @@ A step fails on any finding. One staged page has its whole path linted, since li
 
 ## Set a limit
 
-A page holds at most 600 words of prose, code left out, and a paragraph 100. Give a longer page its own limit by a part of its path; the largest that matches holds:
+In a path the project names, a page holds at most 600 words of prose, code left out, and a paragraph 100: an agent loads the page whole. A page of `docs` may have any length. Give a longer page its own limit by a part of its path; the largest that matches holds:
 
 ```nickel
 & {
@@ -94,7 +96,7 @@ Name the pages whose web links [lychee](https://github.com/lycheeverse/lychee) c
 
 ## Change the rules
 
-- Turn a rule off for one page in its frontmatter: `satz.lint.disable: [idle-lead]`.
-- Turn one off for the project: `satz.lint.disable = ["idle-lead"]`, or for henia `henia.lint.disable = loqui.agents.henia.lint.disable @ ["unprovided-slot"]`.
+- Turn a rule off for one page in its frontmatter: `satz.lint.disable: [about-the-page]`.
+- Turn one off for the project: `satz.lint.disable = ["about-the-page"]`, or for henia `henia.lint.disable = loqui.agents.henia.lint.disable @ ["unprovided-slot"]`.
 - Write rules of the project's own into `.satz/lint/` beside `agents.md`, which gens writes whole.
 - A word list set in `satz.toml`, as `satz.lint.config.recap-section.recap-titles`, replaces the rule's. Keep the words its examples use, or `satz-rules` fails.
