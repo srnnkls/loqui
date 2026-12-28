@@ -30,6 +30,8 @@ Modern language guidelines for the age of AI. Opinionated style guides that help
 | `gens.ncl` | the gens registry's name and package directories, and loqui's own gate as a gens project |
 | `skills/loqui/` | the agent skill serving the guides and packages |
 
+A package keeps each setting under the tool it configures, by the tool's own name: `satz.reading-paths` and `henia.harnesses` of the `agents` package, `cargo-deny` of the `rust` package. A package holds a field of its own name only when it is itself one tool, as `ruff` or `hk`. [The packages suite](tests/scrut/packages.md#names) lists those.
+
 ## Resources
 
 [Phora](https://github.com/srnnkls/phora) manages reference snapshots under `guides/<language>/reference/`, declared in `phora.toml` and pinned in `phora.lock`. [mise.toml](mise.toml) pins the Phora version. Git mirrors live in Phora's cache; URL sources are integrity-pinned by digest:
