@@ -59,7 +59,7 @@ $ printf '& { fas.managed = loqui.agents.fas.managed @ ["ty.toml"] }\n' >>agents
 A project names its harnesses. With reading paths beside them, `henia.toml` holds the lint too.
 
 ```scrut
-$ printf '& { agents = { harnesses = ["claude"], reading-paths.project = ["CLAUDE.md"] } }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && yq -p toml -o json -I0 '[.lint.disable, (.harness | keys)]' agents/henia.toml && grep -E 'satz|henia|fas' agents/mise.toml
+$ printf '& { henia.harnesses = ["claude"], agents.reading-paths.project = ["CLAUDE.md"] }\n' >>agents/gens.ncl && gens_sync agents >/dev/null && yq -p toml -o json -I0 '[.lint.disable, (.harness | keys)]' agents/henia.toml && grep -E 'satz|henia|fas' agents/mise.toml
 [["duplicate-content","duplicate-heading"],["claude"]]
 "github:srnnkls/fas" = "0.1.0-alpha.15"
 "github:srnnkls/henia" = "0.1.5"

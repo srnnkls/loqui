@@ -7,7 +7,7 @@ let escape = fun path => std.string.replace "." "\\." path in
     | { harnesses }
     = {
       harnesses
-        | doc "The harnesses that run fas, `claude` and `codex`; loqui.agents fills it from agents.harnesses"
+        | doc "The harnesses that run fas, `claude` and `codex`; loqui.agents fills it from henia.harnesses"
         | Array String,
     },
 

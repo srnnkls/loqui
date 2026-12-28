@@ -34,9 +34,9 @@ let loqui = import loqui in
 }
 & loqui.agents
 & {
+  # Its skill and rules are for other projects; here the package only lints.
+  henia.harnesses = [],
   agents = {
-    # Its skill and rules are for other projects; here the package only lints.
-    harnesses = [],
     reading-paths = {
       # Without gens/agents/README.md: henia takes a page in a directory `agents` for an agent.
       packages = ["gens/common/README.md", "gens/git/README.md"],

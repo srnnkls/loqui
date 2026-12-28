@@ -1,13 +1,5 @@
 {
   agents = {
-    harnesses
-      | doc m%"
-        The harnesses whose agents work on the project, `claude` and `codex`: henia installs the
-        loqui skill and fas's hooks into each. With `[]` the package only lints
-      "%
-      | Array String
-      | default
-      = ["claude", "codex"],
     reading-paths
       | doc m%"
         The pages one agent reads together, as globs by a name of the project's:
@@ -34,6 +26,16 @@
   },
 
   henia = import "henia/part.ncl",
+  henia = {
+    harnesses
+      | doc m%"
+        The harnesses whose agents work on the project, `claude` and `codex`: henia installs the
+        loqui skill and fas's hooks into each. With `[]` the package only lints
+      "%
+      | Array String
+      | default
+      = ["claude", "codex"],
+  },
   henia.inputs = {
     pages
       | default
@@ -46,7 +48,7 @@
   },
 
   fas = import "fas/part.ncl",
-  fas.inputs.harnesses | default = agents.harnesses,
+  fas.inputs.harnesses | default = henia.harnesses,
 
   hk.hooks = satz.hk.hooks & henia.hk.hooks & fas.hk.hooks,
 

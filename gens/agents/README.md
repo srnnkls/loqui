@@ -11,7 +11,7 @@ It does three things, each set in `gens.ncl`:
 
 | Value | Default | Does |
 |---|---|---|
-| `agents.harnesses` | `["claude", "codex"]` | sets up each harness; with `[]` the package only lints |
+| `henia.harnesses` | `["claude", "codex"]` | sets up each harness; with `[]` the package only lints |
 | `agents.reading-paths` | none | lints the pages named |
 | `lychee.pages` | none | checks their web links once a week |
 

@@ -7,7 +7,7 @@ shell: tests/scrut/fixture
 `agents` lints the pages agents read, with satz and henia, on the reading paths a project names. These projects name no harness, so it does nothing else.
 
 ```scrut
-$ source "$TESTDIR"/_setup.sh && step() { (cd docs && bash -c "$(hooks . | jq -r --arg step "$1" '."pre-commit".steps[$step].check')" 2>&1) | grep -oE '^[^:]+:[0-9]+:[0-9]+: [a-z]+ \[[a-z-]+\]' | sort -u; [ "${PIPESTATUS[0]}" = 0 ]; } && declare_docs() { printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.agents\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, agents.harnesses = [] }\n& {\n%s\n}\n' "$1" >docs/gens.ncl; } && echo ready
+$ source "$TESTDIR"/_setup.sh && step() { (cd docs && bash -c "$(hooks . | jq -r --arg step "$1" '."pre-commit".steps[$step].check')" 2>&1) | grep -oE '^[^:]+:[0-9]+:[0-9]+: [a-z]+ \[[a-z-]+\]' | sort -u; [ "${PIPESTATUS[0]}" = 0 ]; } && declare_docs() { printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.agents\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" }, henia.harnesses = [] }\n& {\n%s\n}\n' "$1" >docs/gens.ncl; } && echo ready
 ready
 ```
 
