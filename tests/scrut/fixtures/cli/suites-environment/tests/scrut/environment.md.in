@@ -1,0 +1,13 @@
+---
+shell: tests/scrut/fixture
+---
+
+```scrut
+$ echo "$GREETING" | sed "s|$PWD|<dir>|"
+hello from <dir>
+```
+
+```scrut
+$ cat seeded
+built
+```

@@ -1,0 +1,1 @@
+//! The pinned crate.

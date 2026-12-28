@@ -1,0 +1,2 @@
+[tasks."test:smoke"]
+run = "./smoke.sh"

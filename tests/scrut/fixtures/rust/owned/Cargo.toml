@@ -1,0 +1,7 @@
+[package]
+name = "owned"
+version = "0.1.0"
+
+[lints.clippy]
+todo = "warn"
+print_stdout = "deny"

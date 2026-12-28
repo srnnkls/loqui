@@ -1,0 +1,6 @@
+[package]
+name = "gamma"
+version = "0.1.0"
+
+[lints.clippy]
+print_stdout = "deny"

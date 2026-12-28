@@ -1,0 +1,10 @@
+[package]
+name = "oven"
+version = "0.1.0"
+
+[workspace]
+members = ["crates/*"]
+
+[workspace.dependencies]
+oven-heat = { path = "crates/oven-heat" }
+oven-dial = { path = "crates/oven-dial" }

@@ -19,13 +19,13 @@ The package pins Go in mise's `go`, at the version `go.mod` asks for: its `toolc
 directive, else its `go` directive, a bare minor version taken as that minor's first release.
 
 ```scrut
-$ go_project toolchain 'release-please.release = '"'"'Off' && gens_sync toolchain | grep 'tools.go:' && yq -r '.tools.go' toolchain/mise.toml
+$ load go/toolchain toolchain && gens_sync toolchain | grep 'tools.go:' && yq -r '.tools.go' toolchain/mise.toml
 mise.toml#tools.go: created "1.27.0", loqui default
 1.27.0
 ```
 
 ```scrut
-$ printf 'toolchain go1.27.2\n' >>toolchain/go.mod && gens_sync toolchain && yq -r '.tools.go' toolchain/mise.toml
+$ load go/toolchain-directive toolchain && gens_sync toolchain && yq -r '.tools.go' toolchain/mise.toml
 mise.toml#tools.go: "1.27.0" → "1.27.2", loqui default
 1.27.2
 ```
@@ -34,13 +34,13 @@ A `go = "…"` line of the project's own that differs conflicts; `--replace` rep
 `mise.tools.go` in `gens.ncl` keeps the project's version.
 
 ```scrut
-$ go_project own-go 'release-please.release = '"'"'Off' && printf '[tools]\ngo = "1.26.4"\n' >own-go/mise.toml && (set -o pipefail; gens_sync own-go | grep 'tools.go:')
+$ load go/own-go own-go && (set -o pipefail; gens_sync own-go | grep 'tools.go:')
 mise.toml#tools.go: conflict, "1.26.4" set outside gens; gens would write "1.27.0", loqui default; --keep keeps it, --replace replaces it
 [1]
 ```
 
 ```scrut
-$ go_project own-go 'release-please.release = '"'"'Off, mise.tools.go = "1.26.4",' && gens_sync own-go >/dev/null && yq -r '.tools.go' own-go/mise.toml && gens_sync own-go --check && echo clean
+$ load go/own-go-declared own-go && gens_sync own-go >/dev/null && yq -r '.tools.go' own-go/mise.toml && gens_sync own-go --check && echo clean
 1.26.4
 clean
 ```
@@ -51,7 +51,7 @@ clean
 settings that name it, and a project extends a list with `@`.
 
 ```scrut
-$ go_project linted 'release-please.release = '"'"'Off, golangci-lint.config.linters.settings.gosec.excludes = loqui.go.golangci-lint.config.linters.settings.gosec.excludes @ ["G404"],' && gens_sync linted >/dev/null && yq -o json -I 0 '[.formatters.settings.goimports.local-prefixes, .linters.settings.wrapcheck.ignore-package-globs, .linters.settings.gosec.excludes, .linters.settings.gochecksumtype]' linted/.golangci.yml
+$ load go/linted linted && gens_sync linted >/dev/null && yq -o json -I 0 '[.formatters.settings.goimports.local-prefixes, .linters.settings.wrapcheck.ignore-package-globs, .linters.settings.gosec.excludes, .linters.settings.gochecksumtype]' linted/.golangci.yml
 [["example.com/linted"],["example.com/linted/*"],["G204","G304","G404"],{"default-signifies-exhaustive":false}]
 ```
 
@@ -82,7 +82,7 @@ go test -race ./...
 cores may import each other.
 
 ```scrut
-$ go_project cored 'release-please.release = '"'"'Off, golangci-lint.packages = { "internal/parcel".core = true, label.core = true, files = {} },' && mkdir -p cored/{internal/parcel,label,files,cmd} && for package in internal/parcel label files; do printf 'package %s\n' "${package##*/}" >"cored/$package/one.go"; done && printf 'package main\n' >cored/cmd/main.go && gens_sync cored >/dev/null && yq -o json -I 0 '.linters.settings.depguard.rules.core | [.list-mode, .files, .allow[0], .allow[-2:]]' cored/.golangci.yml
+$ load go/cored cored && gens_sync cored >/dev/null && yq -o json -I 0 '.linters.settings.depguard.rules.core | [.list-mode, .files, .allow[0], .allow[-2:]]' cored/.golangci.yml
 ["strict",["${base-path}/internal/parcel/*.go","${base-path}/label/*.go","!$test"],"bytes$",["example.com/cored/internal/parcel$","example.com/cored/label$"]]
 ```
 
@@ -96,16 +96,16 @@ $ yq -o json -I 0 '.linters.enable[-3:], .linters.exclusions.rules[-2:], .linter
 Without a core none of these linters runs.
 
 ```scrut
-$ grep -cE 'depguard|forbidigo|gochecknoglobals' linted/.golangci.yml
-0
-[1]
+$ yq -o json -I 0 '[.linters.enable[] | select(test("depguard|forbidigo|gochecknoglobals"))], (.linters.settings | has("depguard"))' linted/.golangci.yml
+[]
+false
 ```
 
 The project allows a core a dependency at `golangci-lint.core`, and its own `forbidigo` patterns
 hold in every package, the cores included.
 
 ```scrut
-$ go_project mixed 'release-please.release = '"'"'Off, golangci-lint = { packages.".".core = true, core.linters.settings.depguard.rules.core.allow = loqui.go.golangci-lint.core.linters.settings.depguard.rules.core.allow @ ["github.com/shopspring/decimal$"], config.linters = { enable = loqui.go.golangci-lint.config.linters.enable @ ["forbidigo"], settings.forbidigo.forbid = [{ pattern = "^os\\.Exit$" }] } },' && printf 'package mixed\n' >mixed/one.go && gens_sync mixed >/dev/null && yq -o json -I 0 '(.linters.settings.depguard.rules.core | [.files[0], .allow[-2:]]), (.linters.settings.forbidigo.forbid | [length, .[0]]), .linters.exclusions.rules[-4:-2]' mixed/.golangci.yml
+$ load go/mixed mixed && gens_sync mixed >/dev/null && yq -o json -I 0 '(.linters.settings.depguard.rules.core | [.files[0], .allow[-2:]]), (.linters.settings.forbidigo.forbid | [length, .[0]]), .linters.exclusions.rules[-4:-2]' mixed/.golangci.yml
 ["${base-path}/*.go",["github.com/shopspring/decimal$","example.com/mixed$"]]
 [5,{"pattern":"^os\\.Exit$"}]
 [{"linters":["depguard","gochecknoglobals"],"path-except":"^(\\Q\\E)[^/]+\\.go$"},{"linters":["forbidigo"],"path-except":"^(\\Q\\E)[^/]+\\.go$","text":"in a core: "}]
@@ -114,7 +114,7 @@ $ go_project mixed 'release-please.release = '"'"'Off, golangci-lint = { package
 A mark on a directory without a package, or on a binary, fails the sync.
 
 ```scrut
-$ refused() { go_project cored 'release-please.release = '"'"'Off, golangci-lint.packages.'"$1"'.core = true,' && gens_sync cored | grep -m1 -o 'golangci-lint.packages: .*'; }; refused parsel; refused '"./label"'; refused cmd
+$ refused() { load "go/cored-$1" cored && gens_sync cored | grep -m1 -o 'golangci-lint.packages: .*'; }; refused unknown; refused dotted; refused binary
 golangci-lint.packages: no Go package in parsel; name one by its directory from go.mod, as internal/parcel
 golangci-lint.packages: no Go package in ./label; name one by its directory from go.mod, as internal/parcel
 golangci-lint.packages: the core cmd builds a binary
@@ -126,14 +126,14 @@ golangci-lint.packages: the core cmd builds a binary
 tags, so a module leaving it out fails, and `gens init` fills it.
 
 ```scrut
-$ go_project unset && gens_sync unset
+$ load go/unset unset && gens_sync unset
 error: gens.ncl leaves values to set:
   release-please.release: What a release builds beside its tag, and the version it counts from; 'Off writes no release workflow; `gens init` fills it with 'Library { version = "0.1.0" }
 [1]
 ```
 
 ```scrut
-$ mkdir -p started && printf 'module example.com/started\n\ngo 1.27\n' >started/go.mod && git -C started init -q && git -C started config user.name "Kim Oyelaran" && run gens -C "$PWD/started" init --path "$registry" common go | grep -E '^go\.release|release-please'
+$ load go/started started && git -C started init -q && git -C started config user.name "Kim Oyelaran" && run gens -C "$PWD/started" init --path "$registry" common go | grep -E '^go\.release|release-please'
 release-please.release = 'Library { version = "0.1.0" }: set in gens.ncl from 'Library { version = "0.1.0" }
 .github/workflows/release-please.yml: created, loqui default
 .release-please-manifest.json#".": created "0.1.0", set in gens.ncl:21
@@ -150,7 +150,7 @@ release-please-config.json#packages.".".release-type: created "go", loqui defaul
 A library's release is its tag: the workflow holds release-please's job alone.
 
 ```scrut
-$ go_project library 'release-please.release = '"'"'Library { version = "0.1.0" }' && gens_sync library | outcomes | grep -E 'release|goreleaser'
+$ load go/library library && gens_sync library | outcomes | grep -E 'release|goreleaser'
    1 .github/workflows/release-please.yml created
    1 .release-please-manifest.json created
    6 release-please-config.json created
@@ -173,7 +173,7 @@ $ cat library/.release-please-manifest.json && jq -c '{packages, "include-compon
 ```
 
 ```scrut
-$ printf '{\n  ".": "0.2.0"\n}\n' >library/.release-please-manifest.json && jq '.packages."."."changelog-path" = "docs/CHANGELOG.md"' library/release-please-config.json >library/config.json && mv library/config.json library/release-please-config.json && gens_sync library --check && echo clean
+$ yq -i -o json '."." = "0.2.0"' library/.release-please-manifest.json && yq -i -o json '.packages."."."changelog-path" = "docs/CHANGELOG.md"' library/release-please-config.json && gens_sync library --check && echo clean
 clean
 ```
 
@@ -183,7 +183,7 @@ A module released before seeds the manifest with its latest tag's version, so re
 counts from it.
 
 ```scrut
-$ go_project tagged 'release-please.release = '"'"'Library { version = "0.5.0" }' && gens_sync tagged >/dev/null && jq -r '."."' tagged/.release-please-manifest.json
+$ load go/tagged tagged && gens_sync tagged >/dev/null && jq -r '."."' tagged/.release-please-manifest.json
 0.5.0
 ```
 
@@ -193,7 +193,7 @@ $ go_project tagged 'release-please.release = '"'"'Library { version = "0.5.0" }
 created it, and seeds `.goreleaser.yaml`. The job runs GoReleaser at the package's pin.
 
 ```scrut
-$ go_project cli 'release-please.release = '"'"'Cli { version = "0.1.0" }' && gens_sync cli | outcomes | grep -E 'release|goreleaser'
+$ load go/cli cli && gens_sync cli | outcomes | grep -E 'release|goreleaser'
    1 .github/workflows/release-please.yml created
    6 .goreleaser.yaml created
    1 .release-please-manifest.json created
@@ -201,11 +201,12 @@ $ go_project cli 'release-please.release = '"'"'Cli { version = "0.1.0" }' && ge
 ```
 
 ```scrut
-$ yq -r '.jobs | keys | .[]' cli/.github/workflows/release-please.yml && yq -r '.jobs.goreleaser.if' cli/.github/workflows/release-please.yml && grep -c "version: v$(yq -r '.tools.goreleaser' cli/mise.toml)$" cli/.github/workflows/release-please.yml
+$ yq -r '.jobs | keys | .[]' cli/.github/workflows/release-please.yml && yq -r '.jobs.goreleaser.if' cli/.github/workflows/release-please.yml && yq -r '.jobs.goreleaser.steps[] | select(.uses == "goreleaser/*") | .with.version' cli/.github/workflows/release-please.yml && yq -r '.tools.goreleaser' cli/mise.toml
 release-please
 goreleaser
 needs.release-please.outputs.release_created == 'true'
-1
+v2.20.5
+2.20.5
 ```
 
 ```scrut
@@ -224,10 +225,10 @@ clean
 A GoReleaser pin set in `gens.ncl` moves the workflow's too.
 
 ```scrut
-$ go_project cli 'release-please.release = '"'"'Cli { version = "0.1.0" }, mise.tools.goreleaser = "2.20.4",' && gens_sync cli && grep -c 'version: v2.20.4$' cli/.github/workflows/release-please.yml
+$ load go/cli-older-goreleaser cli && gens_sync cli && yq -r '.jobs.goreleaser.steps[] | select(.uses == "goreleaser/*") | .with.version' cli/.github/workflows/release-please.yml
 .github/workflows/release-please.yml: replaced, set through the package, from values the project sets
-mise.toml#tools.goreleaser: "2.20.5" → "2.20.4", set in gens.ncl:6
-1
+mise.toml#tools.goreleaser: "2.20.5" → "2.20.4", set in gens.ncl:11
+v2.20.4
 ```
 
 ## A gh extension
@@ -237,7 +238,7 @@ names the assets `gh-<name>-<os>-<arch>`, as `gh extension install` expects; it 
 `.goreleaser.yaml`.
 
 ```scrut
-$ go_project gh-demo 'release-please.release = '"'"'GhExtension { version = "0.5.0" }' && gens_sync gh-demo >/dev/null && yq -r '.jobs | keys | .[]' gh-demo/.github/workflows/release-please.yml && yq -r '.jobs.gh-extension.steps[1].with.release_tag' gh-demo/.github/workflows/release-please.yml && test ! -e gh-demo/.goreleaser.yaml && echo none
+$ load go/gh-demo gh-demo && gens_sync gh-demo >/dev/null && yq -r '.jobs | keys | .[]' gh-demo/.github/workflows/release-please.yml && yq -r '.jobs.gh-extension.steps[1].with.release_tag' gh-demo/.github/workflows/release-please.yml && test ! -e gh-demo/.goreleaser.yaml && echo none
 release-please
 gh-extension
 ${{ needs.release-please.outputs.tag_name }}
@@ -250,7 +251,7 @@ none
 and manifest stay the module's.
 
 ```scrut
-$ go_project library 'release-please.release = '"'"'Off' && gens_sync library && ls -A library
+$ load go/library-off library && gens_sync library && ls -A library
 .github/workflows/release-please.yml: removed, loqui default
 .release-please-manifest.json#".": released to the project, set in gens.ncl
 release-please-config.json#"$schema": released to the project, loqui default

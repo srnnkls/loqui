@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "started by $0"
+exec bash "$@"

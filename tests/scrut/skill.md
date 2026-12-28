@@ -22,7 +22,7 @@ $ henia_show loqui | head -n 1
 It renders in a project that has a `head` component of its own too.
 
 ```scrut
-$ mkdir -p "$consumer/.henia/components" && printf -- '---\nform: container\nbody:\n  kind: markdown\n---\n::body\n' > "$consumer/.henia/components/head.md" && henia_show loqui | head -n 1
+$ load skill/own-head consumer && henia_show loqui | head -n 1
 # Loqui
 ```
 
@@ -57,7 +57,7 @@ $ henia_show loqui/guides/rust/domain.md | head -n 1 && henia_show loqui/guides/
 Every path the skill offers a slot resolves.
 
 ```scrut
-$ sed -n 's/^    \([a-z.]*\): {path: \(.*\)}$/\1 \2/p' "$loqui_pkg/skills/loqui/SKILL.md" | while read -r slot path; do printf '%s %s\n' "$slot" "$(henia_show "loqui/$path" | head -n 1)"; done
+$ yq --front-matter=extract -o json '.henia.provides' "$loqui_pkg/skills/loqui/SKILL.md" | jq -r 'to_entries[] | select(.value.path) | "\(.key) \(.value.path)"' | while read -r slot path; do printf '%s %s\n' "$slot" "$(henia_show "loqui/$path" | head -n 1)"; done
 code.style.bash # Bash Guide
 code.style.elisp # Emacs Lisp Style Guide
 code.style.go # Go Style Guide
