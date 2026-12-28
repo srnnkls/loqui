@@ -137,6 +137,7 @@ The packages keep each tool's values under the tool's own name, as `cargo-deny` 
 | python | `python.ruff`, `python.ty` | `ruff`, `ty` |
 | go | `go.module`, `go.release`, `go.release-please`, `go.goreleaser` | `golangci-lint.module`, `release-please.release`, `release-please.config`, `goreleaser.config` |
 | zig, elisp, bash | `zig.check`, `elisp.strict`, `bash.shellcheck` | `zig-build.check`, `eask.strict`, `shellcheck.config` |
+| agents | `agents.harnesses`, `agents.reading-paths`, `agents.exclude` | `henia.harnesses`, `satz.reading-paths`, `satz.exclude` |
 
 A value read from the package loses its repeated name: `loqui.rust.rust.deny.licenses.allow` becomes `loqui.rust.cargo-deny.licenses.allow`. `rust.dist-workspace = {}` becomes `cargo-dist = { workspace = {}, dist = {} }`, and a dropped runner, as `python.tasks = {}`, becomes `mise.tasks."test:pytest" = {}`.
 

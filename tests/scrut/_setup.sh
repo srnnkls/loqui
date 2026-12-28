@@ -35,6 +35,11 @@ hooks() {
 	sed -e '1,/^local data = ###"""$/d' -e '/^"""###$/,$d' "$1/hk.pkl"
 }
 
+# The tools a project pins whose names match the pattern, as JSON.
+pins() {
+	yq -p toml -o json '.tools' "$1/mise.toml" | jq -c --arg pattern "$2" 'with_entries(select(.key | test($pattern)))'
+}
+
 # Counts a sync's outcomes per file.
 outcomes() {
 	awk -F'[#:] ' '{ split($1, unit, "#"); split($2, outcome, "[ ,]"); print unit[1], outcome[1] }' | sort | uniq -c
@@ -51,6 +56,11 @@ go_project() {
 	mkdir -p "$PWD/$1"
 	printf 'module example.com/%s\n\ngo 1.27\n' "${1##*/}" >"$PWD/$1/go.mod"
 	printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common & loqui.ci & loqui.go\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n& {\n%s\n}\n' "${2:-}" >"$PWD/$1/gens.ncl"
+}
+
+# Copies the project in fixtures/$1 into the directory $2, over what it holds.
+load() {
+	mkdir -p "$PWD/$2" && cp -R "$TESTDIR/fixtures/$1/." "$PWD/$2"
 }
 
 crate() {

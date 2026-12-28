@@ -6,7 +6,7 @@ let { on_all, .. } = import "../pathspecs.ncl" in
     | { pages, hooks }
     = {
       pages
-        | doc "Globs of the pages whose links, addresses and metadata the gate checks; loqui.agents fills it from agents.reading-paths"
+        | doc "Globs of the pages whose links, addresses and metadata the gate checks; loqui.agents fills it from satz.reading-paths"
         | Array String,
       hooks
         | doc "The hooks henia installs beside the loqui skill, by harness; loqui.agents fills it with fas's"

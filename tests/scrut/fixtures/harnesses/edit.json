@@ -1,0 +1,11 @@
+{
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/work/demo/src/app.py",
+    "old_string": "timeout = 30",
+    "new_string": "timeout = 60"
+  },
+  "session_id": "4de0a879-8d2f-425f-8cdd-eb2acb9eb965",
+  "cwd": "/work/demo"
+}
