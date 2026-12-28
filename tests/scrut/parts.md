@@ -103,7 +103,7 @@ $ load parts/henia links && gens_sync links >/dev/null && yq -p toml -o json -I0
 ```scrut
 $ load parts/fas rules && gens_sync rules >/dev/null && jq --arg cwd "$PWD/rules" --arg file "$PWD/rules/ty.toml" '.cwd = $cwd | .tool_input.file_path = $file' "$TESTDIR/fixtures/harnesses/edit.json" | fas eval --harness claude --config rules/.fas/rules --global-config "$PWD/no-global" | jq -r '.hookSpecificOutput.permissionDecision' && pins rules 'satz|henia|fas'
 deny
-{"github:srnnkls/fas":"0.1.0-alpha.15"}
+{"github:srnnkls/fas":"0.1.0-alpha.17"}
 ```
 
 `lychee` checks the web links of the pages the project names, with its own links to skip.

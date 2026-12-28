@@ -65,7 +65,7 @@ A project names its harnesses. With reading paths beside them, `henia.toml` hold
 ```scrut
 $ load harnesses/claude demo && gens_sync demo >/dev/null && yq -p toml -o json -I0 '[.lint.disable, (.harness | keys)]' demo/henia.toml && pins demo 'satz|henia|fas'
 [["duplicate-content","duplicate-heading"],["claude"]]
-{"github:srnnkls/fas":"0.1.0-alpha.15","github:srnnkls/henia":"0.1.5","github:srnnkls/satz":"0.3.1"}
+{"github:srnnkls/fas":"0.1.0-alpha.17","github:srnnkls/henia":"0.1.5","github:srnnkls/satz":"0.3.1"}
 ```
 
 ```scrut
