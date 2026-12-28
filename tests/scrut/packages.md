@@ -319,3 +319,13 @@ common alone writes no workflow.
 $ mkdir -p bare && printf 'let loqui = import loqui in\n{ registries.loqui.git = "https://github.com/srnnkls/loqui" }\n& loqui.common\n& { license.terms = \047Mit { holder = "Ada Vos", year = "2026" } }\n' >bare/gens.ncl && gens_sync bare >/dev/null && test ! -e bare/.github && echo none
 none
 ```
+
+## Names
+
+A package keeps each setting under the tool it configures. Only a package that is itself one tool
+holds a field of its own name.
+
+```scrut
+$ load packages/names names && gens_sync names >/dev/null && jq -c '."named-after-themselves"' names/names.json
+["clippy","gh-settings","hk","ruff","rustfmt","ty"]
+```
