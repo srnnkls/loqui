@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${DEPLOY_TOKEN:?}"
+case ${1-} in
+  start) printf '%s\n' "${DEPLOY_TOKEN}" ;;
+  *) exit 2 ;;
+esac

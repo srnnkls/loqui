@@ -1,0 +1,10 @@
+[package]
+name = "kiln"
+version = "0.1.0"
+
+[workspace]
+members = ["crates/*"]
+
+[workspace.dependencies]
+kiln-glaze = { path = "crates/glaze" }
+kiln-fire = { path = "crates/fire" }
