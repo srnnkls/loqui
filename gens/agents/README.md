@@ -12,7 +12,7 @@ It does three things, each set in `gens.ncl`:
 | Value | Default | Does |
 |---|---|---|
 | `henia.harnesses` | `["claude", "codex"]` | sets up each harness; with `[]` the package only lints |
-| `agents.reading-paths` | none | lints the pages named |
+| `satz.reading-paths` | none | lints the pages named |
 | `lychee.pages` | none | checks their web links once a week |
 
 ## Set up the harnesses
@@ -40,7 +40,7 @@ A reading path is what one agent reads together, as a skill with its references.
 ```nickel
 & loqui.agents
 & {
-  agents = {
+  satz = {
     reading-paths = {
       deploy = ["skills/deploy/**/*.md"],
       review = ["skills/review/**/*.md", "docs/review.md"],

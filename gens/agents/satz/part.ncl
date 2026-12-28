@@ -1,16 +1,24 @@
 let gens = import gens in
 let { on_all, .. } = import "../pathspecs.ncl" in
 {
-  inputs
-    | { reading-paths, exclude }
-    = {
-      reading-paths
-        | doc "The pages one agent reads together, as globs by a name; loqui.agents fills it from agents.reading-paths"
-        | { _ | Array String },
-      exclude
-        | doc "Globs of the pages satz leaves alone; loqui.agents fills it from agents.exclude"
-        | Array String,
-    },
+  reading-paths
+    | doc m%"
+      The pages one agent reads together, as globs by a name of the project's:
+      `satz.reading-paths.git = ["skills/git/**/*.md"]`. Each is linted by itself, since
+      text counts as repeated only within one; a page in none is not linted
+    "%
+    | { _ | Array String }
+    | default
+    = {},
+
+  exclude
+    | doc m%"
+      Globs of the pages whose form satz leaves alone: pages not rewritten yet, and pages for
+      lookup. henia still checks their links and metadata
+    "%
+    | Array String
+    | default
+    = [],
 
   mise = gens.defaults (import "mise.toml"),
 
@@ -22,7 +30,8 @@ let { on_all, .. } = import "../pathspecs.ncl" in
   lint = gens.defaults (import "satz.toml").lint,
 
   hk.hooks =
-    if inputs.reading-paths == {} then
+    let excluded = exclude in
+    if reading-paths == {} then
       {}
     else
       gens.defaults {
@@ -31,15 +40,15 @@ let { on_all, .. } = import "../pathspecs.ncl" in
             satz-rules = { glob = [".satz/lint/**/*.md", "satz.toml"], check = "satz lint test" },
           }
           & (
-            inputs.reading-paths
+            reading-paths
             |> std.record.to_array
             |> std.array.map (fun { field = name, value = pages } =>
               {
                 field = "satz-%{name}",
                 value = {
                   glob = pages @ ["satz.toml", ".satz/lint/**/*.md"],
-                  exclude = inputs.exclude,
-                  check = on_all "satz lint --strict" pages inputs.exclude,
+                  exclude = excluded,
+                  check = on_all "satz lint --strict" pages excluded,
                 },
               }
             )
@@ -48,7 +57,7 @@ let { on_all, .. } = import "../pathspecs.ncl" in
       },
 
   outputs =
-    if inputs.reading-paths == {} then
+    if reading-paths == {} then
       {}
     else
       {
