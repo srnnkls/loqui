@@ -30,11 +30,13 @@ local data = ###"""
         "fix": "gens sync"
       },
       "henia": {
-        "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/bash/**/*.md' ':(glob)gens/bash/README.md' ':(glob)guides/elisp/**/*.md' ':(glob)gens/elisp/README.md' ':(glob)guides/go/**/*.md' ':(glob)gens/go/README.md' ':(glob)gens/common/README.md' ':(glob)gens/git/README.md' ':(glob)guides/python/**/*.md' ':(glob)gens/python/README.md' ':(glob)guides/rust/**/*.md' ':(glob)gens/rust/README.md' ':(glob)guides/zig/**/*.md' ':(glob)gens/zig/README.md' | xargs -0 -r henia lint --strict --disable unused-component",
+        "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/bash/**/*.md' ':(glob)gens/bash/README.md' ':(glob)README.md' ':(glob)docs/**/*.md' ':(glob)guides/elisp/**/*.md' ':(glob)gens/elisp/README.md' ':(glob)guides/go/**/*.md' ':(glob)gens/go/README.md' ':(glob)gens/common/README.md' ':(glob)gens/git/README.md' ':(glob)guides/python/**/*.md' ':(glob)gens/python/README.md' ':(glob)guides/rust/**/*.md' ':(glob)gens/rust/README.md' ':(glob)guides/zig/**/*.md' ':(glob)gens/zig/README.md' | xargs -0 -r henia lint --strict --disable unused-component",
         "glob": [
           "skills/**/*.md",
           "guides/bash/**/*.md",
           "gens/bash/README.md",
+          "README.md",
+          "docs/**/*.md",
           "guides/elisp/**/*.md",
           "gens/elisp/README.md",
           "guides/go/**/*.md",
@@ -103,6 +105,18 @@ local data = ###"""
           "skills/**/*.md",
           "guides/bash/**/*.md",
           "gens/bash/README.md",
+          "satz.toml",
+          ".satz/lint/**/*.md"
+        ]
+      },
+      "satz-docs": {
+        "check": "git ls-files -z -- ':(glob)README.md' ':(glob)docs/**/*.md' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict --disable over-budget",
+        "exclude": [
+          "guides/*/references.md"
+        ],
+        "glob": [
+          "README.md",
+          "docs/**/*.md",
           "satz.toml",
           ".satz/lint/**/*.md"
         ]
@@ -295,11 +309,13 @@ local data = ###"""
         "fix": "gens sync"
       },
       "henia": {
-        "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/bash/**/*.md' ':(glob)gens/bash/README.md' ':(glob)guides/elisp/**/*.md' ':(glob)gens/elisp/README.md' ':(glob)guides/go/**/*.md' ':(glob)gens/go/README.md' ':(glob)gens/common/README.md' ':(glob)gens/git/README.md' ':(glob)guides/python/**/*.md' ':(glob)gens/python/README.md' ':(glob)guides/rust/**/*.md' ':(glob)gens/rust/README.md' ':(glob)guides/zig/**/*.md' ':(glob)gens/zig/README.md' | xargs -0 -r henia lint --strict --disable unused-component",
+        "check": "git ls-files -z -- ':(glob)skills/**/*.md' ':(glob)guides/bash/**/*.md' ':(glob)gens/bash/README.md' ':(glob)README.md' ':(glob)docs/**/*.md' ':(glob)guides/elisp/**/*.md' ':(glob)gens/elisp/README.md' ':(glob)guides/go/**/*.md' ':(glob)gens/go/README.md' ':(glob)gens/common/README.md' ':(glob)gens/git/README.md' ':(glob)guides/python/**/*.md' ':(glob)gens/python/README.md' ':(glob)guides/rust/**/*.md' ':(glob)gens/rust/README.md' ':(glob)guides/zig/**/*.md' ':(glob)gens/zig/README.md' | xargs -0 -r henia lint --strict --disable unused-component",
         "glob": [
           "skills/**/*.md",
           "guides/bash/**/*.md",
           "gens/bash/README.md",
+          "README.md",
+          "docs/**/*.md",
           "guides/elisp/**/*.md",
           "gens/elisp/README.md",
           "guides/go/**/*.md",
@@ -368,6 +384,18 @@ local data = ###"""
           "skills/**/*.md",
           "guides/bash/**/*.md",
           "gens/bash/README.md",
+          "satz.toml",
+          ".satz/lint/**/*.md"
+        ]
+      },
+      "satz-docs": {
+        "check": "git ls-files -z -- ':(glob)README.md' ':(glob)docs/**/*.md' ':(exclude,glob)guides/*/references.md' | xargs -0 -r satz lint --strict --disable over-budget",
+        "exclude": [
+          "guides/*/references.md"
+        ],
+        "glob": [
+          "README.md",
+          "docs/**/*.md",
           "satz.toml",
           ".satz/lint/**/*.md"
         ]

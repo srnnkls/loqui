@@ -80,13 +80,13 @@ $ load parts/python-alone python && gens_sync python >/dev/null && hooks python 
 
 ## satz, henia, fas and lychee
 
-`satz` lints the reading paths the project names, with its own limit; it brings no henia and sets
+`satz` lints `docs` and the reading paths the project names, with its own limit; it brings no henia and sets
 up no harness.
 
 ```scrut
 $ load parts/satz form && gens_sync form >/dev/null && ls form/henia.toml form/.fas 2>/dev/null; yq -p toml -o json -I0 '.lint.config."over-budget"' form/satz.toml && hooks form | jq -c '."pre-commit".steps | keys' && pins form 'satz|henia|fas'
 {"max-page":{".md":600,"SKILL.md":900}}
-["gens","satz-deploy","satz-rules","tool-lock","workflows"]
+["gens","satz-deploy","satz-docs","satz-rules","tool-lock","workflows"]
 {"github:srnnkls/satz":"0.3.1"}
 ```
 

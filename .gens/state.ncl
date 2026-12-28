@@ -152,9 +152,9 @@
       },
     },
     text = {
-      hash = "431f6f1717ab41362f5dde88d7f95a067d9ef1c8b67b8a87b406cda11c834ef2",
+      hash = "359c954c3032bf4884928cf550c939dcf75d6a991f312f9d9acbe47e3a670fcf",
       origin = "satz/satz.outputs.\".satz/lint/agents.md\"",
-      source = 'project,
+      source = 'registry,
     },
   },
   LICENSE = {
@@ -196,10 +196,6 @@
         registry = "loqui",
       },
     },
-    sources = {
-      "lint.disable[=\"duplicate-content\"]" = 'project,
-      "lint.disable[=\"duplicate-heading\"]" = 'project,
-    },
     adopted = [
       "lint.disable[=\"duplicate-content\"]",
       "lint.disable[=\"duplicate-heading\"]",
@@ -212,7 +208,7 @@
       },
     },
     text = {
-      hash = "d7886a1f1ce19ad650d832b2c69f176e8a0a9a44046c92da4bab69da1d324e7a",
+      hash = "46f0e3cfb888cc6c4670b4d947009c10367e6d12ebb57d1d3aa9b52f0aaeeb74",
       origin = "hk/hk.outputs.\"hk.pkl\"",
       source = 'project,
     },
@@ -327,7 +323,6 @@
     sources = {
       "tasks.links.description" = 'project,
       "tasks.links.run" = 'project,
-      "tools.\"github:srnnkls/satz\"" = 'project,
       "tools.lychee" = 'project,
     },
     adopted = [
@@ -471,15 +466,10 @@
       },
     },
     sources = {
-      "lint.config.duplicate-content.min-words" = 'project,
-      "lint.config.over-budget.max-page.\".md\"" = 'project,
       "lint.config.over-budget.max-page.\"README.md\"" = 'project,
       "lint.config.over-budget.max-page.\"gens/common/README.md\"" = 'project,
       "lint.config.over-budget.max-page.\"guides/rust/README.md\"" = 'project,
       "lint.config.over-budget.max-page.\"guides/rust/domain.md\"" = 'project,
-      "lint.enable[=\"bold-emphasis\"]" = 'project,
-      "lint.enable[=\"bold-run-in-head\"]" = 'project,
-      "lint.enable[=\"caps-emphasis\"]" = 'project,
     },
     adopted = [
       "lint.config.duplicate-content.min-words",

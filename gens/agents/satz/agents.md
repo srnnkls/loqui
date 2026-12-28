@@ -2,25 +2,24 @@
 description: Form of documents only agents read. Lint one reading path at a time, the pages one agent reads together; pages of two paths may repeat each other.
 params:
   over-budget: {max-paragraph: 100}
-  restated: {min-words: 5, similarity: 0.2}
+  restated: {min-words: 8, similarity: 0.45}
 data:
   max-page: {}
-  recap-titles: [summary, recap, takeaways, checklist, review prompts, review questions]
+  recap-titles: [summary, recap, takeaways, key takeaways, conclusion, review prompts, review questions]
   pointer-titles: [related, see also, further reading, references, sources, primary sources, supporting documentation]
-  rule-words: [read, run, put, ask, use, prefer, avoid, never, must, should, do not, keep, choose, make, write, group, treat, only, nothing]
 ---
 
 # Agent docs
 
 ## recap-section
 
-A section titled as a recap, checklist or review repeats the rules of its page. Move a rule only the recap states to its topic, then delete the section.
+A section titled as a recap repeats the rules of its page. Move a rule only the recap states to its topic, then delete the section. A longer title that holds such a word, as "Summary format", names a topic.
 
 ```sq
 (rule recap-section
   :message "\"{@s.title}\" repeats the page; move what only it says to its topic and delete it"
   (row :table recap-titles :value ?title)
-  (section :title (contains ?title)) @s)
+  (section :level (> 1) > (heading :norm ?title)) @s)
 ```
 
 ### Matches
@@ -35,18 +34,18 @@ Raise exceptions by default.
 - Raise exceptions by default.
 ```
 
-```md
-## Quick Anti-Patterns Checklist
-
-- Mutable default arguments
-```
-
 ### Passes
 
 ```md
-# Errors
+# Release
 
-Raise exceptions by default.
+## Release checklist
+
+- Tag the commit.
+
+## Summary format
+
+One line per change.
 ```
 
 ## pointer-list
@@ -57,7 +56,7 @@ A closing list of links names no moment to read them. Link from the rule that ne
 (rule pointer-list
   :message "\"{@s.title}\" lists links apart from the rules that need them"
   (row :table pointer-titles :value ?title)
-  (section > (heading :norm ?title) (item) (not (section))) @s)
+  (section > (heading :norm ?title) > (list) (not (section))) @s)
 
 (rule pointer-list
   :message "links apart from the rules that need them"
@@ -100,19 +99,31 @@ Return a retryable error, see [errors](errors.md#retry).
 
 ## idle-lead
 
-The paragraph under the title states no rule, by the words of `rule-words`. Open with the rule that holds for the whole page, or with none.
+The page's first sentence only names what the page is, as its title does: "Complete reference for X", "How to do X", "Understanding X is essential". Delete it, or open with what holds for the whole page.
 
 ```sq
-(define (states-rule ?p)
-  (row :table rule-words :value ?word)
-  (paragraph :node ?p (sentence :prose (word ?word))))
-(define (states-rule ?p)
-  (paragraph :node ?p :prose /:$/))
-
+(define (acts ?s)
+  (sentence :node ?s
+    :prose #"(?i)^(?:(?:add|apply|avoid|build|check|choose|collect|create|do|enforce|find|follow|for|generate|group|inspect|keep|lint|load|make|manage|move|never|only|prefer|print|provide|put|query|read|render|run|see|serve|show|store|test|treat|use|write)\b|(?:[\w-]+ )?(?:adds|applies|builds|checks|collects|contains|creates|enforces|finds|generates|inspects|keeps|lints|loads|makes|manages|prints|provides|reads|renders|runs|serves|shows|stores|tests|uses|writes)\b)"))
+(define (announces ?s)
+  (sentence :node ?s
+    :prose #"(?i)^(?:an? |the )?(?:[\w/&+.-]+,? ){0,5}(?:guidance|guides?|references?|overview|notes|tutorials?|documentation|patterns|anti-patterns|examples|recipes|tips|practices|pitfalls|gotchas|mistakes|limitations|issues|troubleshooting|scenarios|handoff|instructions|inventory|catalog|endpoints)(?:,? (?:and|or) (?:[\w-]+ ){0,3}[\w-]+)? (?:for|of|on|in|about|across)\b")
+  (not (acts ?s)))
+(define (announces ?s)
+  (sentence :node ?s
+    :prose #"(?i)^(?:[\w-]+,? ){0,7}(?:guidance|guide|reference|overview|introduction|notes|patterns|anti-patterns|examples|practices|pitfalls|gotchas|endpoints)\.$")
+  (not (acts ?s)))
+(define (announces ?s)
+  (sentence :node ?s :prose #"(?i)^(?:an? |the )?(?:[\w-]+ ){0,2}(?:guide|introduction|reference) to\b|^complete (?:[\w-]+ ){0,3}(?:code|flow|implementation) (?:for|from|of)\b")
+  (not (acts ?s)))
+(define (announces ?s)
+  (sentence :node ?s :prose #"(?i)^(?:how to|learn (?:how|about|to)|welcome to|everything you need to know|understanding\b.*\b(?:is|are) (?:critical|essential|important|key|crucial))\b"))
+(define (announces ?s)
+  (sentence :node ?s :prose #"(?i)^you are an? (?:\w+ )?(?:expert|specialist)\b"))
 (rule idle-lead
-  :message "the page opens without a rule"
-  (section :level 1 > (heading) . (paragraph :node ?p) @p)
-  (not (states-rule ?p)))
+  :message "the page opens by naming itself"
+  (section :level 1 > (heading) . (paragraph > (sentence :index 0 :node ?s :prose (not /:$/) (not (link))) @s))
+  (announces ?s))
 ```
 
 ### Matches
@@ -120,7 +131,19 @@ The paragraph under the title states no rule, by the words of `rule-words`. Open
 ```md
 # Errors
 
-Error handling, exception hierarchies and error propagation.
+Complete guide to exceptions. Raise by default.
+```
+
+```md
+# Handoff
+
+Canonical tester handoff for test and implementation workflows.
+```
+
+```md
+# Tokens
+
+Understanding how tokens expire is critical for reliable integrations.
 ```
 
 ### Passes
@@ -132,23 +155,48 @@ Use a return value where callers branch on the result.
 ```
 
 ```md
-# Errors
+# Releases
 
-## Raise
+Commit on the main branch and push it.
+```
 
-Raise exceptions by default.
+```md
+# Parcel
+
+Tracks parcels from the depot to the door.
+```
+
+```md
+# Patterns
+
+Use this reference to choose an error type.
+```
+
+```md
+# Tokens
+
+Reference documentation for tokens is on [docs.rs](https://docs.rs/tokens).
+```
+
+```md
+# Pages
+
+Generates reference documentation for every public function.
 ```
 
 ## about-the-page
 
-A sentence on the page itself, or on when it was checked and against what, changes nothing the agent writes.
+A sentence that announces the page, or says when it was checked and with what, tells the reader nothing about the subject. Name the version a claim holds for instead of the day it was checked.
 
 ```sq
 (rule about-the-page
-  :message "speaks about the page, not the code"
-  (sentence :prose #"(?i)^(?:this|the|these) (?:guides?|chapter|page|catalog|guidance|document)\b|\bin this guide\b|\bchecked (?:against|with)\b|\b20\d\d-\d\d-\d\d\b|\b\d{1,2} (?:january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b") @s)
-```
+  :message "speaks about the page, not its subject"
+  (sentence :prose #"(?i)^this (?:file|(?:[\w-]+ )?(?:page|guide|document|doc|reference|recipe|section|skill|chapter|tutorial|article|overview)) (?:provides|covers|describes|explains|contains|gives|defines|introduces|helps|outlines|documents|lists|walks|shows|details|discusses|guides|summarizes|expands|targets|focuses)\b|^in this (?:guide|document|page|chapter|tutorial)\b") @s)
 
+(rule about-the-page
+  :message "says when or with what it was checked; name the version it holds for"
+  (sentence :prose #"(?i)^as of .*\b20\d\d\b|\bchecked (?:against|with) .*\d\.\d") @s)
+```
 ### Matches
 
 ```md
@@ -167,6 +215,14 @@ As of 14 September 2026, `simd` is experimental.
 
 ```md
 Target Go 1.27.
+```
+
+```md
+The compatibility date is 2026-04-03 or later.
+```
+
+```md
+Report anything in this document that is unclear.
 ```
 
 ## over-budget
@@ -209,23 +265,24 @@ Raise exceptions by default.
 
 ## restated
 
-A paragraph that repeats an earlier one in other words, by its prose. Unlike std's `similar-content` it leaves out markup, code spans and paragraphs with a link, whose shared destinations read as shared phrases.
+A paragraph that repeats an earlier one in other words, by its prose. Unlike std's `similar-content` it leaves out markup, code spans, items of one list, which vary a word on purpose, and paragraphs with a link or URL, whose shared destinations read as shared phrases.
 
 ```sq
 (rule restated
   :message "restates {@original}, {@score.percent} of the phrases"
   :at @copy :related @original
-  (paragraph :node ?n :prose ?text :prosewords (>= $min-words) (not (link))) @original
-  (paragraph :node (after ?n) :prose (near ?text $similarity @s) :prosewords (>= $min-words) (not (link))) @copy
+  (paragraph :node ?n :prose ?text :prose (not #"https?://") :prosewords (>= $min-words) (not (link))) @original
+  (paragraph :node (after ?n) :node ?m :prose (near ?text $similarity @s) :prose (not #"https?://") :prosewords (>= $min-words) (not (link))) @copy
+  (not (list > (item > (paragraph :node ?n)) > (item > (paragraph :node ?m))))
   (group @copy (max @s @score)))
 ```
 
 ### Matches
 
 ```md
-Catch errors at application boundaries.
+Catch errors at application boundaries and log them once there.
 
-- **DO** catch errors at application boundaries
+- **DO** catch errors at application boundaries and log them once
 ```
 
 ### Passes
@@ -234,4 +291,15 @@ Catch errors at application boundaries.
 Catch errors at application boundaries.
 
 - Propagate errors through core logic
+```
+
+```md
+- The `runtime` cannot change after the service is created without a new deploy.
+- The `region` cannot change after the service is created without a new deploy.
+```
+
+```md
+Read the official reference for the client at https://example.com/docs/client.
+
+Read the official reference for the server at https://example.com/docs/server.
 ```

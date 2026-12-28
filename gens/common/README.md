@@ -102,7 +102,7 @@ A sync seeds each license file once, so a change of terms leaves the files of th
 
 ## Set up agents and lint what they read
 
-`agents` gives Claude Code and Codex the loqui skill and hooks that keep an agent off the files gens writes. It also lints skills, guides, `CLAUDE.md` and package READMEs, on the pages the project names; see [gens/agents](../../gens/agents/README.md).
+`agents` gives Claude Code and Codex the loqui skill and hooks that keep an agent off the files gens writes. It also lints the README and `docs/`, and the skills, guides and `CLAUDE.md` the project names; see [gens/agents](../../gens/agents/README.md).
 
 ## Update a project
 
@@ -281,7 +281,7 @@ A project never edits managed values; it overrides a package value in `gens.ncl`
 | go | see [gens/go](../../gens/go/README.md) | `gens.ncl`, or `//nolint:linter // reason` in source |
 | elisp, zig | their values in `mise.toml` and gate steps in `hk.pkl` | `gens.ncl` at `hk.hooks` |
 | bash | `.shellcheckrc` | `# shellcheck disable=SCxxxx` with a reason |
-| agents | `.fas/rules/loqui/loqui.cue`, `.satz/lint/agents.md`, its values in `henia.toml`, `satz.toml`, `lychee.toml` and `.github/workflows/links.yml` | `gens.ncl` at `agents`, `henia`, `fas`, `satz` and `lychee`; rules of the project's own in `.fas/rules/` and `.satz/lint/` |
+| agents | `.fas/rules/loqui/loqui.cue`, `.satz/lint/agents.md`, its values in `henia.toml`, `satz.toml`, `lychee.toml` and `.github/workflows/links.yml` | `gens.ncl` at `henia`, `fas`, `satz` and `lychee`; rules of the project's own in `.fas/rules/` and `.satz/lint/` |
 | cli | `tests/scrut/fixture`; `tests/scrut/fixture.md` once | a scrut document's frontmatter takes it, `shell: tests/scrut/fixture` |
 
 The packages write the lint tools' pins into `mise.toml`'s `[tools]`, and rust's and go's compilers; other compiler and runtime pins there stay the project's. A project that needs a `postinstall` hook of its own sets `hk.mise.hooks.postinstall` in `gens.ncl`, with `hk install --mise` in it.
