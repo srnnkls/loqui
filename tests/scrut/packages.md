@@ -44,6 +44,7 @@ gens
 python-format
 python-ruff
 python-ty
+release-workflow
 tool-lock
 workflows
 zig-fmt
@@ -61,7 +62,7 @@ true
 
 ```scrut
 $ hooks every | jq -c '.fix.steps | keys, with_entries(select(.key | startswith("bash")))'
-["bash-fmt","gens","python-format","python-ruff","tool-lock","workflows","zig-fmt"]
+["bash-fmt","gens","python-format","python-ruff","release-workflow","tool-lock","workflows","zig-fmt"]
 {"bash-fmt":{"fix":"shfmt --indent 2 --case-indent --binary-next-line --simplify --write {{ files }}","types":["sh","bash"]}}
 ```
 
@@ -71,6 +72,7 @@ The project adds its own steps at `hk.hooks`; a language merged later joins them
 $ load packages/gate gate && gens_sync gate >/dev/null && hooks gate | jq -r '."pre-commit".steps | keys[]'
 gens
 mdbook
+release-workflow
 tool-lock
 workflows
 ```
@@ -81,6 +83,7 @@ bash-fmt
 bash-shellcheck
 gens
 mdbook
+release-workflow
 tool-lock
 workflows
 ```

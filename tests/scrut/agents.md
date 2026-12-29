@@ -26,7 +26,7 @@ A project that names no reading path has its README and `docs/` linted, as the p
 
 ```scrut
 $ load agents/default parcel && gens_sync parcel >/dev/null && hooks parcel | jq -c '."pre-commit".steps | keys, ."satz-docs".glob, .henia.glob' && pins parcel 'satz|henia|fas'
-["gens","henia","satz-docs","satz-rules","tool-lock","workflows"]
+["gens","henia","release-workflow","satz-docs","satz-rules","tool-lock","workflows"]
 ["README.md","docs/**/*.md","satz.toml",".satz/lint/**/*.md"]
 ["README.md","docs/**/*.md","henia.toml"]
 {"github:srnnkls/henia":"0.1.5","github:srnnkls/satz":"0.3.1"}
@@ -57,7 +57,7 @@ passed
 
 ```scrut
 $ load agents/no-docs parcel && gens_sync parcel >/dev/null && ls parcel/satz.toml parcel/henia.toml parcel/.satz 2>/dev/null; hooks parcel | jq -c '."pre-commit".steps | keys' && pins parcel 'satz|henia|fas'
-["gens","tool-lock","workflows"]
+["gens","release-workflow","tool-lock","workflows"]
 {}
 ```
 
@@ -68,7 +68,7 @@ $ load agents/two-paths parcel && gens_sync parcel >/dev/null && ls parcel/satz.
 parcel/.satz/lint/agents.md
 parcel/henia.toml
 parcel/satz.toml
-["gens","henia","satz-deploy","satz-docs","satz-review","satz-rules","tool-lock","workflows"]
+["gens","henia","release-workflow","satz-deploy","satz-docs","satz-review","satz-rules","tool-lock","workflows"]
 ["skills/deploy/**/*.md","README.md","docs/**/*.md","skills/review/**/*.md","henia.toml"]
 ["skills/deploy/**/*.md","satz.toml",".satz/lint/**/*.md"]
 ```
