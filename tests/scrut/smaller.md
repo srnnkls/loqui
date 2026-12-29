@@ -17,7 +17,7 @@ $ take() { load "smaller/$1" "$1" && gens_sync "$1"; }
 ```
 
 ```scrut
-$ brings() { hooks "$1" | jq -c '."pre-commit".steps | keys - ["gens","tool-lock","workflows"]' && yq -p toml -o json -I0 '.tools | del(.arbitre, .hk, .shellcheck, .uv)' "$1/mise.toml"; }
+$ brings() { hooks "$1" | jq -c '."pre-commit".steps | keys - ["gens","release-workflow","tool-lock","workflows"]' && yq -p toml -o json -I0 '.tools | del(.arbitre, .hk, .shellcheck, .uv)' "$1/mise.toml"; }
 ```
 
 ## ruff and ty
@@ -91,7 +91,7 @@ $ take hk >/dev/null && ls hk && hooks hk | jq -c '."pre-commit".steps | keys'
 gens.ncl
 hk.pkl
 mise.toml
-["gens","mdbook","tool-lock","workflows"]
+["gens","mdbook","release-workflow","tool-lock","workflows"]
 ```
 
 ## gh-settings

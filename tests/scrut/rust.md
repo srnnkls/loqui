@@ -122,7 +122,7 @@ clippy.toml#allow-unwrap-in-tests = true
 $ gens_trace single 'hk.pkl'
 hk.pkl, written whole
   as gens wrote it
-  default  loqui gens/git/hk/part.ncl:79
+  default  loqui gens/git/hk/part.ncl:86
   path     hk.outputs."hk.pkl", kept in sync
 ```
 

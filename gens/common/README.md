@@ -243,7 +243,7 @@ The gate's `gens` step runs `gens sync --check`, so a managed file that drifted 
 
 `mise install` runs `hk install --mise`, which wires git to hk in a fresh clone; on a machine with `hk install --global --mise` it leaves the global hooks in charge. Git 2.54 or newer is required for config-based hooks.
 
-The gate's `workflows` step runs [arbitre](https://arbitre.jdx.dev) on the GitHub Actions workflows, composite actions and Dependabot configuration, offline, and `hk fix --all` applies its safe fixes; `arbitre update --pin-only --freeze --apply` pins each action to the commit of the release it names. Installing arbitre needs mise 2026.12.11 or newer.
+The gate's `workflows` step runs [arbitre](https://arbitre.jdx.dev) offline on the GitHub Actions workflows, composite actions and Dependabot configuration, `release-workflow` on a `release.yml` cargo-dist did not generate; `hk fix --all` applies safe fixes, and `arbitre update --pin-only --freeze --apply` pins each action to its release's commit. arbitre needs mise 2026.12.11 or newer.
 
 The project commits `mise.lock`, the exact version, download URL and checksum of every tool for Linux x64 and macOS arm64, so a laptop and CI run one compiler and one linter: common sets `lockfile = true`, and the gate's `tool-lock` step, `mise lock --check`, fails when a request no longer matches its locked version, and `hk fix` runs `mise lock`. The rust package pins the Rust compiler, with clippy and rustfmt, overridden as `mise.tools.rust.version` in `gens.ncl`, and the go package pins Go at the version `go.mod` names; other compilers and runtimes, such as `zig` or `node`, belong in the project's `mise.toml`.
 

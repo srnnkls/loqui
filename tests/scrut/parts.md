@@ -70,11 +70,35 @@ $ hooks gate | jq -c '."pre-commit", .check, .fix | .steps.mdbook'
 {"fix":"mdbook fix"}
 ```
 
+A project's own `release.yml` is linted like its other workflows.
+
+```scrut
+$ workflow_lint() { (cd gate && hk check --all --step workflows --step release-workflow 2>&1) | sed -nE 's/^\.github.*\[(.*)\]$/\1/p' | sort | uniq -c; return "${PIPESTATUS[0]}"; }
+```
+
+```scrut
+$ load parts/hk-own-release gate && git init -q gate && git -C gate add . && workflow_lint
+   1 artipacked
+   1 cache-poisoning
+   1 concurrency-limits
+   2 excessive-permissions
+   2 missing-timeout
+   4 unpinned-uses
+[1]
+```
+
+The one cargo-dist generates is left alone, whatever arbitre would find in it.
+
+```scrut
+$ load parts/hk-dist-release gate && git -C gate add . && workflow_lint && ! (cd gate && arbitre .github/workflows/release.yml >/dev/null 2>&1) && echo "left alone"
+left alone
+```
+
 A language package brings hk along, so its steps run without `common`.
 
 ```scrut
 $ load parts/python-alone python && gens_sync python >/dev/null && hooks python | jq -c '."pre-commit".steps | keys' && pins python '^hk$'
-["gens","python-format","python-ruff","python-ty","tool-lock","workflows"]
+["gens","python-format","python-ruff","python-ty","release-workflow","tool-lock","workflows"]
 {"hk":"2.14.0"}
 ```
 
@@ -86,7 +110,7 @@ up no harness.
 ```scrut
 $ load parts/satz form && gens_sync form >/dev/null && ls form/henia.toml form/.fas 2>/dev/null; yq -p toml -o json -I0 '.lint.config."over-budget"' form/satz.toml && hooks form | jq -c '."pre-commit".steps | keys' && pins form 'satz|henia|fas'
 {"max-page":{".md":600,"SKILL.md":900}}
-["gens","satz-deploy","satz-docs","satz-rules","tool-lock","workflows"]
+["gens","release-workflow","satz-deploy","satz-docs","satz-rules","tool-lock","workflows"]
 {"github:srnnkls/satz":"0.3.1"}
 ```
 
@@ -95,7 +119,7 @@ $ load parts/satz form && gens_sync form >/dev/null && ls form/henia.toml form/.
 ```scrut
 $ load parts/henia links && gens_sync links >/dev/null && yq -p toml -o json -I0 '.' links/henia.toml && hooks links | jq -c '[."pre-commit".steps | keys, has("post-checkout")]'
 {"lint":{"disable":["duplicate-content","duplicate-heading","unprovided-slot"]}}
-[["gens","henia","tool-lock","workflows"],false]
+[["gens","henia","release-workflow","tool-lock","workflows"],false]
 ```
 
 `fas` writes its rules for the harnesses its input names, with the project's own path in them.
